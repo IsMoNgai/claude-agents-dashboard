@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claude agents dashboard</title>
-<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. The page is a pixel art ocean, from the sunlit surface down to the sea bed. Sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
+<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. The page is a pixel art ocean, from the sunlit surface down to the sea bed. A button switches the sea between day and night. Sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;600;900&display=swap">
 <style>
-:root{color-scheme:light;--top:#a5ecf5;--mid:#79d3ec;--deep:#5bbbe3;--ink:#050d14;--dim:#0d2536;--sky:#f2fdff;--ray:#ffffff;--far:#4aaed6;--panel:#effcff;--line:#9fdcec;--red:#a00f24;--sand:#f4dca3;--k:#2b1720}
+:root{color-scheme:light dark;--top:light-dark(#a5ecf5,#1f6391);--mid:light-dark(#79d3ec,#16507a);--deep:light-dark(#5bbbe3,#0d3557);--ink:#050d14;--dim:#0d2536;--sky:light-dark(#f2fdff,#0a2740);--ray:light-dark(#ffffff,#8fd3f5);--far:light-dark(#4aaed6,#2a759f);--panel:#effcff;--line:#9fdcec;--foam:light-dark(#0d2536,#b3d9ee);--zz:light-dark(#050d14,#eaf8ff);--red:#a00f24;--sand:light-dark(#f4dca3,#6f5c3a);--k:light-dark(#2b1720,#06101c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--mid);color:var(--ink);position:relative;font:16px/1.6 "Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
 .band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
@@ -37,7 +38,7 @@ body{isolation:isolate}
 #stage{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-start;justify-content:center;min-height:190px;margin-top:20px}
 #stage figure{margin:0;width:150px;text-align:center}#stage figcaption{font-size:14px;line-height:1.35}
 #stage .boss{width:220px}
-.team{display:flex;flex-direction:column;align-items:center;max-width:100%}.under{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px;margin-top:12px;padding-top:12px;border-top:3px dashed var(--ink)}
+.team{display:flex;flex-direction:column;align-items:center;max-width:100%}.under{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px;margin-top:12px;padding-top:12px;border-top:3px dashed var(--foam)}
 #stage b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 svg.d{display:block;width:100%;height:auto}
 /* One unit is one drawn pixel, so everything moves in whole pixels. */
@@ -57,29 +58,38 @@ svg.d{display:block;width:100%;height:auto}
 @keyframes seek{25%{transform:translate(1px,-1px)}50%{transform:translate(2px,0)}75%{transform:translate(1px,1px)}}
 @keyframes spin{25%{transform:translateX(1px)}50%{transform:translateX(2px)}75%{transform:translateX(3px)}}
 </style>
-<header class="band hero"><h1 id="title" aria-live="polite">睇緊邊個開工</h1>
-<p>着西裝嘅係 boss，負責分工。佢開出嚟嘅 agents 冇着衫，唔同類型用唔同顏色。</p>
+<header class="band hero"><div class="sign"><h1 id="title" aria-live="polite">睇緊邊個開工</h1>
+<p>着西裝嘅係 boss，負責分工。佢開出嚟嘅 agents 冇着衫，唔同類型用唔同顏色。</p></div>
+<div id="sky" role="group" aria-label="海嘅時間"><button class="pickb" type="button" id="sky-day" data-sky="light">天光</button><button class="pickb" type="button" id="sky-night" data-sky="dark">天黑</button><button class="pickb" type="button" id="sky-auto" data-sky="">跟裝置</button></div>
 <div id="stage"></div></header>
 
 <style>
 #cast summary{color:var(--ink)}#cast>div,#cast>p{margin-top:10px}
-#pets h3{margin:24px 0 0}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
 .tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
 .tier figure{margin:0;text-align:center}.tier svg{max-width:150px;margin:auto}.tier b{display:block;margin-top:6px}.tier span{font-size:14px;color:var(--dim)}
-.feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:14px;color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--dim)}
+.feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:14px;color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--foam)}
 @media(max-width:700px){#low{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #pets figure{margin:0}#pets .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:210px}
 #pets figcaption{font-weight:600;margin:8px 0 6px}
 .pickb{font:inherit;font-size:15px;min-height:44px;padding:6px 12px;border:2px solid var(--dim);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
-.pickb[aria-pressed=true]{background:#b3122a;border-color:transparent;color:#fff;font-weight:600}
+.pickb[aria-pressed=true]{background:#a00f24;border-color:transparent;color:#fff;font-weight:600}
 </style>
-<section class="band" id="cast"><h2>食物鏈</h2><p class="dim">磷蝦喺頂層，着西裝做 boss。下面佢食嘅浮游生物做 agents。</p>
-<div id="chain"><div class="tier" id="top"></div><p class="feeds">開出 agents</p><div class="tier" id="low"></div></div>
-<details open><summary>揀角色</summary><p class="dim">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同類型。揀完即刻換，會記住喺呢個瀏覽器。</p><div><button class="pickb" type="button" id="use-chain" data-chain="1">用返磷蝦食物鏈</button></div><div id="pets"></div></details></section>
+<section class="band" id="cast"><div class="sign"><h2>食物鏈</h2><p class="dim">磷蝦喺頂層，着西裝做 boss。下面佢食嘅浮游生物做 agents。</p></div>
+<div id="chain"><div class="tier" id="top"></div><p class="feeds"><span>開出 agents</span></p><div class="tier" id="low"></div></div>
+<details open><summary>揀角色</summary><p class="sign">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同類型。揀完即刻換，會記住喺呢個瀏覽器。</p><div><button class="pickb" type="button" id="use-chain" data-chain="1">用返磷蝦食物鏈</button></div><div id="pets"></div></details></section>
 
 <style>
 .card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 20px;padding:18px 20px;margin-top:14px;background:var(--panel);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
-.list{margin-top:16px}.facts{display:flex;flex-wrap:wrap;gap:2px 24px;margin:4px 0}
+.list{margin-top:16px}
+/* Writing always sits on a pale sign, so it stays dark and readable over any sea. */
+.sign,#stage figcaption,.feeds>span,#cast summary,#pets h3,.sand p{background:var(--panel);width:fit-content;max-width:100%;border-radius:2px;padding:8px 14px}
+#stage figcaption{margin:6px auto 0;padding:5px 9px}.feeds>span{padding:3px 10px}#pets h3{margin-top:24px}#cast summary{padding:0 14px}.sign p{margin-top:4px}
+#sky{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#sky .pickb{display:flex;align-items:center;gap:8px;margin:0}#sky svg{width:22px;height:22px}
+.tier figcaption{background:var(--panel);width:fit-content;max-width:100%;margin:6px auto 0;padding:4px 9px;border-radius:2px;line-height:1.35}.tier figcaption b{margin:0}
+.band>.sign,.sand>p{margin-left:max(0px,calc((100% - 1160px)/2));margin-right:0}#cast details .sign{margin-top:10px}#cast summary{margin-top:20px}
+#cast .pickb{padding:6px 9px}
+.shelf figure{background:var(--panel);padding:12px;--zz:#050d14}.card{--zz:#050d14}.facts{display:flex;flex-wrap:wrap;gap:2px 24px;margin:4px 0}
 .state{font-weight:600}.run>div>.facts>.state,.crew .run .state,.crew .bad .state,.bad>div>.facts>.state{color:var(--red)}
 .off>svg{opacity:.55}
 details{margin-top:6px}summary{min-height:44px;display:flex;align-items:center;color:var(--red);cursor:pointer;width:fit-content}
@@ -91,11 +101,11 @@ pre{white-space:pre-wrap;font:inherit;font-size:15px;margin:0 0 8px;max-width:70
 @media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:16px 12px}.crew{margin-left:-88px}}
 </style>
 <main>
-<section class="band"><h2>Scheduled tasks</h2><p class="dim" id="s-note">連接緊你個 Claude account…</p><div class="list" id="s-list"></div></section>
-<section class="band"><h2>Claude Code sessions</h2><p class="dim" id="c-note">連接緊你部機…</p><div class="list" id="c-list"></div>
+<section class="band"><div class="sign"><h2>Scheduled tasks</h2><p class="dim" id="s-note">連接緊你個 Claude account…</p></div><div class="list" id="s-list"></div></section>
+<section class="band"><div class="sign"><h2>Claude Code sessions</h2><p class="dim" id="c-note">連接緊你部機…</p></div><div class="list" id="c-list"></div>
 <style>
 #help{background:var(--panel);padding:20px;border-radius:8px;margin-top:16px}#help ol{margin:8px 0 0;padding-left:1.4em}#help li{margin:6px 0}
-code{font-size:15px}button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#b3122a;color:#fff;cursor:pointer;margin-left:8px}
+code{font-size:15px}button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#a00f24;color:#fff;cursor:pointer;margin-left:8px}
 </style>
 <div id="help" hidden><h3>駁返你部機嘅 Claude Code</h3><ol>
 <li>將 agent_monitor.py 同 setup.bat 放喺一個唔會再搬嘅資料夾。</li>
@@ -187,7 +197,7 @@ function pet(id,boss,color,st,tie,job){
   const late=`style="animation-delay:-${(Math.random()*5).toFixed(1)}s"`;
   let o=cells(g,col)+(st==="rest"?cells(lid,col):`<g class="blink" ${late}>${cells(lid,col)}</g>`),extra="";
   if(st==="warn")extra=`<path fill="#e0243c" d="M${W+1} -1h2v4h-2zM${W+1} 4h2v2h-2z"/>`;
-  if(st==="rest")extra=[["zzz|.z.|zzz",-1,3],["zzzz|..z.|.z..|zzzz",2,-1],["zzzzz|...z.|..z..|.z...|zzzzz",W>24?4:5,-6]].map(([z,x,y],i)=>`<g class="zz" style="animation-delay:${i*.5}s">${cells(z.split("|"),{z:"var(--ink)"},W+x+(W>24?0:-3),y)}</g>`).join("");
+  if(st==="rest")extra=[["zzz|.z.|zzz",-1,3],["zzzz|..z.|.z..|zzzz",2,-1],["zzzzz|...z.|..z..|.z...|zzzzz",W>24?4:5,-6]].map(([z,x,y],i)=>`<g class="zz" style="animation-delay:${i*.5}s">${cells(z.split("|"),{z:"var(--zz)"},W+x+(W>24?0:-3),y)}</g>`).join("");
   if(st==="run"){const[still,move,kind]=props[job]||props.list,air=job==="think"||job==="spawn",X=W-4,Y=air?-6:W-11;
     extra=`<g class="hold">${cells(still.split("|"),PAPER,X,Y)}<g class="${kind}">${cells(move.split("|"),PAPER,X,Y)}</g>${air?"":cells(["kkkk","kbbk","kbbk","kkkk"],{k:"var(--k)",b:c},X-2,Y+4)}</g>`}
   return `<svg class="d ${st||"idle"}" viewBox="-1 -6 ${W+8} ${W+6}" shape-rendering="crispEdges" aria-hidden="true"><g class="body" ${late}>${o}</g>${extra}</svg>`}
@@ -199,6 +209,11 @@ tile("--speck","................|...x............|...........x....|.............
 // A sunbeam widens as it falls and thins out into scattered pixels.
 const beam=w=>Array.from({length:54},(_,y)=>".".repeat(Math.floor(y/4))+Array.from({length:w+Math.floor(y/9)},(_,x)=>y<20||(y<36?(x+y)%2:x%2&&y%2)?"r":".").join("")).join("|");
 const BANDS=8;
+// Day or night. With no choice the sea follows the device.
+{const icon={light:scene("....y....|.y..y..y.|..yyyyy..|..yyyyy..|yyyyyyyyy|..yyyyy..|..yyyyy..|.y..y..y.|....y....",{y:"#f59f00"}),dark:scene("..mmmm...|.mmm.....|mmm......|mmm......|mmm......|mmmm....m|.mmmmmmm.|..mmmmm..|.........",{m:"#e0a100"})};
+let sky="";try{sky=localStorage.getItem("sky")||""}catch{}
+const buttons=document.querySelectorAll("#sky button"),apply=()=>{document.documentElement.style.colorScheme=sky;buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.sky===sky))};
+buttons.forEach(b=>{b.insertAdjacentHTML("afterbegin",icon[b.dataset.sky]||"");b.onclick=()=>{sky=b.dataset.sky;try{localStorage.setItem("sky",sky)}catch{}apply()}});apply()}
 const FISH="..f...ffff|.ff.fffffff|.fffffffffff|.fffffffffff|.ff.fffffff|..f...ffff",BUB=".www.|w...w|w.o.w|w...w|.www.",
   KELP="...g...|..gg...|..gg.g.|...ggg.|...gg..|.g.gg..|.gggd..|..ggd..|...gd.g|...gdgg|...ggg.|.g.gd..|.gggd..|..ggd..|...gd.g|...gdgg|...ggg.|...gd..|...gd..|...gd..",
   SWAY=KELP.split("|").map((r,y)=>y<8?"."+r.slice(0,-1):y<13&&y%2?r.slice(1)+".":r).join("|"),
@@ -259,11 +274,11 @@ function hero(){
   $("title").textContent=total?`${total} 個做緊嘢`:"而家冇人做緊嘢";
   const fig=(b,k,n,d,job)=>`<figure class="${b?"boss ":""}${st}">${animal(b,k,st,job)}<figcaption><b>${esc(n)}</b><span>${esc(d)}</span></figcaption></figure>`;
   $("stage").innerHTML=show.slice(0,8).map(([b,k,n,d,w,,job])=>`<div class="team">${fig(b,k,n,d,job)}${w?.length?`<div class="under">${w.slice(0,12).map(a=>fig(false,a.type,a.task,a.type,jobOf(a))).join("")}${w.length>12?`<p>仲有 ${w.length-12} 個</p>`:""}</div>`:""}</div>`).join("")+(show.length>8?`<p>仲有 ${show.length-8} 隊</p>`:"")}
-$("top").innerHTML=[["粉紅磷蝦","Claude Code boss","","#f3b52c"],["藍色磷蝦","Scheduled task boss",nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<b>${n}</b><span>${j}</span></figure>`).join("");
-$("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill").map(([k,p])=>`<figure>${pet(k,0)}<b>${p.n}</b><span>${p.job}</span></figure>`).join("");
+$("top").innerHTML=[["粉紅磷蝦","Claude Code boss","","#f3b52c"],["藍色磷蝦","Scheduled task boss",nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<figcaption><b>${n}</b><span>${j}</span></figcaption></figure>`).join("");
+$("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill").map(([k,p])=>`<figure>${pet(k,0)}<figcaption><b>${p.n}</b><span>${p.job}</span></figcaption></figure>`).join("");
 $("pets").innerHTML=[["而家嘅食物鏈",chain],["之前嘅海洋生物",{...past,lobster:pets.lobster,mantis:pets.mantis}],["其他動物",Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set])=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(title==="其他動物"?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${k==="krill"?"磷蝦，側身彎住":p.n}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">做 boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">做 agent</button></figure>`).join("")+"</div>").join("");
 try{if(localStorage.getItem("cast-3"))document.querySelector("#cast details").open=false}catch{}   // already chosen, so keep it out of the way
-const marks=()=>document.querySelectorAll(".pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
+const marks=()=>document.querySelectorAll("#cast .pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
 $("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;const k=b.dataset.crew;
   if(b.dataset.chain)cast.boss=cast.crew="chain";
   else if(b.dataset.boss)cast.boss=cast.boss===b.dataset.boss?"chain":b.dataset.boss;
