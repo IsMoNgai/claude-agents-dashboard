@@ -64,7 +64,7 @@ svg.d{display:block;width:100%;height:auto}
 
 <style>
 #cast summary{color:var(--ink)}#cast>div,#cast>p{margin-top:10px}
-#pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
+#pets h3{margin:24px 0 0}.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
 .tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
 .tier figure{margin:0;text-align:center}.tier svg{max-width:150px;margin:auto}.tier b{display:block;margin-top:6px}.tier span{font-size:14px;color:var(--dim)}
 .feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:14px;color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--dim)}
@@ -76,7 +76,7 @@ svg.d{display:block;width:100%;height:auto}
 </style>
 <section class="band" id="cast"><h2>食物鏈</h2><p class="dim">磷蝦喺頂層，着西裝做 boss。下面佢食嘅浮游生物做 agents。</p>
 <div id="chain"><div class="tier" id="top"></div><p class="feeds">開出 agents</p><div class="tier" id="low"></div></div>
-<details><summary>改用其他動物</summary><p class="dim">左邊係 agent，右邊係 boss。揀完即刻換，會記住喺呢個瀏覽器。</p><div><button class="pickb" type="button" id="use-chain" data-chain="1">磷蝦食物鏈</button><button class="pickb" type="button" id="mix" data-crew="mix">Agents 混合動物</button></div><div id="pets"></div></details></section>
+<details open><summary>揀角色</summary><p class="dim">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同類型。揀完即刻換，會記住喺呢個瀏覽器。</p><div><button class="pickb" type="button" id="use-chain" data-chain="1">用返磷蝦食物鏈</button></div><div id="pets"></div></details></section>
 
 <style>
 .card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 20px;padding:18px 20px;margin-top:14px;background:var(--panel);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
@@ -138,13 +138,25 @@ axolotl:{n:"六角恐龍",c:"#f7a8bd",r:"..........|..........|......kkkk|.p..kk
 // Food chain: krill eat the plankton below them. f:1 is a side view with full-width rows; other rows of 12 are mirrored.
 const chain={
 krill:{n:"粉紅磷蝦",c:"#ff8296",f:1,w:28,s:99,r:".....................k....kk|......kkkkkkkkkk....k....k|....kk..........kkk.k...k|...k............kkkkkkkk|..k..........kkkbbbbbbbkkkk|............kbbbbbbbbbbbbbbk|...........kskbbbbeeeebbbbk|.........kksskbbbehheeebkk|........kssssskbbehheeebk|.......kskkksskbbeeeehebk|......kskSSSksskbbeeeebbk|......kskSSSSkskbppbbbkk|.....kssskSSSkswkbbbbkbk|....kssssskkbkwwkbbbbkk|....ksssssskkwwTTkkkk|....kssssssswwTwTk|....kbbssssswwTkk|....kbbbbbsssTk|....kddddddddkd.....k|....kbbbbbbbbk.dd..kdk|....kbbbbbbddk....kdddk|....kbbbdddbdbkkkkddddk|.....kddbbbbdbbbdddddkk|......kbbbbdbbbbdddkdddk|.......kbbbdbbbddddddddk|........kkkbbbbbdddddddk|...........kbbkbkkkkkkk|............kk.k"},
-diatom:{n:"矽藻",c:"#57c7b8",job:"general-purpose",w:24,r:"............|............|........kkkk|......kkdbdb|.....kbdbbbb|....kbbbbbbb|...kdbllllll|...kbbleelll|..kdblehhell|..kbblehhell|..kdbleeeell|..kbblleelll|..kdbpllllkl|..kbbblllllk|...kdbllllll|...kbbllllll|....kdbbbbbb|.....kbdbdbd|......kkbdbb|........kkkk|............|............|............|............"},
-copepod:{n:"橈足蟲",c:"#ffd45e",job:"Explore",f:1,w:24,r:"....d...d|....d....dddd|....ddddd....d|...d..........dd|.dd.............d|d...........kkkkkk|..........kkbbbbbwkk|........kkbbbbbwweewk|d.....kkbdbbbbbwehhewk|d..kkkdbbdbbbbwwehhewwk|.dkbbbdbbdbbbbwweeeewwk|.kbbbbdbbdbbbbbwweewwbk|.kbbbbdbbdbbbbbwwwwwwbk|.kbbbbdbbdbbbbblllllbkk|.dkkbbdbbdbbbllppllkkk|d...kkkkbkbbblllllllk|d.......k.kkbbblllkk|............kkkkkkd|...........d..d...d|..........d...d..d|..........d...d..d|.........d...d||"},
-dino:{n:"甲藻",c:"#ff9566",job:"Plan",w:24,r:"...........k|..........kb|..........kb|..........kb|.........kbb|........kbbb|.......kbbbb|......kbeebb|.....kbehheb|....kbbehheb|....kbbeeeeb|....kbpbeebb|....kbbbbbbk|.kkkkddddddd|.kdlldlldlld|.kkkkddddddd|....kbbbbbbb|....kbbbbbbb|...kbbbkkbbb|...kbbk..kkk|..kbbk......|..kbk.......|..kk........|............"},
-radio:{n:"放射蟲",c:"#b79cf0",job:"其他類型",w:24,r:"...........d|...........d|.d.........d|..d.....kkkk|...d..kkbbbb|....dkbblbbb|.....kbbbbbb|....kbbbeebb|....klbehheb|...kbbbehheb|...kbbbeeeeb|dddkbbpbeebb|dddkbbbbbbbk|...kbbbbbbbb|....kblbbblb|....kbbbbbbb|.....kbblbbb|....dkbbbbbl|...d..kkbbbb|..d.....kkkk|.d.........d|...........d|...........d|............"},
-tintin:{n:"砂殼纖毛蟲",c:"#74b4ee",job:"其他類型",w:24,r:"............|...d..d..d.d|...d..d..d.d|....d..d.d.d|....dd.dd.dd|...kkkkkkkkk|...kllllllll|...kkkkkkkkk|....kbbeebbb|....kbehhebb|....kbehhebb|....kpeeeebb|....kbbeebbk|....kbbbbbbb|....kbdbbbdb|.....kbbbbbb|.....kbbdbbb|......kbbbbb|.......kbbdb|........kbbb|.........kbb|..........kb|...........k|............"},
-cocco:{n:"顆石藻",c:"#9bcf72",job:"其他類型",w:24,r:"............|............|......kkk.kk|.....kwwwkww|...kkkwdwkwd|..kwwwkkkbkk|..kwdwkbbbbb|..kwwwbeebbb|.kkkkbehhebb|kwwwkbehhebb|kwdwkbeeeebb|kwwwkpbeebbb|.kkkkbbbbbbk|..kwwwkbbbbb|..kwdwkbbbbb|..kwwwkkkbkk|...kkkwwwkww|.....kwdwkwd|.....kwwwkww|......kkk.kk|............|............|............|............"}};
-const lids={owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0";
+diatom:{n:"矽藻",c:"#57c7b8",job:"general-purpose",w:24,s:14,e:17,r:"............|............|........kkkk|......kkdbdb|.....kbdbbbb|....kbbbbbbb|...kdbllllll|...kbbleelll|..kdblehhell|..kbblehhell|..kdbleeeell|..kbblleelll|..kdbpllllkl|..kbbblllllk|...kdbllllll|...kbbllllll|....kdbbbbbb|.....kbdbdbd|......kkbdbb|........kkkk|............|............|............|............"},
+copepod:{n:"橈足蟲",c:"#ffd45e",job:"Explore",f:1,w:24,s:13,e:17,x:14,r:"....d...d|....d....dddd|....ddddd....d|...d..........dd|.dd.............d|d...........kkkkkk|..........kkbbbbbwkk|........kkbbbbbwweewk|d.....kkbdbbbbbwehhewk|d..kkkdbbdbbbbwwehhewwk|.dkbbbdbbdbbbbwweeeewwk|.kbbbbdbbdbbbbbwweewwbk|.kbbbbdbbdbbbbbwwwwwwbk|.kbbbbdbbdbbbbblllllbkk|.dkkbbdbbdbbbllppllkkk|d...kkkkbkbbblllllllk|d.......k.kkbbblllkk|............kkkkkkd|...........d..d...d|..........d...d..d|..........d...d..d|.........d...d||"},
+dino:{n:"甲藻",c:"#ff9566",job:"Plan",w:24,s:16,e:20,r:"...........k|..........kb|..........kb|..........kb|.........kbb|........kbbb|.......kbbbb|......kbeebb|.....kbehheb|....kbbehheb|....kbbeeeeb|....kbpbeebb|....kbbbbbbk|.kkkkddddddd|.kdlldlldlld|.kkkkddddddd|....kbbbbbbb|....kbbbbbbb|...kbbbkkbbb|...kbbk..kkk|..kbbk......|..kbk.......|..kk........|............"},
+radio:{n:"放射蟲",c:"#b79cf0",job:"其他類型",w:24,s:13,e:18,r:"...........d|...........d|.d.........d|..d.....kkkk|...d..kkbbbb|....dkbblbbb|.....kbbbbbb|....kbbbeebb|....klbehheb|...kbbbehheb|...kbbbeeeeb|dddkbbpbeebb|dddkbbbbbbbk|...kbbbbbbbb|....kblbbblb|....kbbbbbbb|.....kbblbbb|....dkbbbbbl|...d..kkbbbb|..d.....kkkk|.d.........d|...........d|...........d|............"},
+tintin:{n:"砂殼纖毛蟲",c:"#74b4ee",job:"其他類型",w:24,s:13,e:18,r:"............|...d..d..d.d|...d..d..d.d|....d..d.d.d|....dd.dd.dd|...kkkkkkkkk|...kllllllll|...kkkkkkkkk|....kbbeebbb|....kbehhebb|....kbehhebb|....kpeeeebb|....kbbeebbk|....kbbbbbbb|....kbdbbbdb|.....kbbbbbb|.....kbbdbbb|......kbbbbb|.......kbbdb|........kbbb|.........kbb|..........kb|...........k|............"},
+cocco:{n:"顆石藻",c:"#9bcf72",job:"其他類型",w:24,s:13,e:17,r:"............|............|......kkk.kk|.....kwwwkww|...kkkwdwkwd|..kwwwkkkbkk|..kwdwkbbbbb|..kwwwbeebbb|.kkkkbehhebb|kwwwkbehhebb|kwdwkbeeeebb|kwwwkpbeebbb|.kkkkbbbbbbk|..kwwwkbbbbb|..kwdwkbbbbb|..kwwwkkkbkk|...kkkwwwkww|.....kwdwkwd|.....kwwwkww|......kkk.kk|............|............|............|............"}};
+// Earlier drawings, kept so they can still be picked.
+const past={
+krillstraight:{n:"磷蝦，側身伸直",c:"#ff8296",f:1,w:28,s:99,r:".....................k....kk|..........kkkkkk....k....k|......kkkk......kkk.k...k|.....k..........kkkkkk.k|....k..........kbbbbbbkkkk|...k..........klbbbbbbbbbbk|.............klbbbeeeebbbbbk|............kbbbbehheeebbkk|............kbbbbehheeebk|............kbbbbeeeehebk|............kbbbbbeeeebbk|............kbbbppbbbbkbk|...........kbbbbbbbbbkbk|..........kskkkkkkkkkbk|..........kssssssSwTTk|..........ksskkksSwTTk|.........ksskSSSkSwTTk|.........ksskSSSksSTTk|.kk.....kdssskSSksSTk|kddkk..kbbdsskkbksSk|kddddkkbbbbdsskkskk|kdddddbdbbbdbbsssk|.kddddbbdbbbdbbbk|kdddddbbdbbbbkkkd|kddddddbbdbbkd...d|kddddddbbkkk..d..d|kddkkkkkk..d..d...d|.kk.........d..d"},
+krillfront:{n:"磷蝦，正面大眼",c:"#ff8296",w:24,s:15,e:20,r:"...k........|..k..k......|..k...k....k|...k..k...kb|....k..kkkbb|....k.kbbbbb|.....kbbbbbb|...kkkkbbbbb|..keeeekbbbb|.kehheeekbbb|.kehheeekbbb|.keeeehekbbk|..keeeekbbbb|...kkkppbbbb|.....kkkkkkk|....kkbbllll|...kbkbbllll|...kbkbbllll|...kkkbbllll|.....kbbbbbb|.....kkkkkkk|...kkddkbbbb|..kdddkkbbbb|...kkk..kkkk"},
+krillswim:{n:"磷蝦，打橫游",c:"#ff93a4",f:1,w:24,s:13,e:16,x:13,r:"||||....................kk|........kkkkkkkk..kk|......kkbbbbbbbbkk|.....kbbdbbbdbbbbbk.kkk|....kbbbdbbbdbbeebbk|...kbbbdbbbdbbbehbbk|...kbbbdbbbdbbbeebbk|..kbbbdbbbdbbbppbbk|..kbbbdlllllllllkk|..kbbdkkkkkkkkkk|..kbbk.d.d.d.d|.kkbkk.d.d.d.d|kddkddk.d.d.d.d|kddkddk|.kk.kk|||||"},
+copepodbig:{n:"橈足蟲，正面大眼",c:"#ffd45e",w:24,t:"10,7,h 11,7,h 10,8,h 11,8,h 9,6,w 14,6,w 9,9,w 14,9,w",s:13,e:18,r:"............|........kkkk|kk....kkbbbb|.dk..kbbbbbb|d.dkkbbbwwww|.d.dkbbwwwww|..d.kbbwweee|....kbbwweee|....kbbwweee|....kbbwweee|....kbpbwwww|.....kbbbbbb|.....kbbbbbk|....dkbbbbbb|...d.kdddddd|....dkbbbbbb|...d..kddddd|.......kkbbb|........kbbb|........kddd|........kbbb|.......dkkkk|......d..d..|............"},
+copepodold:{n:"橈足蟲，正面細眼",c:"#ffd45e",w:24,t:"12,6,h",s:12,e:17,r:"............|.........kkk|kk.....kkbbb|.dk...kbbbbb|d.dk.kbbbbww|.d.dkkbbbwww|..d.dkbbbwee|....dkbbbwee|.....kbpbwww|.....kbbbbbb|.....kbbbbbk|.....kbbbbbb|....dkdddddd|...d.kbbbbbb|....ddkddddd|...d..kbbbbb|.......kkbbb|.........kbb|.........kbb|.........kdb|........dkkk|.......d.d..|......d..d..|............"},
+daphnia:{n:"水蚤",c:"#a4dc80",f:1,w:24,s:14,e:19,x:11,r:"....d..d......d..d|.....d.d......d.d|..dd..d........d..dd|....ddd........ddd|.......d......d|........dkkkkd|......kkbbbbbkk|.....kbbbbbbbbbk|....kbblbbbwwwbbk|...kbblbbbwweewbbk|...kblbbbbwwehwbbk|...kbbbbbbbwwwbbbk|...kbggbbpbbbbbkbk|...kbggbbbbbbkkbbk|...kblggblllbbbbbk|...kblgglllllbbbk|....kblllllllbbk|....kbbllllbbkk|.....kbbbbbkk|....kkkkkkk|...kk|..kk|.kk|"},
+barnacle:{n:"藤壺",c:"#bda6e8",w:24,s:17,e:20,r:"......y..y..|...y..y..y.y|....y..y.y.y|.yy..y.y.y.y|...yy.yyy.yy|.....yy.yyyy|......kkkkkk|.....kvvvvvv|.....kkkkkkk|....kblbbdbb|....kblbbdbb|....kblbbdbb|...kblbbdbbb|...kblbbeebb|...kblbbehbb|..kblbbdbbbb|..kblbppbbbk|..kblbbdbbbb|.kblbbdbbbbb|.kblbbdbbbbb|.kkkkkkkkkkk|............|............|............"},
+isopod:{n:"海蟑螂",c:"#86b1da",w:24,s:10,e:18,r:".....d......|......d.....|.......dkkkk|.......kbbbb|......kbbbbb|......kbeebb|.....kbbehbb|.....kbpbbbk|...d.kbbbbbb|..d.dkdddddd|..d.kbbbbbbb|..d.kblbbbbb|...dkddddddd|..d.kbbbbbbb|..d.kblbbbbb|...dkddddddd|..d.kbbbbbbb|..d..kblbbbb|.....kdddddd|......kbbbbb|.......kkbbb|........dkkk|.......d....|............"},
+brine:{n:"豐年蝦",c:"#ffac70",w:24,s:10,e:18,r:"............|......dd....|........dkkk|........kbbb|.kkk...kbbbb|kwwwkkkkbbbb|kweewkbkbbbb|kwehwkbkpbbk|.kkkk.kkbbbb|.........kkk|....kkkkkkbb|...klllllkbb|..kkkkkkkkbb|...klllllkbb|...kkkkkkkbb|....kllllkbb|....kkkkkkbb|.........kdd|.........kbb|.........kdd|.........kbb|........dkkk|.......d....|............"},
+frog:{n:"青蛙仔",c:"#8fc95a",t:"15,17,k 16,17,k 17,16,k 18,15,k 18,14,k 17,13,k 16,18,b 17,17,b 18,16,b 19,15,k 19,16,k 18,17,k 17,18,k 16,19,k",r:"..........|..kkkk....|.kwwwwk...|.kweewkkkk|.kwehwbbbb|.kwwwwbbbb|..kkkbbbdb|..kbbbbbbb|..kbdbbbkb|..kkbbbbbb|...kkkkkkk|....kbllll|.yk.kbllll|.ybkkbllll|..kbbbllll|...kkbllll|....kbllll|....kbblll|...kbkkbbb|..yyyy.kkk"}};
+const lids={copepodbig:"w",copepodold:"w",daphnia:"w",brine:"w",frog:"w",owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0";
 const shade=(h,f)=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")}).join("");
 // st: run, warn, rest. boss draws the suit.
 const PAPER={k:"var(--k)",w:"#ffffff",n:"#7a8bb5",g:"#39d98a",s:"#29324f",y:"#f3b52c",r:"#e0243c",a:"#6fc3f7",c:"#b98552"};
@@ -163,12 +175,13 @@ const jobOf=a=>a.current?jobs[a.current.verb]||"read":"think";
 const cells=(rows,col,X=0,Y=0)=>{let o="";rows.forEach((row,y)=>{for(let x=0;x<row.length;){const v=row[x];let n=1;while(row[x+n]===v)n++;if(col[v])o+=`<path fill="${col[v]}" d="M${X+x} ${Y+y}h${n}v1h-${n}z"/>`;x+=n}});return o};
 // st: run (working), rest (asleep), warn (gone quiet) or empty (awake). job: a key of props.
 function pet(id,boss,color,st,tie,job){
-  const P=pets[id]||chain[id],W=P.w||20,g=P.r.split("|").map(r=>[...(r.length===W/2&&!P.f?r+[...r].reverse().join(""):r.padEnd(W,"."))]),c=color||P.c,cx=P.x||(W-1)/2,top=P.s||12;
+  const P=pets[id]||chain[id]||past[id],W=P.w||20,g=P.r.split("|").map(r=>[...(r.length===W/2&&!P.f?r+[...r].reverse().join(""):r.padEnd(W,"."))]),c=color||P.c,cx=P.x||(W-1)/2,top=P.s||12;
   while(g.length<W)g.push([...".".repeat(W)]);
   (P.t||"").split(" ").forEach(t=>{const[x,y,v]=t.split(",");if(v)g[y][x]=v});
   if(boss)for(let y=top;y<(P.e||18);y++)for(let x=0;x<W;x++){if(!/[bdl]/.test(g[y][x]))continue;
     const a=Math.abs(x-cx),j=y-top,w=3.5-j*.6;if(id==="dolphin"&&x<3&&y<12)continue;
     g[y][x]=a<1&&j<5?"T":a<=w?"w":a<=w+1?"S":"s"}
+  if(!boss&&P.s===99)g.forEach(q=>q.forEach((v,x)=>{q[x]={s:"b",S:"d",w:"l",T:"l"}[v]||v}));   // krill without the suit
   const col={k:"var(--k)",b:c,d:shade(c,-.28),l:shade(c,.68),w:"#ffffff",q:"#e58af0",r:"#ff5a4d",v:"#7a4bd0",g:"#3f9d6b",e:"#1b1016",h:"#ffffff",y:"#f08a24",p:"#f0708c",s:"#2d3a5e",S:"#53648f",T:tie||"#d3203a"};
   // Closed eyes are the same drawing with only the eye pixels changed.
   const lid=g.map((r,y)=>r.map((v,x)=>v==="e"||v==="h"?(/[eh]/.test(g[y+1][x])?(lids[id]||"b"):"k"):"."));
@@ -197,14 +210,19 @@ $("sea").innerHTML=Array.from({length:BANDS},(_,i)=>`<i class="depth" style="--c
   [[130,54,46,0],[158,36,46,2],[112,36,46,4],[330,46,64,30],[356,32,64,33],[620,60,80,12],[960,44,58,40],[1400,54,72,20],[1900,40,66,50]].map(([y,w,t,d])=>`<i class="fish" style="top:${y}px;width:${w}px;animation-duration:${t}s;animation-delay:-${d}s">${scene(FISH,{f:"var(--far)"})}</i>`).join("")+
   Array.from({length:14},(_,i)=>`<i class="bub" style="left:${(i*37+5)%98}%;width:${[12,18,26][i%3]}px;animation-duration:${14+i*5%13}s;animation-delay:-${i*3.7%20}s">${scene(BUB,{w:"var(--ray)",o:"var(--ray)"})}</i>`).join("")+'<i class="wave b"></i><i class="wave"></i>';
 $("bed").innerHTML=[["ROCK",2,96],["KELP",7,46],["KELP",11,36],["CORAL",17,80],["STAR",28,36],["KELP",36,42],["SHELL",44,30],["ROCK",56,70],["CORAL",62,62],["KELP",71,48],["KELP",75,34],["STAR",82,30],["CORAL",88,88],["KELP",96,42]].map(([k,x,w],i)=>`<span class="${k==="KELP"?"weed":""}" style="left:${x}%;width:${w}px;animation-delay:-${i*.7}s">${scene({KELP,CORAL,STAR,SHELL,ROCK}[k],{g:"#2f9e6a",d:"#1f7350",c:i%2?"#ff7f8f":"#ff9d5c",e:"#e0567a",s:"#ffb347",t:"#e07a1f",w:"#fff4ec",p:"#f4a7b9",r:"#7d93a6",q:"#5f7588"},k==="KELP"?SWAY:"")}</span>`).join("");
+const every={...chain,...past,...pets};
+// boss: "chain" or one id. crew: "chain" or a list of ids shared out between agent types.
 const cast={boss:"chain",crew:"chain"};
-try{const c=JSON.parse(localStorage.getItem("cast-2")||"{}");if(pets[c.boss])cast.boss=c.boss;if(pets[c.crew]||c.crew==="mix")cast.crew=c.crew}catch{}
-const mixed={"general-purpose":"dolphin",Explore:"gecko",Plan:"puffer"},small={"general-purpose":"diatom",Explore:"copepod",Plan:"dino"};
+try{const c=JSON.parse(localStorage.getItem("cast-3")||localStorage.getItem("cast-2")||"{}");
+  if(every[c.boss])cast.boss=c.boss;
+  const l=(c.crew==="mix"?["dolphin","gecko","puffer","bird"]:[].concat(c.crew||[])).filter(k=>every[k]);if(l.length)cast.crew=l}catch{}
+const small={"general-purpose":"diatom",Explore:"copepod",Plan:"dino"},turn={"general-purpose":0,Explore:1,Plan:2};
 function animal(boss,key,st,job){
   if(boss){if(cast.boss!=="chain")return pet(cast.boss,1,"",st,pick(ties,key),job);
     const night=(S.tasks||[]).some(t=>t.id===key);return pet("krill",1,night?nightKrill:"",st,night?"#d3203a":"#f3b52c",job)}
   if(cast.crew==="chain"){const id=small[key]||pick(["radio","tintin","cocco"],key);return pet(id,0,small[key]?"":pick(tints,key),st,"",job)}
-  return pet(cast.crew==="mix"?mixed[key]||pick(Object.keys(pets),key):cast.crew,0,known[key]||pick(tints,key),st,"",job)}
+  const l=cast.crew,id=key in turn?l[turn[key]%l.length]:pick(l,key);
+  return pet(id,0,l.length>1&&key in turn&&turn[key]<l.length?"":known[key]||pick(tints,key),st,"",job)}
 const span=s=>{s=Math.max(0,Math.round(s));return s<60?s+" 秒":s<3600?Math.floor(s/60)+" 分鐘":s<86400?Math.floor(s/3600)+" 個鐘 "+Math.floor(s%3600/60)+" 分鐘":Math.floor(s/86400)+" 日"};
 const day="日一二三四五六",p2=n=>String(n).padStart(2,"0"),at=v=>{const d=new Date(v);return isNaN(d)?"":`${d.getMonth()+1}月${d.getDate()}日（${day[d.getDay()]}）${p2(d.getHours())}:${p2(d.getMinutes())}`};
 const ago=v=>{const t=Date.parse(v);return isNaN(t)?"":span((Date.now()-t)/1000)+"前"};
@@ -244,10 +262,14 @@ function hero(){
   $("stage").innerHTML=show.slice(0,8).map(([b,k,n,d,w,,job])=>`<div class="team">${fig(b,k,n,d,job)}${w?.length?`<div class="under">${w.slice(0,12).map(a=>fig(false,a.type,a.task,a.type,jobOf(a))).join("")}${w.length>12?`<p>仲有 ${w.length-12} 個</p>`:""}</div>`:""}</div>`).join("")+(show.length>8?`<p>仲有 ${show.length-8} 隊</p>`:"")}
 $("top").innerHTML=[["粉紅磷蝦","Claude Code boss","","#f3b52c"],["藍色磷蝦","Scheduled task boss",nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<b>${n}</b><span>${j}</span></figure>`).join("");
 $("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill").map(([k,p])=>`<figure>${pet(k,0)}<b>${p.n}</b><span>${p.job}</span></figure>`).join("");
-$("pets").innerHTML=Object.entries(pets).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${p.n}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">做 boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">做 agents</button></figure>`).join("");
-const marks=()=>document.querySelectorAll(".pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew===b.dataset.crew));marks();
-$("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;if(b.dataset.chain)cast.boss=cast.crew="chain";else if(b.dataset.boss)cast.boss=b.dataset.boss;else cast.crew=b.dataset.crew;
-  try{localStorage.setItem("cast-2",JSON.stringify(cast))}catch{}marks();if(S.tasks)drawTasks();if(S.code)drawCode();hero()};
+$("pets").innerHTML=[["而家嘅食物鏈",chain],["之前嘅海洋生物",{...past,lobster:pets.lobster,mantis:pets.mantis}],["其他動物",Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set])=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(title==="其他動物"?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${k==="krill"?"磷蝦，側身彎住":p.n}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">做 boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">做 agent</button></figure>`).join("")+"</div>").join("");
+try{if(localStorage.getItem("cast-3"))document.querySelector("#cast details").open=false}catch{}   // already chosen, so keep it out of the way
+const marks=()=>document.querySelectorAll(".pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
+$("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;const k=b.dataset.crew;
+  if(b.dataset.chain)cast.boss=cast.crew="chain";
+  else if(b.dataset.boss)cast.boss=cast.boss===b.dataset.boss?"chain":b.dataset.boss;
+  else{const l=cast.crew==="chain"?[]:cast.crew;cast.crew=l.includes(k)?l.filter(x=>x!==k):[...l,k];if(!cast.crew.length)cast.crew="chain"}
+  try{localStorage.setItem("cast-3",JSON.stringify(cast))}catch{}marks();if(S.tasks)drawTasks();if(S.code)drawCode();hero()};
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target.open?open.add(k):open.delete(k)},true);
 $("copy").onclick=async e=>{try{await navigator.clipboard.writeText($("cmd").textContent);e.target.textContent="已複製"}catch{e.target.textContent="請手動複製"}};
 
