@@ -489,7 +489,7 @@ class Monitor:
                 if now - changed > since * 3600:
                     break
                 if path not in self.files:
-                    if new and time.monotonic() > until:
+                    if new and time.monotonic() >= until:
                         partial = True      # the next call carries on from here
                         break
                     new += 1
