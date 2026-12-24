@@ -1,6 +1,6 @@
 # Claude agents dashboard
 
-A live dashboard of Claude agents, drawn as a pixel art food chain. Krill in suits are the bosses. The plankton they feed on, such as diatoms, copepods and dinoflagellates, are the agents they spawn.
+A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel art ocean. Krill in suits are the bosses. The plankton they feed on, such as diatoms, copepods and dinoflagellates, are the agents they spawn.
 
 ![The dashboard with sample data](screenshot.png)
 

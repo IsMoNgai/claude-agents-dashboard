@@ -1,25 +1,41 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claude agents dashboard</title>
-<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. Pixel art sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
+<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. The page is a pixel art ocean, from the sunlit surface down to the sea bed. Sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;600;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d090e);--ink:light-dark(#34101a,#ffe9ec);--dim:light-dark(#7b4a56,#d3a2ad);--pink:light-dark(#ffc4cf,#4a1522);--line:light-dark(#efc3cc,#5a2431);--red:light-dark(#c4162c,#ff7c8b)}
+:root{color-scheme:light dark;--top:light-dark(#a5ecf5,#1f6391);--mid:light-dark(#79d3ec,#16507a);--deep:light-dark(#5bbbe3,#0d3557);--ink:light-dark(#05263f,#eaf8ff);--dim:light-dark(#0b3f60,#b3d9ee);--sky:light-dark(#f2fdff,#0a2740);--ray:light-dark(#ffffff,#8fd3f5);--far:light-dark(#4aaed6,#2a759f);--panel:light-dark(#effcff,#0c2f4c);--line:light-dark(#9fdcec,#2b648a);--red:light-dark(#b3122a,#ffa3ad);--sand:light-dark(#f4dca3,#6f5c3a);--k:light-dark(#2b1720,#06101c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+body{margin:0;background:var(--mid);color:var(--ink);position:relative;font:16px/1.6 "Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
 .band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
 h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.2;font-weight:900}h3{font-size:19px;line-height:1.35;font-weight:600}
 .dim{color:var(--dim)}small{font-size:14px}
 summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
+<div id="sea" aria-hidden="true"></div>
 
 <style>
-.hero{background:var(--pink)}
+/* The sea: a surface, sunlight, far fish and rising bubbles behind everything. */
+#sea{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+body{isolation:isolate}
+.wave{position:absolute;top:0;left:0;width:calc(100% + 128px);height:36px;background:var(--sky);-webkit-mask:var(--w) 0 0/128px 36px repeat-x;mask:var(--w) 0 0/128px 36px repeat-x;animation:tide 8s steps(32) infinite}
+.wave.b{height:48px;opacity:.45;-webkit-mask-size:128px 48px;mask-size:128px 48px;animation-duration:13s;animation-direction:reverse}
+/* Depth comes from flat colour bands joined by dithered pixels, with no smooth gradients. */
+.depth{position:absolute;left:0;right:0;background:var(--c)}
+.depth::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:48px;background:var(--c);-webkit-mask:var(--dither) 0 0/32px 48px repeat-x;mask:var(--dither) 0 0/32px 48px repeat-x}
+.ray{position:absolute;top:0;opacity:.34;animation:glow 6s step-end infinite}.ray svg{display:block;width:100%}
+.fish{position:absolute;left:-160px;animation:swim steps(320) infinite}.fish svg,.bub svg{display:block;width:100%}
+.bub{position:fixed;bottom:-40px;opacity:.85;animation:rise steps(48) infinite}
+@keyframes tide{to{transform:translateX(-128px)}}
+@keyframes glow{25%{opacity:.26}50%{opacity:.18}75%{opacity:.26}}
+@keyframes swim{to{transform:translateX(calc(100vw + 320px))}}
+@keyframes rise{25%{transform:translate(8px,-28vh)}50%{transform:translate(-6px,-56vh)}75%{transform:translate(7px,-84vh)}100%{transform:translate(0,-112vh)}}
+.hero{padding-top:76px}
 .hero h1{font-size:clamp(32px,5vw,50px);line-height:1.1;font-weight:900}
 .hero p{margin-top:8px}
-#stage{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-start;min-height:190px;margin-top:20px}
+#stage{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-start;justify-content:center;min-height:190px;margin-top:20px}
 #stage figure{margin:0;width:150px;text-align:center}#stage figcaption{font-size:14px;line-height:1.35}
 #stage .boss{width:220px}
 .team{display:flex;flex-direction:column;align-items:center;max-width:100%}.under{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px;margin-top:12px;padding-top:12px;border-top:3px dashed var(--ink)}
@@ -47,24 +63,23 @@ svg.d{display:block;width:100%;height:auto}
 <div id="stage"></div></header>
 
 <style>
-#cast{background:var(--bg)}#cast>div,#cast>p{margin-top:10px}
+#cast summary{color:var(--ink)}#cast>div,#cast>p{margin-top:10px}
 #pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
 .tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
 .tier figure{margin:0;text-align:center}.tier svg{max-width:150px;margin:auto}.tier b{display:block;margin-top:6px}.tier span{font-size:14px;color:var(--dim)}
-.feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:14px;color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--line)}
+.feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:14px;color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--dim)}
 @media(max-width:700px){#low{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #pets figure{margin:0}#pets .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:210px}
 #pets figcaption{font-weight:600;margin:8px 0 6px}
-.pickb{font:inherit;font-size:15px;min-height:44px;padding:6px 12px;border:2px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
-.pickb[aria-pressed=true]{background:light-dark(#c4162c,#ffb3bd);border-color:transparent;color:light-dark(#fff,#34101a);font-weight:600}
+.pickb{font:inherit;font-size:15px;min-height:44px;padding:6px 12px;border:2px solid var(--dim);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
+.pickb[aria-pressed=true]{background:light-dark(#b3122a,#ffa3ad);border-color:transparent;color:light-dark(#fff,#05263f);font-weight:600}
 </style>
 <section class="band" id="cast"><h2>食物鏈</h2><p class="dim">磷蝦喺頂層，着西裝做 boss。下面佢食嘅浮游生物做 agents。</p>
 <div id="chain"><div class="tier" id="top"></div><p class="feeds">開出 agents</p><div class="tier" id="low"></div></div>
 <details><summary>改用其他動物</summary><p class="dim">左邊係 agent，右邊係 boss。揀完即刻換，會記住喺呢個瀏覽器。</p><div><button class="pickb" type="button" id="use-chain" data-chain="1">磷蝦食物鏈</button><button class="pickb" type="button" id="mix" data-crew="mix">Agents 混合動物</button></div><div id="pets"></div></details></section>
 
 <style>
-.card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 20px;padding:20px 0;border-top:1px solid var(--line)}
-.card:last-child{border-bottom:1px solid var(--line)}
+.card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 20px;padding:18px 20px;margin-top:14px;background:var(--panel);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
 .list{margin-top:16px}.facts{display:flex;flex-wrap:wrap;gap:2px 24px;margin:4px 0}
 .state{font-weight:600}.run>div>.facts>.state,.crew .run .state,.crew .bad .state,.bad>div>.facts>.state{color:var(--red)}
 .off>svg{opacity:.55}
@@ -74,24 +89,34 @@ pre{white-space:pre-wrap;font:inherit;font-size:15px;margin:0 0 8px;max-width:70
 .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px 24px;margin-top:14px}
 .crew>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}
 .crew p{font-size:15px;line-height:1.45}
-@media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px}.crew{margin-left:-88px}}
+@media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:16px 12px}.crew{margin-left:-88px}}
 </style>
 <main>
 <section class="band"><h2>Scheduled tasks</h2><p class="dim" id="s-note">連接緊你個 Claude account…</p><div class="list" id="s-list"></div></section>
 <section class="band"><h2>Claude Code sessions</h2><p class="dim" id="c-note">連接緊你部機…</p><div class="list" id="c-list"></div>
 <style>
-#help{background:var(--pink);padding:20px;border-radius:8px;margin-top:16px}#help ol{margin:8px 0 0;padding-left:1.4em}#help li{margin:6px 0}
-code{font-size:15px}button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:light-dark(#c4162c,#ffb3bd);color:light-dark(#fff,#34101a);cursor:pointer;margin-left:8px}
+#help{background:var(--panel);padding:20px;border-radius:8px;margin-top:16px}#help ol{margin:8px 0 0;padding-left:1.4em}#help li{margin:6px 0}
+code{font-size:15px}button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:light-dark(#b3122a,#ffa3ad);color:light-dark(#fff,#05263f);cursor:pointer;margin-left:8px}
 </style>
 <div id="help" hidden><h3>駁返你部機嘅 Claude Code</h3><ol>
 <li>將 agent_monitor.py 同 setup.bat 放喺一個唔會再搬嘅資料夾。</li>
 <li>Windows 撳兩下 setup.bat。Mac 就喺嗰個資料夾開 terminal，打 <code id="cmd">python3 agent_monitor.py --setup</code><button id="copy" type="button">複製</button></li>
 <li>完全關閉 Claude desktop app 再開返，然後喺 app 入面開呢個 dashboard。</li></ol></div></section>
 </main>
-<footer class="band dim"><p><small>呢個 dashboard 攞唔到成個 account 正在運行嘅對話清單，亦睇唔到 scheduled task 入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code" style="color:var(--red)">claude.ai/code</a> 睇。</small></p></footer>
+<style>
+footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
+#bed::after{content:"";position:absolute;inset:auto 0 0;height:28px;background:var(--sand);-webkit-mask:var(--w) 0 0/160px 28px repeat-x;mask:var(--w) 0 0/160px 28px repeat-x;transform:scaleY(-1)}
+#bed>span{position:absolute;bottom:8px}#bed svg{display:block;width:100%}
+.weed .two,.weed .one{animation:cursor 2.4s step-end infinite}.weed .two{animation-delay:-1.2s}
+.sand{background:var(--speck) 0 0/64px 48px,var(--sand);color:var(--ink)}
+</style>
+<footer>
+<div id="bed" aria-hidden="true"></div><div class="band sand"><p><small>呢個 dashboard 攞唔到成個 account 正在運行嘅對話清單，亦睇唔到 scheduled task 入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code" style="color:inherit">claude.ai/code</a> 睇。</small></p></div></footer>
 
 <script>
 {
+// One pixel wave, used as a mask for the sea surface and the sand.
+document.documentElement.style.setProperty("--w",`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 9" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="M0 0h32v5h-3v1h-3v1h-5v-1h-3v-1h-3v-1h-3v1h-2v1h-2v1h-4v-1h-2v-1h-2z"/></svg>')}")`);
 const $=i=>document.getElementById(i),esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt()+";");
 const tints=["#ffd45e","#7fc8f2","#ff9a76","#b9a4f4","#79d3b4","#f59ac1","#d9b48a","#a9c94f"],ties=["#d3203a","#1f6fd1","#e08a00","#7a45c9","#0d8a72"];
 const known={"general-purpose":"#7fc8f2",Explore:"#ffd45e",Plan:"#ff9a76"};
@@ -122,7 +147,7 @@ cocco:{n:"顆石藻",c:"#9bcf72",job:"其他類型",w:24,r:"............|.......
 const lids={owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0";
 const shade=(h,f)=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")}).join("");
 // st: run, warn, rest. boss draws the suit.
-const PAPER={k:"#2b1720",w:"#ffffff",n:"#7a8bb5",g:"#39d98a",s:"#29324f",y:"#f3b52c",r:"#e0243c",a:"#6fc3f7",c:"#b98552"};
+const PAPER={k:"var(--k)",w:"#ffffff",n:"#7a8bb5",g:"#39d98a",s:"#29324f",y:"#f3b52c",r:"#e0243c",a:"#6fc3f7",c:"#b98552"};
 // What a working character holds. Each entry: still pixels, then moving pixels with their animation.
 const props={
   read:["kkkkkkkk|kwwwwwwk|kwnnnnwk|kwwwwwwk|kwnnnnwk|kwwwwwwk|kwnnnwwk|kwwwwwwk|kkkkkkkk",".|.|..yyyy","scan"],
@@ -144,7 +169,7 @@ function pet(id,boss,color,st,tie,job){
   if(boss)for(let y=top;y<(P.e||18);y++)for(let x=0;x<W;x++){if(!/[bdl]/.test(g[y][x]))continue;
     const a=Math.abs(x-cx),j=y-top,w=3.5-j*.6;if(id==="dolphin"&&x<3&&y<12)continue;
     g[y][x]=a<1&&j<5?"T":a<=w?"w":a<=w+1?"S":"s"}
-  const col={k:"#2b1720",b:c,d:shade(c,-.28),l:shade(c,.68),w:"#ffffff",q:"#e58af0",r:"#ff5a4d",v:"#7a4bd0",g:"#3f9d6b",e:"#1b1016",h:"#ffffff",y:"#f08a24",p:"#f0708c",s:"#2d3a5e",S:"#53648f",T:tie||"#d3203a"};
+  const col={k:"var(--k)",b:c,d:shade(c,-.28),l:shade(c,.68),w:"#ffffff",q:"#e58af0",r:"#ff5a4d",v:"#7a4bd0",g:"#3f9d6b",e:"#1b1016",h:"#ffffff",y:"#f08a24",p:"#f0708c",s:"#2d3a5e",S:"#53648f",T:tie||"#d3203a"};
   // Closed eyes are the same drawing with only the eye pixels changed.
   const lid=g.map((r,y)=>r.map((v,x)=>v==="e"||v==="h"?(/[eh]/.test(g[y+1][x])?(lids[id]||"b"):"k"):"."));
   const late=`style="animation-delay:-${(Math.random()*5).toFixed(1)}s"`;
@@ -152,8 +177,26 @@ function pet(id,boss,color,st,tie,job){
   if(st==="warn")extra=`<path fill="#e0243c" d="M${W+1} -1h2v4h-2zM${W+1} 4h2v2h-2z"/>`;
   if(st==="rest")extra=[["zzz|.z.|zzz",-1,3],["zzzz|..z.|.z..|zzzz",2,-1],["zzzzz|...z.|..z..|.z...|zzzzz",W>24?4:5,-6]].map(([z,x,y],i)=>`<g class="zz" style="animation-delay:${i*.5}s">${cells(z.split("|"),{z:"var(--ink)"},W+x+(W>24?0:-3),y)}</g>`).join("");
   if(st==="run"){const[still,move,kind]=props[job]||props.list,air=job==="think"||job==="spawn",X=W-4,Y=air?-6:W-11;
-    extra=`<g class="hold">${cells(still.split("|"),PAPER,X,Y)}<g class="${kind}">${cells(move.split("|"),PAPER,X,Y)}</g>${air?"":cells(["kkkk","kbbk","kbbk","kkkk"],{k:"#2b1720",b:c},X-2,Y+4)}</g>`}
+    extra=`<g class="hold">${cells(still.split("|"),PAPER,X,Y)}<g class="${kind}">${cells(move.split("|"),PAPER,X,Y)}</g>${air?"":cells(["kkkk","kbbk","kbbk","kkkk"],{k:"var(--k)",b:c},X-2,Y+4)}</g>`}
   return `<svg class="d ${st||"idle"}" viewBox="-1 -6 ${W+8} ${W+6}" shape-rendering="crispEdges" aria-hidden="true"><g class="body" ${late}>${o}</g>${extra}</svg>`}
+// Scenery. Fish face right; plants stand on the sand.
+const scene=(rows,col,rows2)=>{const g=rows.split("|"),w=Math.max(...g.map(x=>x.length)),two=rows2?rows2.split("|"):0;return `<svg viewBox="0 0 ${w} ${g.length}" shape-rendering="crispEdges">${two?`<g class="one">${cells(g,col)}</g><g class="two">${cells(two,col)}</g>`:cells(g,col)}</svg>`};
+const tile=(name,rows,color="#000")=>document.documentElement.style.setProperty(name,`url("data:image/svg+xml,${encodeURIComponent(scene(rows,{x:color}).replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"'))}")`);
+tile("--dither","x.......|....x...|x...x...|..x...x.|x.x.x.x.|.x.x.x.x|x.x.x.x.|.x.x.x.x|xxx.xxx.|x.xxx.xx|xxxxxxx.|xxx.xxxx");
+tile("--speck","................|...x............|...........x....|................|......x.........|.x............x.|................|.........x......|................|....x.......x...|................|................","#c79a4b");
+// A sunbeam widens as it falls and thins out into scattered pixels.
+const beam=w=>Array.from({length:54},(_,y)=>".".repeat(Math.floor(y/4))+Array.from({length:w+Math.floor(y/9)},(_,x)=>y<20||(y<36?(x+y)%2:x%2&&y%2)?"r":".").join("")).join("|");
+const BANDS=8;
+const FISH="..f...ffff|.ff.fffffff|.fffffffffff|.fffffffffff|.ff.fffffff|..f...ffff",BUB=".www.|w...w|w.o.w|w...w|.www.",
+  KELP="...g...|..gg...|..gg.g.|...ggg.|...gg..|.g.gg..|.gggd..|..ggd..|...gd.g|...gdgg|...ggg.|.g.gd..|.gggd..|..ggd..|...gd.g|...gdgg|...ggg.|...gd..|...gd..|...gd..",
+  SWAY=KELP.split("|").map((r,y)=>y<8?"."+r.slice(0,-1):y<13&&y%2?r.slice(1)+".":r).join("|"),
+  CORAL="..c.....c..|..c..c..c..|c.cc.c.cc.c|c..c.c.c..c|cc.c.c.c.cc|.ccccccccc.|...ceeec...|...ceeec...|....eee....|....eee....|...ceeec...",
+  STAR="....s....|....s....|...sss...|sssstssss|.ssstsss.|..sssss..|..ss.ss..|.ss...ss.",SHELL="..www..|.wpwpw.|wpwpwpw|wpwpwpw|.wpwpw.|..www..",ROCK="....rrrr....|..rrrrrrrr..|.rrrrrrrrqq.|rrrrrrrrqqqq|rrrrrrqqqqqq";
+$("sea").innerHTML=Array.from({length:BANDS},(_,i)=>`<i class="depth" style="--c:color-mix(in srgb,var(--deep) ${Math.round(i*100/(BANDS-1))}%,var(--top));top:${i*100/BANDS}%;bottom:${i===BANDS-1?0:100-(i+1)*100/BANDS}%"></i>`).join("")+
+  [[2,6,2],[22,9,0],[48,5,3],[70,10,1]].map(([x,w,d])=>`<i class="ray" style="left:${x}%;width:${(w+18)*8}px;animation-delay:-${d*1.5}s">${scene(beam(w),{r:"var(--ray)"})}</i>`).join("")+
+  [[130,54,46,0],[158,36,46,2],[112,36,46,4],[330,46,64,30],[356,32,64,33],[620,60,80,12],[960,44,58,40],[1400,54,72,20],[1900,40,66,50]].map(([y,w,t,d])=>`<i class="fish" style="top:${y}px;width:${w}px;animation-duration:${t}s;animation-delay:-${d}s">${scene(FISH,{f:"var(--far)"})}</i>`).join("")+
+  Array.from({length:14},(_,i)=>`<i class="bub" style="left:${(i*37+5)%98}%;width:${[12,18,26][i%3]}px;animation-duration:${14+i*5%13}s;animation-delay:-${i*3.7%20}s">${scene(BUB,{w:"var(--ray)",o:"var(--ray)"})}</i>`).join("")+'<i class="wave b"></i><i class="wave"></i>';
+$("bed").innerHTML=[["ROCK",2,96],["KELP",7,46],["KELP",11,36],["CORAL",17,80],["STAR",28,36],["KELP",36,42],["SHELL",44,30],["ROCK",56,70],["CORAL",62,62],["KELP",71,48],["KELP",75,34],["STAR",82,30],["CORAL",88,88],["KELP",96,42]].map(([k,x,w],i)=>`<span class="${k==="KELP"?"weed":""}" style="left:${x}%;width:${w}px;animation-delay:-${i*.7}s">${scene({KELP,CORAL,STAR,SHELL,ROCK}[k],{g:"#2f9e6a",d:"#1f7350",c:i%2?"#ff7f8f":"#ff9d5c",e:"#e0567a",s:"#ffb347",t:"#e07a1f",w:"#fff4ec",p:"#f4a7b9",r:"#7d93a6",q:"#5f7588"},k==="KELP"?SWAY:"")}</span>`).join("");
 const cast={boss:"chain",crew:"chain"};
 try{const c=JSON.parse(localStorage.getItem("cast-2")||"{}");if(pets[c.boss])cast.boss=c.boss;if(pets[c.crew]||c.crew==="mix")cast.crew=c.crew}catch{}
 const mixed={"general-purpose":"dolphin",Explore:"gecko",Plan:"puffer"},small={"general-purpose":"diatom",Explore:"copepod",Plan:"dino"};
