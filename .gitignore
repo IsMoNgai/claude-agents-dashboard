@@ -1,8 +1,12 @@
 __pycache__/
 *.pyc
+.preview/
 
 # Never commit Claude's own records or settings: they can hold private prompts and keys.
 *.jsonl
-.claude/
+.claude/*
+!.claude/skills/
+CLAUDE.local.md
+.private-words
 claude_desktop_config.json*
 .env*

@@ -1,0 +1,53 @@
+# Claude agents dashboard
+
+A pixel art ocean that shows what a person's Claude agents are doing. Other people use this public project, so keep it simple to set up and free of anyone's private details.
+
+## Files
+
+- `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has three pages: `#dashboard`, `#characters`, `#help`.
+- `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or shows a simpler local page with no option.
+- `setup.bat`: runs `--setup` on Windows.
+- `tests/`: `sample.py` holds made-up records. Never use real ones in tests, screenshots or examples.
+
+## Checks
+
+Run all of these after a change:
+
+```
+python -m unittest discover tests
+python tests/preview.py
+python tests/check_private.py
+```
+
+`preview.py` needs Playwright and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png`.
+
+## Rules
+
+- **Privacy:** run `check_private.py` before every commit. The dashboard reads data live, so nothing personal belongs in these files.
+- **Read only:** `agent_monitor.py` never changes Claude Code's records. It uses the Python standard library only, and must work on Windows, Mac and Linux.
+- **Text:** every label needs Cantonese and English. In script use `T("中文", "English")`; in HTML copy the `<span class="t">` pattern. Write Cantonese as spoken in Hong Kong.
+- **Data is not markup:** pass anything from connectors or records through `esc()` before it goes into HTML.
+- **Readable text:** near-black writing on a pale sign (`--panel`), never straight on the water. Check both day and night.
+- **Pixel art only:** use sprite grids, flat colours and dithering. No smooth gradients. Movement goes in steps.
+- **Original characters only:** do not draw existing mascots, logos or characters.
+- **Artifact limits:** the page can load libraries and fonts from cdnjs or jsDelivr only, and has no `alert`, downloads or outside requests. Put `localStorage` in `try`/`catch`.
+
+## How the characters work
+
+- `chain` is the current food chain, `past` holds earlier sea life, and `pets` holds other animals. `EN` has the English names.
+- In a sprite, `|` separates rows. A row of half width is mirrored; `f:1` means full-width rows. `w` is the grid size (20 if missing).
+- Letters: `k` outline, `b` body, `d` dark, `l` belly, `w` white, `e` eye, `h` eye glint, `y` beak or feet, `p` cheek.
+- `s` and `e` are the first row of the suit and the row after its last. `x` is the middle column.
+- Bosses wear a suit; agents do not. Krill are the default bosses: pink for Claude Code, blue for scheduled tasks.
+- States: `run` working, `rest` asleep, `warn` no update for 10 minutes. `props` holds what a working character carries.
+
+## Connectors
+
+The artifact must declare `Claude Code Remote` with `list_triggers`, and `host:agent-monitor` with `get_agents`. If you rename a tool, change `index.html`, `agent_monitor.py`, `README.md` and this file together.
+
+## Not done yet
+
+- `setup.bat` and the live connection have not been tried on a real Windows computer.
+- The local page inside `agent_monitor.py` is in Cantonese only.
+- There is no licence, so others may not have the right to reuse the code. The owner decides.
+- The dashboard cannot see running chats across the account, or agents inside a scheduled task.

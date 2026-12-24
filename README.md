@@ -66,6 +66,18 @@ Run `python3 agent_monitor.py` for a simpler local page at http://127.0.0.1:8787
 - The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.
 - When connected to the Claude app, the records shown pass through that app to your dashboard.
 
+## Work on it with Claude Code
+
+Open this folder in Claude Code. `CLAUDE.md` gives it the project's rules, and two skills cover the common jobs: `/add-character` and `/release`. Before sending a change, run:
+
+```
+python -m unittest discover tests
+python tests/preview.py
+python tests/check_private.py
+```
+
+The preview needs Playwright: `pip install playwright`, then `playwright install chromium`.
+
 ## Credits
 
 The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by TakWolf, under the SIL Open Font License 1.1. The page loads it from the jsDelivr CDN and falls back to a system font if it cannot.

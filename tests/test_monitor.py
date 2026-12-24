@@ -1,0 +1,114 @@
+"""Tests for agent_monitor.py. Standard library only: python -m unittest discover tests"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "agent_monitor.py"
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+import agent_monitor  # noqa: E402
+import sample  # noqa: E402
+
+
+class MonitorTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "projects"
+        self.agents = sample.write(self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def states(self, monitor):
+        session = monitor.snapshot(24)["sessions"][0]
+        return {agent["id"]: agent["status"] for agent in session["agents"]}
+
+    def test_status_of_each_agent(self):
+        self.assertEqual(self.states(agent_monitor.Monitor(self.root)), {
+            "reading": "running", "command": "running", "plan": "done",
+            "silent": "quiet", "interrupted": "stopped"})
+
+    def test_half_written_line_waits_for_the_rest(self):
+        monitor = agent_monitor.Monitor(self.root)
+        self.assertEqual(self.states(monitor)["reading"], "running")
+        line = json.dumps(sample.assistant(0, sample.text("Found 12"), "end_turn"))
+        path = self.agents / "agent-reading.jsonl"
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(line[:40])
+        self.assertEqual(self.states(monitor)["reading"], "running")
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(line[40:] + "\n")
+        self.assertEqual(self.states(monitor)["reading"], "done")
+
+    def test_local_page_refuses_other_host_names(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), None)
+        port = server.server_address[1]
+        server.RequestHandlerClass = agent_monitor.make_handler(
+            agent_monitor.Monitor(self.root), port)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{port}/api/state"
+            with urllib.request.urlopen(url) as reply:
+                self.assertEqual(reply.status, 200)
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(urllib.request.Request(url, headers={"Host": "evil.example"}))
+            self.assertEqual(caught.exception.code, 403)
+            caught.exception.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_mcp_conversation(self):
+        messages = [
+            {"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+            {"method": "notifications/initialized"},
+            {"id": 2, "method": "tools/list"},
+            {"id": 3, "method": "tools/call", "params": {"name": "get_agents", "arguments": {}}},
+            {"id": 4, "method": "unknown"}]
+        text = "".join(json.dumps({"jsonrpc": "2.0", **m}) + "\n" for m in messages)
+        done = subprocess.run([sys.executable, str(SCRIPT), "--mcp", "--root", str(self.root)],
+                              input=text.encode(), capture_output=True, timeout=30)
+        replies = [json.loads(line) for line in done.stdout.splitlines()]
+        self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4])
+        self.assertTrue(replies[1]["result"]["tools"][0]["annotations"]["readOnlyHint"])
+        data = json.loads(replies[2]["result"]["content"][0]["text"])
+        self.assertEqual(len(data["sessions"][0]["agents"]), 5)
+        self.assertIn("error", replies[3])
+
+    def test_setup_keeps_other_settings(self):
+        path = Path(self.temp.name) / "Claude" / "claude_desktop_config.json"
+        path.parent.mkdir()
+        path.write_text('{"theme": "x", "mcpServers": {"other": {"command": "y"}}}', encoding="utf-8")
+        self.quiet_setup(path)
+        config = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(config["theme"], "x")
+        self.assertEqual(set(config["mcpServers"]), {"other", "agent-monitor"})
+        self.assertTrue(path.with_name(path.name + ".backup").exists())
+
+    def test_setup_leaves_a_broken_file_alone(self):
+        path = Path(self.temp.name) / "claude_desktop_config.json"
+        path.write_text("{bad", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.quiet_setup(path)
+        self.assertEqual(path.read_text(encoding="utf-8"), "{bad")
+
+    def quiet_setup(self, path):
+        with open(os.devnull, "w", encoding="utf-8") as null:
+            before, sys.stdout = sys.stdout, null
+            try:
+                agent_monitor.setup([path], self.root)
+            finally:
+                sys.stdout = before
+
+
+if __name__ == "__main__":
+    unittest.main()
