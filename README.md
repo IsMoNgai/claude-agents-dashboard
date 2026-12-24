@@ -1,10 +1,10 @@
 # Claude agents dashboard
 
-A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel art ocean. Krill in suits are the bosses. The plankton they feed on, such as diatoms, copepods and dinoflagellates, are the agents they spawn.
+A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel art ocean. Krill in suits are the bosses. The plankton below them, such as diatoms, copepods and water fleas, are the agents they spawn.
 
 ![The dashboard with sample data](screenshot.png)
 
-*The picture shows sample data. The dashboard's text is in Cantonese.*
+*The picture shows sample data. The dashboard shows Cantonese and English side by side, and can switch to either one.*
 
 ## What it shows
 
@@ -51,7 +51,7 @@ python agent_monitor.py --setup --root "\\wsl.localhost\Ubuntu\home\YOU\.claude\
 
 ### Without the Claude app
 
-Run `python3 agent_monitor.py` for a simpler local page at http://127.0.0.1:8787. It shows Claude Code agents only.
+Run `python3 agent_monitor.py` for a simpler local page at http://127.0.0.1:8787. It shows Claude Code agents only, in Cantonese.
 
 ## Privacy
 
@@ -59,6 +59,10 @@ Run `python3 agent_monitor.py` for a simpler local page at http://127.0.0.1:8787
 - `agent_monitor.py` only reads Claude Code's records. The local page answers this computer only.
 - The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.
 - When connected to the Claude app, the records shown pass through that app to your dashboard.
+
+## Credits
+
+The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by TakWolf, under the SIL Open Font License 1.1. The page loads it from the jsDelivr CDN and falls back to a system font if it cannot.
 
 ## Limits
 

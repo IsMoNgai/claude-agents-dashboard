@@ -168,7 +168,7 @@ class Monitor:
         return {
             "id": path.stem.replace("agent-", "", 1),
             "type": meta.get("agentType") or "agent",
-            "task": clip(meta.get("description") or item.prompt or "未有描述", 160),
+            "task": clip(meta.get("description") or item.prompt or "未有描述 No description", 160),
             "prompt": item.prompt, "status": status, "current": current,
             "text": item.text, "recent": item.recent[::-1], "tools": item.tools,
             "model": item.model, "started": item.started, "last": item.last,
@@ -192,7 +192,7 @@ class Monitor:
                 order = {"running": 0, "quiet": 1, "stopped": 2, "done": 2}
                 agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
                 sessions.append({
-                    "id": main.stem, "title": clip(info.prompt or "未命名 session", 120),
+                    "id": main.stem, "title": clip(info.prompt or "未命名 Untitled session", 120),
                     "cwd": info.cwd, "last": newest, "agents": agents,
                     "status": info.status(now), "text": info.text, "started": info.started,
                     "current": list(info.pending.values())[-1] if info.pending else None,
