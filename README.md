@@ -1,0 +1,64 @@
+# Claude agents dashboard
+
+A live dashboard of Claude agents, drawn as a pixel art food chain. Krill in suits are the bosses. The plankton they feed on, such as diatoms, copepods and dinoflagellates, are the agents they spawn.
+
+![The dashboard with sample data](screenshot.png)
+
+*The picture shows sample data. The dashboard's text is in Cantonese.*
+
+## What it shows
+
+- **Scheduled tasks** in your Claude account: when each runs, how the last run went, and its instructions.
+- **Claude Code sessions** on your computer from the last 24 hours: every agent each session spawned, and what it is doing now.
+
+Both parts refresh every 30 seconds.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The dashboard page, published as a private Claude artifact |
+| `agent_monitor.py` | Reads Claude Code's records on this computer and passes them to the dashboard. Standard library only, and it never changes the records |
+| `setup.bat` | Windows: double-click to connect `agent_monitor.py` to the Claude desktop app |
+
+## Set up
+
+You need a Claude account that can make artifacts, the Claude desktop app, and Python 3.
+
+### 1. Make your own copy of the dashboard
+
+Attach `index.html` to a chat with Claude and send this:
+
+> Publish this page as a private artifact without changing it. Declare the `mcp` capability with the server `Claude Code Remote` and the tool `list_triggers`, and the server `host:agent-monitor` and the tool `get_agents`.
+
+Open the artifact and allow it to read your scheduled tasks when it asks.
+
+### 2. Connect Claude Code on your computer
+
+1. Clone this repository, or put `agent_monitor.py` and `setup.bat` in a folder that will not move.
+2. **Windows:** double-click `setup.bat`. **Mac or Linux:** run `python3 agent_monitor.py --setup`.
+3. Quit and reopen the Claude desktop app, then open the dashboard there.
+
+Setup adds an `agent-monitor` entry to the desktop app's settings. It keeps your other settings and saves a backup first. To undo it, remove that entry and restart the app.
+
+If Claude Code runs inside WSL, point setup at its records:
+
+```
+python agent_monitor.py --setup --root "\\wsl.localhost\Ubuntu\home\YOU\.claude\projects"
+```
+
+### Without the Claude app
+
+Run `python3 agent_monitor.py` for a simpler local page at http://127.0.0.1:8787. It shows Claude Code agents only.
+
+## Privacy
+
+- This repository holds code only. Your data is read live and is never saved into these files.
+- `agent_monitor.py` only reads Claude Code's records. The local page answers this computer only.
+- The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.
+- When connected to the Claude app, the records shown pass through that app to your dashboard.
+
+## Limits
+
+- The dashboard cannot list every running chat in the account, or the agents spawned inside a scheduled task.
+- Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.

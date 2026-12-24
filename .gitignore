@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+
+# Never commit Claude's own records or settings: they can hold private prompts and keys.
+*.jsonl
+.claude/
+claude_desktop_config.json*
+.env*
