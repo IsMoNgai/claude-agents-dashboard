@@ -9,9 +9,10 @@ import sys
 import tempfile
 import threading
 from http.server import ThreadingHTTPServer
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
@@ -69,6 +70,66 @@ def check_local(browser, out):
     return problems
 
 
+def browser_in(play):
+    try:
+        return play.chromium.launch()
+    except Error:                       # no downloaded browser: use the installed Chrome
+        return play.chromium.launch(channel="chrome")
+
+
+def check_look(look, online, drawn, out):
+    name, width, language, theme, connected = look
+    problems = []
+    with sync_playwright() as play:
+        browser = browser_in(play)
+        page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
+        page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
+        page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
+        for view in ("dashboard", "doctor", "characters", "help"):
+            page.goto((ROOT / "index.html").as_uri() + "#" + view)
+            page.wait_for_timeout(900)
+            if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
+                problems.append(f"{name}/{view}: wider than the screen")
+            if page.locator("[data-view]:visible").count() != 1:
+                problems.append(f"{name}/{view}: wrong number of pages showing")
+            page.screenshot(path=str(out / f"{name}-{view}.png"), full_page=True)
+            if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "dashboard"):
+                page.locator("#say-en").click()
+                page.screenshot(path=str(ROOT / "screenshot.png"))
+                page.locator("#say-zh").click()
+            if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
+                problems.append(f"{name}: every project should have its own doctor")
+            if view == "dashboard" and connected:
+                if page.locator("#n-list article").count() < 2:
+                    problems.append(f"{name}: work that waits for the owner is missing")
+                if page.locator("#overview .tiles>div").count() != 4 or not page.locator(".cells i.a,.cells i.b,.cells i.c").count():
+                    problems.append(f"{name}: the summary or the working hours are missing")
+                before = page.locator("#c-list article").count()
+                page.locator("#c-list article>div>.row>[data-fire]").last.click()
+                if page.locator("#c-list article").count() != before - 1 or page.locator("#leave figure").count() != 1:
+                    problems.append(f"{name}: firing someone did not work")
+                page.locator("#fired summary").click()
+                page.locator("[data-hire]").first.click()
+                if page.locator("#c-list article").count() != before:
+                    problems.append(f"{name}: hiring someone back did not work")
+            if view == "dashboard" and page.locator("#k-list article").count() != 3:
+                problems.append(f"{name}: a week should show 3 chats")
+        names = page.locator("#pets figcaption [lang=en]").all_text_contents()
+        if len(names) != drawn or "undefined" in names:
+            problems.append(f"{name}: {drawn} drawings but {len(names)} named characters")
+        page.close()
+        browser.close()
+    return problems
+
+
+def check_live(out):
+    with sync_playwright() as play:
+        browser = browser_in(play)
+        problems = check_local(browser, out)
+        browser.close()
+    return problems
+
+
 def main():
     out = ROOT / ".preview"
     out.mkdir(exist_ok=True)
@@ -76,38 +137,15 @@ def main():
         root = Path(temp) / "projects"
         sample.write(root)
         sample.write_other(root)
+        sample.write_needs(root)
         sample.write_report(root, sample.report())
         agents = json.dumps(agent_monitor.Monitor(root).snapshot(24))
     online = '{type:"data",result:{payload:%s}}' % agents
     problems, drawn = check_sprites()
-    with sync_playwright() as play:
-        browser = play.chromium.launch()
-        for name, width, language, theme, connected in LOOKS:
-            page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
-            page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
-            page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
-            for view in ("dashboard", "doctor", "characters", "help"):
-                page.goto((ROOT / "index.html").as_uri() + "#" + view)
-                page.wait_for_timeout(900)
-                if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
-                    problems.append(f"{name}/{view}: wider than the screen")
-                if page.locator("[data-view]:visible").count() != 1:
-                    problems.append(f"{name}/{view}: wrong number of pages showing")
-                page.screenshot(path=str(out / f"{name}-{view}.png"), full_page=True)
-                if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "dashboard"):
-                    page.locator("#say-en").click()
-                    page.screenshot(path=str(ROOT / "screenshot.png"))
-                    page.locator("#say-zh").click()
-                if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
-                    problems.append(f"{name}: every project should have its own doctor")
-                if view == "dashboard" and page.locator("#k-list article").count() != 3:
-                    problems.append(f"{name}: a week should show 3 chats")
-            names = page.locator("#pets figcaption [lang=en]").all_text_contents()
-            if len(names) != drawn or "undefined" in names:
-                problems.append(f"{name}: {drawn} drawings but {len(names)} named characters")
-            page.close()
-        problems += check_local(browser, out)
-        browser.close()
+    with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time
+        jobs = [pool.submit(check_look, look, online, drawn, out) for look in LOOKS] + [pool.submit(check_live, out)]
+        for job in jobs:
+            problems += job.result()
     print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")
     return 1 if problems else 0
 

@@ -19,7 +19,9 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 - **Claude Code sessions** on your computer, in every project: every agent each session spawned, and what it is doing now.
 - **Claude chats** that check in: chats on claude.ai cannot be listed, so each one has to report for itself. See [Let chats check in](#3-let-chats-check-in).
 
-A grid shows when each project was worked on. Choose the last 24 hours, 7 days or 30 days. Sessions that are not moving keep their agents folded away.
+**Needs you** comes first: work waiting for your answer or, probably, your permission, work that has gone quiet, and usage limits.
+
+**Summary** counts sessions, agents, hours with work and new tokens for the last 24 hours, 7 days or 30 days, next to the period before. A bar compares the last five hours with the point where you last hit a five-hour limit, or with your own highest if that is not known. Claude Code does not record the real size of the limit, so treat the bar as a guide. A grid shows when each project was worked on. Sessions that are not moving keep their agents folded away.
 
 | | Claude app or claude.ai | Local page |
 | --- | --- | --- |
@@ -29,7 +31,7 @@ A grid shows when each project was worked on. Choose the last 24 hours, 7 days o
 
 Every agent has a job, judged from its type, task and tools: checker, planner, researcher, data analyst, writer or builder. The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
-**Fire** hides a boss or an agent from the screen, and **Hire back** returns it. It does not stop the work: press Esc in the Claude Code conversation for that.
+**Fire** hides a boss or an agent from the screen, and **Hire back** returns it. It does not stop the work unless you [allow that](#really-stop-work).
 
 ## Files
 
@@ -76,7 +78,19 @@ A chat that says nothing for 30 minutes shows as quiet.
 
 ### See it on your phone
 
-A phone cannot reach your computer. In the Claude app on your computer, open the dashboard and turn on **Phone summary** at the bottom of the first page. It saves project names, states, health and the doctor's main points in your artifact's database, and your phone shows them. It updates while the dashboard is open on the computer. Turning it off deletes the summary.
+A phone cannot reach your computer. In the Claude app on your computer, open the dashboard and turn on **Phone sync** at the bottom of the first page. The same dashboard on your phone then shows the same characters, charts and suggestions. Firing someone or deciding on a suggestion on one device shows on the other. It updates while the dashboard is open on the computer.
+
+It saves the titles of projects, conversations and agents, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
+
+### Really stop work
+
+Fire normally only hides someone. To let it stop work too, run this once, then open the local page:
+
+```
+python agent_monitor.py --allow-stop on
+```
+
+This adds `stop_hook.py` to your Claude Code settings, and Claude Code runs it before every tool call. When you fire someone who is working, the page asks whether to stop the work or only hide it. The work stops at its next tool call, and changes already made stay. Use `--allow-stop off` to take it out. It works on the local page, not in the artifact or on a phone.
 
 ### Ask a doctor for a full check-up
 
@@ -86,12 +100,12 @@ It uses tokens, so it never starts by itself. If you did not use `--setup`, copy
 
 ### Live, without the Claude app
 
-Clone the whole repository and run `python3 agent_monitor.py`. The same dashboard opens at http://127.0.0.1:8787 and refreshes every second.
+Clone the whole repository and run `python3 agent_monitor.py`. The same dashboard opens at http://127.0.0.1:8787 and refreshes every second. Turn on **Computer alerts** there to get a pop-up when work finishes, needs you or hits a limit. Alerts need that page open, and do not reach a phone.
 
 ## Privacy
 
 - This repository holds code only. Your data is read live and is never saved into these files.
-- Check-ins, and the phone summary if you turn it on, are saved in your own artifact's database. The rule above lets only you read them.
+- Check-ins, and phone sync if you turn it on, are saved in your own artifact's database. The rule above lets only you read them.
 - Check-up reports stay in `~/.claude/doctor` on your computer. The check-up searches the web, and is told never to put names, private code or file contents in a search.
 - `agent_monitor.py` only reads Claude Code's records. The local page answers this computer only.
 - The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.
@@ -107,7 +121,7 @@ python tests/preview.py
 python tests/check_private.py
 ```
 
-The preview needs Playwright: `pip install playwright`, then `playwright install chromium`.
+The preview needs Playwright: `pip install playwright`, then `playwright install chromium`. Without that browser it uses an installed Chrome. GitHub runs all three checks on every push and keeps the pictures.
 
 ## Credits
 

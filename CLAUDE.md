@@ -6,6 +6,7 @@ A pixel art ocean that shows what a person's Claude agents are doing. Other peop
 
 - `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has four pages: `#dashboard`, `#doctor`, `#characters`, `#help`.
 - `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or, with no option, serves `index.html` itself and refreshes it every second.
+- `stop_hook.py`: run by Claude Code before each tool call, only if the owner allowed it. It stops work that was fired.
 - `setup.bat`: runs `--setup` on Windows.
 - `tests/`: `sample.py` holds made-up records. Never use real ones in tests, screenshots or examples.
 
@@ -53,6 +54,12 @@ python tests/check_private.py
 - Each project has one doctor. `breed()` in `agent_monitor.py` picks its kind from the files and tools used; `DOCTORS` in `index.html` holds that kind's name, colours and prop. Add a kind in both.
 - `/project-doctor` writes `~/.claude/doctor/<folder>.json`. `clean_report()` treats it as untrusted and keeps only known fields and `https` links. If the format changes, change the skill, `clean_report()`, `advice()` and `tests/sample.py` together.
 
+## Needs you, summary and alerts
+
+- `Transcript.needs()` returns `answer`, `allow`, `limit` or nothing. `NEED` in `index.html` words them. `allow` is a guess from a quick tool that stays silent, so keep "probably" in the text.
+- `Monitor.overview()` adds up the chosen period and the one before it, and is kept for 20 seconds. The size of a usage limit is not in the records: `limit` is what was used when it was last hit, dropped once more has been used without a stop. Never show it as the real limit.
+- `alertNew()` sends pop-ups on the local page only, and only for changes seen while the page is open.
+
 ## Connectors
 
 The artifact must declare `Claude Code Remote` with `list_triggers`, and `host:agent-monitor` with `get_agents`, plus `db` with the rule path `""`, read and write `owner`. If you rename a tool, change `index.html`, `agent_monitor.py`, `README.md` and this file together.
@@ -63,11 +70,12 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 
 `LIVE` in `agent_monitor.py` stands in for `window.claude` on the local page. It has no `db` and no scheduled tasks, so those parts must cope without them.
 
-## Phone summary and firing
+## Phone sync and firing
 
-- `share()` in `index.html` writes `phone/summary` in the artifact's database while the page is open on the computer, and `drawPhone()` shows it where the computer cannot be reached. It stays off until the owner turns it on. Keep it to project names, states, health and the doctor's point; never add prompts, paths or commands.
+- `share()` in `index.html` writes `phone/summary` in the artifact's database while the page is open on the computer. `drawPhone()` fills `S.code` and `S.projects` from it where the computer cannot be reached (`S.remote`), so every device draws the same page. It stays off until the owner turns it on. The `slim…()` functions run on the way out and on the way in: never add prompts, replies, paths or commands.
+- `phone/choices` holds `fired` and `picks` for every device. The newest change wins.
 - Suggestions are the owner's choice: `picks` lives in `localStorage` with `yes` or `no`, and `ideas()` lists what is open. Accepting only builds text to paste into Claude Code. A skipped one is hidden, does not change the hearts, and can be taken back.
-- Fire only hides: `fired` lives in `localStorage` and `staff()` applies it. The dashboard is for looking, and decisions stay in Claude Code, so never imply that it stopped any work.
+- Fire hides: `fired` lives in `localStorage` and `staff()` applies it. It stops work only on the local page, after `--allow-stop on` and a second click. `Monitor.stop()` leaves a request that `stop_hook.py` answers at the next tool call, once, within 10 minutes. The hook must stay small and must never fail in a way that blocks normal work. Say that work was told to stop, not that it has stopped.
 
 ## Not done yet
 
