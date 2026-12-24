@@ -6,6 +6,17 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 
 *The picture shows sample data. A switch at the top changes the dashboard between Cantonese and English.*
 
+## Try it in a minute
+
+You need [Python 3](https://www.python.org/downloads/). On this page choose **Code**, then **Download ZIP**, and unzip it.
+
+- **Windows:** double-click `start.bat`.
+- **Mac or Linux:** open a terminal in the folder and run `python3 agent_monitor.py`.
+
+Your browser opens a live page with the Claude Code work on this computer. There is nothing to install and nothing leaves your computer. If you have not used Claude Code yet, choose **Show an example**.
+
+To see it in the Claude app, on your phone, or with your scheduled tasks and chats, continue with [Set up](#set-up).
+
 ## Pages
 
 - **Dashboard:** what your agents are doing right now, and your scheduled tasks.
@@ -21,7 +32,7 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 
 **Needs you** comes first: work waiting for your answer or, probably, your permission, work that has gone quiet, and usage limits.
 
-**Summary** counts sessions, agents, hours with work and new tokens for the last 24 hours, 7 days or 30 days, next to the period before. A bar compares the last five hours with the point where you last hit a five-hour limit, or with your own highest if that is not known. Claude Code does not record the real size of the limit, so treat the bar as a guide. A grid shows when each project was worked on. Sessions that are not moving keep their agents folded away.
+**Summary** counts sessions, agents, hours with work and new tokens for the last 24 hours, 7 days or 30 days, next to the period before. A bar compares the last five hours with the point where you last hit a five-hour limit, or with your own highest if that is not known. Claude Code does not record the real size of the limit, so treat the bar as a guide. A grid shows when each project was worked on. Work that ended over an hour ago is folded away. **Details** on a session holds the line that reopens it in a terminal.
 
 | | Claude app or claude.ai | Local page |
 | --- | --- | --- |
@@ -40,7 +51,9 @@ Every agent has a job, judged from its type, task and tools: checker, planner, r
 | `index.html` | The dashboard page, published as a private Claude artifact |
 | `agent_monitor.py` | Reads Claude Code's records on this computer and passes them to the dashboard. Standard library only, and it never changes the records |
 | `.claude/skills/project-doctor/` | The `/project-doctor` check-up. Setup copies it to `~/.claude/skills` so it works in every project |
+| `start.bat` | Windows: double-click to open the live page |
 | `setup.bat` | Windows: double-click to connect `agent_monitor.py` to the Claude desktop app |
+| `stop_hook.py` | Stops work you fired, only if you [allow it](#really-stop-work) |
 
 ## Set up
 
@@ -56,7 +69,7 @@ Open the artifact and allow it to read your scheduled tasks when it asks.
 
 ### 2. Connect Claude Code on your computer
 
-1. Clone this repository, or put `agent_monitor.py` and `setup.bat` in a folder that will not move.
+1. Clone or download this repository into a folder that will not move.
 2. **Windows:** double-click `setup.bat`. **Mac or Linux:** run `python3 agent_monitor.py --setup`.
 3. Quit and reopen the Claude desktop app, then open the dashboard there.
 
@@ -100,7 +113,7 @@ It uses tokens, so it never starts by itself. If you did not use `--setup`, copy
 
 ### Live, without the Claude app
 
-Clone the whole repository and run `python3 agent_monitor.py`. The same dashboard opens at http://127.0.0.1:8787 and refreshes every second. Turn on **Computer alerts** there to get a pop-up when work finishes, needs you or hits a limit. Alerts need that page open, and do not reach a phone.
+Double-click `start.bat` on Windows, or run `python3 agent_monitor.py`. The same dashboard opens at http://127.0.0.1:8787 and refreshes every second. Turn on **Computer alerts** there to get a pop-up when work finishes, needs you or hits a limit. Alerts need that page open, and do not reach a phone.
 
 ## Privacy
 

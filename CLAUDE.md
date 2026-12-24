@@ -7,7 +7,7 @@ A pixel art ocean that shows what a person's Claude agents are doing. Other peop
 - `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has four pages: `#dashboard`, `#doctor`, `#characters`, `#help`.
 - `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or, with no option, serves `index.html` itself and refreshes it every second.
 - `stop_hook.py`: run by Claude Code before each tool call, only if the owner allowed it. It stops work that was fired.
-- `setup.bat`: runs `--setup` on Windows.
+- `start.bat`: opens the live page on Windows. `setup.bat` calls it with `--setup`.
 - `tests/`: `sample.py` holds made-up records. Never use real ones in tests, screenshots or examples.
 
 ## Checks
@@ -58,6 +58,8 @@ python tests/check_private.py
 
 - `Transcript.needs()` returns `answer`, `allow`, `limit` or nothing. `NEED` in `index.html` words them. `allow` is a guess from a quick tool that stays silent, so keep "probably" in the text.
 - `Monitor.overview()` adds up the chosen period and the one before it, and is kept for 20 seconds. The size of a usage limit is not in the records: `limit` is what was used when it was last hit, dropped once more has been used without a stop. Never show it as the real limit.
+- `overview()` spends at most `READ_FOR` seconds on records it has not read, says `partial`, and carries on at the next call.
+- `example()` holds made-up work for newcomers. While `S.demo` is on, nothing may be saved, synced or redrawn from live data. If a field is added to a session, add it there too.
 - `alertNew()` sends pop-ups on the local page only, and only for changes seen while the page is open.
 
 ## Connectors

@@ -47,7 +47,7 @@ def check_local(browser, out):
     problems = []
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp) / "projects"
-        sample.write(root)
+        root.mkdir()
         server = ThreadingHTTPServer(("127.0.0.1", 0), None)
         port = server.server_address[1]
         server.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(root), port)
@@ -55,12 +55,29 @@ def check_local(browser, out):
         page = browser.new_page(viewport={"width": 1100, "height": 1000}, locale="en-US")
         page.on("pageerror", lambda error: problems.append(f"local: {error}"))
         page.goto(f"http://127.0.0.1:{port}/")
-        page.wait_for_timeout(1500)
-        before = page.locator("#c-list article").count()
+        cards = page.locator("#c-list article")
+        page.locator("[data-try='1']").click()              # nothing here yet, so the example is offered
+        if cards.count() != 3 or page.locator("#d-list article").count() != 3:
+            problems.append("local: the example should show 3 projects")
+        page.screenshot(path=str(out / "example.png"), full_page=True)
+        cards.locator("[data-fire]:visible").first.click()
+        page.locator("[data-try='']").click()
+        if cards.count() or page.evaluate("localStorage.getItem('fired')"):
+            problems.append("local: the example left something behind")
+        sample.write(root)
+        page.wait_for_timeout(2500)
+        if page.locator("#try").is_visible():
+            problems.append("local: the example is offered although there is real work")
+        before = cards.count()
         sample.write_other(root)
         page.wait_for_timeout(2500)
         if not 0 < before < page.locator("#c-list article").count():
             problems.append("local: new sessions did not appear by themselves")
+        page.locator("#c-list summary").first.click()
+        if "claude --resume" not in page.locator("#c-list").inner_text():
+            problems.append("local: the line that reopens a conversation is missing")
+        if page.locator("#sched").is_visible():
+            problems.append("local: scheduled tasks cannot be read here, so their section should be hidden")
         if page.locator("#chats").is_visible():
             problems.append("local: chats cannot be read here, so their section should be hidden")
         page.screenshot(path=str(out / "local.png"), full_page=True)
@@ -104,6 +121,11 @@ def check_look(look, online, drawn, out):
                     problems.append(f"{name}: work that waits for the owner is missing")
                 if page.locator("#overview .tiles>div").count() != 4 or not page.locator(".cells i.a,.cells i.b,.cells i.c").count():
                     problems.append(f"{name}: the summary or the working hours are missing")
+                page.locator("[data-see]").first.click()
+                if not page.locator("#c-list details[open]").count():
+                    problems.append(f"{name}: Show did not open the work that needs the owner")
+                for fold in page.locator("#c-list .old>summary").all():
+                    fold.click()
                 before = page.locator("#c-list article").count()
                 page.locator("#c-list article>div>.row>[data-fire]").last.click()
                 if page.locator("#c-list article").count() != before - 1 or page.locator("#leave figure").count() != 1:

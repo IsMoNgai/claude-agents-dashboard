@@ -254,6 +254,32 @@ class MonitorTest(unittest.TestCase):
             sample.user(20, "Go on"), sample.assistant(9, sample.text("a"), usage=(0, 900000, 0, 0))]))
         self.assertEqual(agent_monitor.Monitor(self.root).snapshot(24)["overview"]["usage"]["limit"], 0)
 
+    def test_a_long_history_is_read_in_parts(self):
+        monitor = agent_monitor.Monitor(self.root)
+        with mock.patch.object(agent_monitor, "READ_FOR", 0):
+            seen = [monitor.overview(24, time.time() + 4 * turn) for turn in range(8)]
+        self.assertTrue(seen[0]["partial"])
+        self.assertFalse(seen[-1]["partial"])
+        self.assertEqual((seen[-1]["now"]["sessions"], seen[-1]["now"]["agents"]), (1, 5))
+
+    def test_works_without_the_stop_hook_file(self):
+        with mock.patch.object(agent_monitor, "stop_hook", None):
+            self.assertFalse(agent_monitor.Monitor(self.root).snapshot(24)["canStop"])
+            self.assertEqual(agent_monitor.Monitor(self.root).stop("session"), [])
+            with self.assertRaises(SystemExit):
+                agent_monitor.allow_stop(True)
+
+    def test_a_second_copy_does_not_take_the_port(self):
+        first = agent_monitor.Server(("127.0.0.1", 0), agent_monitor.BaseHTTPRequestHandler)
+        port = first.server_address[1]
+        first.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(self.root), port)
+        threading.Thread(target=first.serve_forever, daemon=True).start()
+        self.addCleanup(first.server_close)
+        self.addCleanup(first.shutdown)
+        with self.assertRaises(OSError):
+            agent_monitor.Server(("127.0.0.1", port), agent_monitor.BaseHTTPRequestHandler)
+        self.assertTrue(agent_monitor.already_running(f"http://127.0.0.1:{port}"))
+
     def test_one_message_on_many_lines_is_spent_once(self):
         item = self.follow([sample.assistant(9, sample.text("a"), key="m"), sample.assistant(8, sample.text("b"), key="m")])
         self.assertEqual(sum(item.spent.values()), 3600)

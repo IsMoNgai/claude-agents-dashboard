@@ -18,12 +18,16 @@ import shutil
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import stop_hook
+try:
+    import stop_hook
+except ImportError:         # someone copied only this file: everything works except really stopping work
+    stop_hook = None
 
 STALE_AFTER = 600    # unfinished but silent this many seconds: "quiet"
 SETTLE_AFTER = 30    # last entry is plain text and silent this long: "done"
@@ -37,6 +41,7 @@ LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
 WAITED = 45              # a quick tool silent this long is probably waiting for permission
+READ_FOR = 2             # seconds spent on old records in one go, so a long history cannot block the page
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 
 # Which breed of doctor shrimp a project gets, judged from the files and tools it uses.
@@ -469,15 +474,27 @@ class Monitor:
     def overview(self, hours, now):
         """Totals for this period and the one before it, and how full the usage limit may be."""
         old = self.totals.get(hours)
-        if old and now - old[0] < 20:
+        if old and now - old[0] < (3 if old[1]["partial"] else 20):
             return old[1]
         this, since = int(now // 3600), max(2 * hours, 14 * 24)
-        files = []
+        found, files, new, partial = [], [], 0, False
+        for path in [p for root in self.roots for p in root.glob("*/**/*.jsonl")]:
+            try:
+                found.append((path.stat().st_mtime, path))
+            except OSError:
+                continue
         with self.lock:
-            for path in [p for root in self.roots for p in root.glob("*/**/*.jsonl")]:
+            until = time.monotonic() + READ_FOR
+            for changed, path in sorted(found, reverse=True):       # newest first
+                if now - changed > since * 3600:
+                    break
+                if path not in self.files:
+                    if new and time.monotonic() > until:
+                        partial = True      # the next call carries on from here
+                        break
+                    new += 1
                 try:
-                    if now - path.stat().st_mtime <= since * 3600:
-                        files.append((self.follow(path), "subagents" in path.parts))
+                    files.append((self.follow(path), "subagents" in path.parts))
                 except OSError:
                     continue
 
@@ -508,7 +525,7 @@ class Monitor:
                  # when it was last hit, or failing that, the busiest five hours so far.
                  "limit": known, "most": most}
         result = {"hours": hours, "now": total(this - hours, this),
-                  "before": total(this - 2 * hours, this - hours), "usage": usage}
+                  "before": total(this - 2 * hours, this - hours), "usage": usage, "partial": partial}
         self.totals[hours] = (now, result)
         return result
 
@@ -603,6 +620,8 @@ def is_stop_hook(group):
 
 def stop_allowed():
     """Has the owner let the dashboard stop work? See allow_stop()."""
+    if not stop_hook:
+        return False
     try:
         groups = json.loads(user_settings().read_text(encoding="utf-8-sig"))["hooks"]["PreToolUse"]
         return any(map(is_stop_hook, groups))
@@ -612,6 +631,8 @@ def stop_allowed():
 
 def allow_stop(on):
     """Add stop_hook.py to the owner's Claude Code settings, or take it out, keeping the rest."""
+    if not stop_hook:
+        sys.exit("stop_hook.py is missing. Put it next to agent_monitor.py, then try again.")
     path = user_settings()
     try:
         config = json.loads(path.read_text(encoding="utf-8-sig") or "{}") if path.exists() else {}
@@ -632,6 +653,18 @@ def allow_stop(on):
         shutil.copy2(path, path.with_name("settings.json.backup"))
     path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("Fire can now really stop work on the local page." if on else "Fire only hides again.")
+
+
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"   # on Windows this would let two copies share one port
+
+
+def already_running(url):
+    try:
+        with urllib.request.urlopen(url, timeout=2) as reply:
+            return b"window.LIVE" in reply.read()
+    except OSError:
+        return False
 
 
 def make_handler(monitor, port):
@@ -817,9 +850,14 @@ def main():
         return install_skill(config / "skills")
     if args.mcp:
         return serve_mcp(Monitor(*roots))
-    server = ThreadingHTTPServer(
-        ("127.0.0.1", args.port), make_handler(Monitor(*roots), args.port))
     url = f"http://127.0.0.1:{args.port}"
+    try:
+        server = Server(("127.0.0.1", args.port), make_handler(Monitor(*roots), args.port))
+    except OSError:
+        if not already_running(url):
+            sys.exit(f"Port {args.port} is in use by another program. Try --port {args.port + 1}")
+        print(f"Already running: {url}")
+        return None if args.no_open else webbrowser.open(url)
     print(f"Agent monitor: {url}\nReading: {', '.join(map(str, roots))}\nPress Ctrl+C to stop.")
     if not args.no_open:
         webbrowser.open(url)
