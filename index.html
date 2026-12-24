@@ -135,7 +135,9 @@ pre{white-space:pre-wrap;font:inherit;font-size:var(--f,17px);margin:0 0 8px;max
 .ticks{display:flex;justify-content:space-between;color:var(--dim);white-space:nowrap}@media(max-width:600px){.grid{grid-template-columns:minmax(0,110px) minmax(0,1fr)}.ticks>:nth-child(2){display:none}}.key{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;margin-top:10px;min-height:28px}.key i{display:inline-block;width:14px;height:14px;margin-right:3px;background:#d8f1f8}.key i.a{background:#86bfd9}.key i.b{background:#3a87b1}.key i.c{background:#0f4a70}
 .hearts{display:flex;gap:4px;align-items:center;margin-top:8px}.hearts svg{width:28px;height:24px}.hearts span{margin-left:6px}
 .tank{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:8px}.tank>div{display:flex;gap:2px;flex:0 1 240px}.tank i{flex:1;height:16px;background:#cdeaf3}.tank i.on{background:#1f6391}.tank i.over{background:var(--red)}.tank i.max{margin-right:5px;box-shadow:4px 0 0 -1px var(--ink)}
-.row{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:space-between;align-items:flex-start}.row>details{flex:1 1 240px}
+.row{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:space-between;align-items:flex-start}.row>details{flex:1 1 240px}.ask-me{padding-block:6px}.ask-me[open]{padding-bottom:18px}
+/* On a phone: two bosses side by side, and buttons next to Details. */
+@media(max-width:600px){#stage{gap:20px 12px}#stage .boss{width:155px}#stage figure{width:120px}.under{gap:12px}.team:has(.under){width:100%}.row{flex-wrap:nowrap}.row>details{flex:1 1 0;min-width:0}.row:has(>details[open]){flex-wrap:wrap}.row>details[open]{flex-basis:100%}.row:has(>.ask){flex-wrap:wrap}}
 button.quiet{background:none;color:var(--red);border:2px solid var(--red);border-radius:4px;padding:4px 12px;margin:6px 0 0}
 #fired .line,#share .line{justify-content:space-between}.proj{margin:24px 0 0}#projects:empty{display:none}
 code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#a00f24;color:#fff;cursor:pointer;margin-left:8px}
@@ -708,7 +710,7 @@ $("faq").innerHTML=[
   [T("點樣收通知？","How do I get alerts?"),`<p>${T("用瀏覽器開即時嗰頁，喺主頁下面開啟「電腦通知」。有工作做完、等你答或者撞上限就會彈。要開住嗰頁，而且只限電腦。","Open the live page in a browser and turn on Computer alerts near the bottom of the dashboard. You get a pop-up when work finishes, needs you or hits a limit. Keep that page open. Alerts reach this computer only.")}</p>`],
   [T("點樣叫醫生蝦做深入檢查？","How do I get a full check-up?"),`<p>${T("喺嗰個 project 嘅 Claude Code 打呢句。佢會量度個 project、睇論文同專家做法，再畀最多 3 個建議。佢只寫報告，唔會改你個 project。會用 token，所以唔會自己開始。","Type this in Claude Code in that project. It measures the project, reads papers and expert advice, and gives up to 3 tips. It writes a report and does not change the project. It uses tokens, so it never starts by itself.")}</p>`+run("/project-doctor")],
   [T("醫生蝦冇顯示 token","The doctor shows no tokens"),`<p>${T("要用新版嘅 agent_monitor.py。去 GitHub 下載，取代舊嗰個檔案，再重開 Claude desktop app。","It needs the newer agent_monitor.py. Get it from GitHub, replace the old file, then reopen the Claude desktop app.")}</p>`],
-  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。開咗「手機同步」先會將 project、對話同 agent 嘅標題、狀態、健康同你嘅決定存入你嘅私人資料庫。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。","Your data is read live and never written into this page. Only if you turn on Phone sync are the titles of projects, conversations and agents, their states, health and your choices saved in your private database. The screen shows instructions, folder names and commands, so check it before you share it.")}</p>`]].map(box).join("");
+  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。開咗「手機同步」先會將 project、對話同 agent 嘅標題、狀態、健康同你嘅決定存入你嘅私人資料庫。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。","Your data is read live and never written into this page. Only if you turn on Phone sync are the titles of projects, conversations and agents, their states, health and your choices saved in your private database. The screen shows instructions, folder names and commands, so check it before you share it.")}</p>`]].map(([title,body])=>`<details class="card plain ask-me"><summary>${title}</summary>${body}</details>`).join("");
 drawDoctor();drawFired();drawAlerts();
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy],[data-zh]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy||b.dataset[document.documentElement.dataset.show]);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});
@@ -743,7 +745,7 @@ function drawChats(){
       agents:(Array.isArray(d.agents)?d.agents:[]).slice(0,40).filter(x=>x&&typeof x==="object").map((x,i)=>({id:"a"+i,type:str(x.type)||"agent",task:str(x.task)||"?",status:state({status:d.status==="done"&&x.status!=="stopped"?"done":x.status},at),current:act(x),text:str(x.result),prompt:"",recent:[],last:at,started:null}))}})
     .filter(s=>now/1000-s.last<days*86400).sort((a,b)=>(b.status==="running")-(a.status==="running")||b.last-a.last);
   S.chats.forEach(s=>s.wait=waiting(s));
-  $("k-list").innerHTML=staff(S.chats).map(card).join("");
+  $("k-list").innerHTML=pile("chats",staff(S.chats));
   const on=S.chats.filter(s=>s.status==="running").length;
   note("k-note",S.chats.length?[`${lately()[0]}有 ${S.chats.length} 個對話報到，${on} 個做緊。即時更新。`,`${count(S.chats.length,"chat")} checked in ${lately()[1]}, ${on} at work. Updates live.`]:[`${lately()[0]}未有對話報到。`,`No chats have checked in ${lately()[1]}.`]);
   hero()}
