@@ -6,6 +6,12 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 
 *The picture shows sample data. A switch at the top changes the dashboard between Cantonese and English.*
 
+## Pages
+
+- **Dashboard:** what your agents are doing right now, and your scheduled tasks.
+- **Characters:** pick who plays the bosses and the agents, and whether the sea is in day or night.
+- **Help:** how to connect everything, what the characters mean, and fixes for common problems.
+
 ## What it shows
 
 - **Scheduled tasks** in your Claude account: when each runs, how the last run went, and its instructions.
@@ -13,7 +19,7 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 
 Both parts refresh every 30 seconds.
 
-The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 28 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen at the top of the page. If your system asks for reduced motion, the characters stay still.
+The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 28 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
 ## Files
 

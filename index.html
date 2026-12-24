@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claude agents dashboard</title>
-<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese or English, with a switch at the top. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. The page is a pixel art ocean, from the sunlit surface down to the sea bed. A button switches the sea between day and night. Sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
+<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese or English. The first page lists Claude Code sessions with every agent they spawned, and scheduled tasks with their timing, last run and instructions. A second page picks the characters and the time of day, and a help page explains how to connect it. It looks like a pixel art ocean, where krill in suits are the bosses and plankton are their agents. Also an agent monitor or mission control page.">
 <script>
 // Chinese or English: the last choice, or else the browser's language.
 {let v;try{v=localStorage.getItem("say")}catch{}document.documentElement.dataset.show=v==="zh"||v==="en"?v:/^zh/i.test(navigator.language)?"zh":"en"}
@@ -25,7 +25,7 @@ summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var
 h1,h2,h3,b{font-weight:400}h1,h2{text-shadow:var(--bold,1px) 0 currentColor}
 /* Every label carries both languages, and the page shows the one picked with the switch. */
 .t{display:inline-block;max-width:100%}.t>span{display:block}.t.i,.t.i>span{display:inline}
-:root[data-show=zh] .t>[lang=en],:root[data-show=en] .t>[lang=zh-HK]{display:none}
+:root[data-show=zh] .t>[lang=en],:root[data-show=en] .t>[lang=zh-HK]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="sea" aria-hidden="true"></div>
@@ -46,7 +46,7 @@ body{isolation:isolate}
 @keyframes glow{25%{opacity:.26}50%{opacity:.18}75%{opacity:.26}}
 @keyframes swim{to{transform:translateX(calc(100vw + 320px))}}
 @keyframes rise{25%{transform:translate(8px,-28vh)}50%{transform:translate(-6px,-56vh)}75%{transform:translate(7px,-84vh)}100%{transform:translate(0,-112vh)}}
-.hero{padding-top:76px}
+.hero{padding-top:28px;padding-bottom:12px}
 .hero h1{font-size:var(--h1,44px);line-height:1.1}
 .hero p{margin-top:8px}
 #stage{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-start;justify-content:center;min-height:190px;margin-top:20px}
@@ -72,14 +72,10 @@ svg.d{display:block;width:100%;height:auto}
 @keyframes seek{25%{transform:translate(1px,-1px)}50%{transform:translate(2px,0)}75%{transform:translate(1px,1px)}}
 @keyframes spin{25%{transform:translateX(1px)}50%{transform:translateX(2px)}75%{transform:translateX(3px)}}
 </style>
-<header class="band hero"><div class="sign"><h1 id="title" aria-live="polite"><span class="t"><span lang="zh-HK">睇緊邊個開工</span><span lang="en">Checking who is at work</span></span></h1>
-<p><span class="t"><span lang="zh-HK">着西裝嘅係 boss，負責分工。佢開出嚟嘅 agents 冇着衫，唔同類型用唔同顏色。</span><span lang="en">The one in a suit is the boss and hands out the work. The agents it spawns wear no clothes, and each type has its own colour.</span></span></p></div>
-<div class="pick" id="say" role="group" aria-label="語言 Language"><button class="pickb" type="button" id="say-zh" data-say="zh">中文</button><button class="pickb" type="button" id="say-en" data-say="en">English</button></div>
-<div class="pick" id="sky" role="group" aria-label="海嘅時間 Time of day"><button class="pickb" type="button" id="sky-day" data-sky="light"><span class="t i"><span lang="zh-HK">天光</span><span lang="en">Day</span></span></button><button class="pickb" type="button" id="sky-night" data-sky="dark"><span class="t i"><span lang="zh-HK">天黑</span><span lang="en">Night</span></span></button><button class="pickb" type="button" id="sky-auto" data-sky=""><span class="t i"><span lang="zh-HK">跟裝置</span><span lang="en">Match device</span></span></button></div>
-<div id="stage"></div></header>
+
 
 <style>
-#cast summary{color:var(--ink)}#cast>div,#cast>p{margin-top:10px}
+#cast>div{margin-top:10px}#cast>.sign.more{margin-top:44px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
 .tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
 .tier figure{margin:0;text-align:center}.tier svg{max-width:150px;margin:auto}.tier b{display:block;margin-top:6px}.tier span{font-size:var(--f,17px);color:var(--dim)}
@@ -90,20 +86,18 @@ svg.d{display:block;width:100%;height:auto}
 .pickb{font:inherit;font-size:var(--f,17px);min-height:44px;padding:6px 12px;border:2px solid var(--dim);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer;margin:0 6px 6px 0}
 .pickb[aria-pressed=true]{background:#a00f24;border-color:transparent;color:#fff}
 </style>
-<section class="band" id="cast"><div class="sign"><h2><span class="t"><span lang="zh-HK">食物鏈</span><span lang="en">Food chain</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">磷蝦喺頂層，着西裝做 boss。下面嘅浮游生物做 agents。</span><span lang="en">Krill are at the top, in suits, as the bosses. The plankton below are the agents.</span></span></p></div>
-<div id="chain"><div class="tier" id="top"></div><p class="feeds"><span><span class="t i"><span lang="zh-HK">開出 agents</span><span lang="en">spawns agents</span></span></span></p><div class="tier" id="low"></div></div>
-<details open><summary><span class="t i"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></summary><p class="sign"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同類型。揀完即刻換，會記住喺呢個瀏覽器。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between agent types. Changes show at once and are remembered in this browser.</span></span></p><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></details></section>
+
 
 <style>
 .card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 20px;padding:18px 20px;margin-top:14px;background:var(--panel);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
 .list{margin-top:16px}
 /* Writing always sits on a pale sign, so it stays dark and readable over any sea. */
-.sign,#stage figcaption,.feeds>span,#cast summary,#pets h3,.sand p{background:var(--panel);width:fit-content;max-width:100%;border-radius:2px;padding:8px 14px}
-#stage figcaption{margin:6px auto 0;padding:5px 9px}.feeds>span{padding:3px 10px}#pets h3{margin-top:24px}#cast summary{padding:0 14px}.sign p{margin-top:4px}
+.sign,#stage figcaption,.feeds>span,#pets h3{background:var(--panel);width:fit-content;max-width:100%;border-radius:2px;padding:8px 14px}
+#stage figcaption{margin:6px auto 0;padding:5px 9px}.feeds>span{padding:3px 10px}#pets h3{margin-top:24px}.sign p{margin-top:4px}
 .pick#say{gap:0}#say .pickb+.pickb{border-left:0}#say .pickb{border-radius:0}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick .pickb{display:flex;align-items:center;gap:8px;margin:0}.pick svg{width:22px;height:22px}
 .tier figcaption{background:var(--panel);width:fit-content;max-width:100%;margin:6px auto 0;padding:4px 9px;border-radius:2px;line-height:1.35}.tier figcaption b{margin:0}
-.band>.sign,.sand>p{margin-left:max(0px,calc((100% - 1160px)/2));margin-right:0}#cast details .sign{margin-top:10px}#cast summary{margin-top:20px}
+.band>.sign{margin-left:max(0px,calc((100% - 1160px)/2));margin-right:0}
 #cast .pickb{padding:6px 9px}
 .shelf figure{background:var(--panel);padding:12px;--zz:#050d14}.card{--zz:#050d14}.facts{display:flex;flex-wrap:wrap;gap:2px 24px;margin:4px 0}
 .state{}.run>div>.facts>.state,.crew .run .state,.crew .bad .state,.bad>div>.facts>.state{color:var(--red)}
@@ -116,17 +110,49 @@ pre{white-space:pre-wrap;font:inherit;font-size:var(--f,17px);margin:0 0 8px;max
 .crew p{font-size:var(--f,17px);line-height:1.45}
 @media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:16px 12px}.crew{margin-left:-88px}}
 </style>
-<main>
-<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">定時任務</span><span lang="en">Scheduled tasks</span></span></h2><p class="dim" id="s-note"><span class="t"><span lang="zh-HK">連接緊你個 Claude account…</span><span lang="en">Connecting to your Claude account…</span></span></p></div><div class="list" id="s-list"></div></section>
-<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude Code 工作</span><span lang="en">Claude Code sessions</span></span></h2><p class="dim" id="c-note"><span class="t"><span lang="zh-HK">連接緊你部機…</span><span lang="en">Connecting to your computer…</span></span></p></div><div class="list" id="c-list"></div>
 <style>
-#help{background:var(--panel);padding:20px;border-radius:8px;margin-top:16px}#help ol{margin:8px 0 0;padding-left:1.4em}#help li{margin:6px 0}
-code{font-size:var(--f,17px)}button{font:inherit;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#a00f24;color:#fff;cursor:pointer;margin-left:8px}
+.card.plain{display:block}.card.plain h3{margin-bottom:6px}.card.plain ol{margin:0;padding-left:1.6em}.card.plain li{margin:10px 0}.card.plain li>.t,.card.plain li>.t>span{display:inline}.card a,.sign a{color:var(--red)}
+.sign.more{margin-top:44px}#signs figcaption{margin-top:8px;line-height:1.45}#signs figure{margin:0}#signs svg{max-width:150px}#signs{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.line code{background:#d8f1f8;padding:8px 12px}.line button{margin:0}
+#hint{margin-top:14px}
+code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#a00f24;color:#fff;cursor:pointer;margin-left:8px}
 </style>
-<div id="help" hidden><h3><span class="t"><span lang="zh-HK">駁返你部機嘅 Claude Code</span><span lang="en">Connect Claude Code on your computer</span></span></h3><ol>
-<li><span class="t"><span lang="zh-HK">將 agent_monitor.py 同 setup.bat 放喺一個唔會再搬嘅資料夾。</span><span lang="en">Put agent_monitor.py and setup.bat in a folder that will not move.</span></span></li>
-<li><span class="t"><span lang="zh-HK">Windows 撳兩下 setup.bat。Mac 就喺嗰個資料夾開 terminal，打下面嗰句。</span><span lang="en">On Windows, double-click setup.bat. On a Mac, open a terminal in that folder and run the line below.</span></span><br><code id="cmd">python3 agent_monitor.py --setup</code><button id="copy" type="button"><span class="t i"><span lang="zh-HK">複製</span><span lang="en">Copy</span></span></button></li>
-<li><span class="t"><span lang="zh-HK">完全關閉 Claude desktop app 再開返，然後喺 app 入面開呢個 dashboard。</span><span lang="en">Quit the Claude desktop app fully, open it again, then open this dashboard inside it.</span></span></li></ol></div></section>
+<style>
+#nav{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding-top:68px;padding-bottom:0}#nav>*{margin:0}
+#nav nav{display:flex;flex-wrap:wrap;gap:8px}
+#nav a{display:flex;align-items:center;min-height:44px;padding:6px 16px;background:var(--panel);color:var(--ink);text-decoration:none;border:2px solid var(--dim);border-radius:2px}
+#nav a[aria-current]{background:#a00f24;color:#fff;border-color:transparent}
+[data-view][hidden]{display:none}
+</style>
+<header class="band" id="nav"><nav aria-label="頁面 Pages"><a href="#dashboard"><span class="t"><span lang="zh-HK">主頁</span><span lang="en">Dashboard</span></span></a><a href="#characters"><span class="t"><span lang="zh-HK">角色</span><span lang="en">Characters</span></span></a><a href="#help"><span class="t"><span lang="zh-HK">接駁說明</span><span lang="en">Help</span></span></a></nav>
+<div class="pick" id="say" role="group" aria-label="語言 Language"><button class="pickb" type="button" id="say-zh" data-say="zh">中文</button><button class="pickb" type="button" id="say-en" data-say="en">English</button></div></header>
+<main>
+<div data-view="dashboard">
+<section class="band hero"><div class="sign"><h1 id="title" aria-live="polite"><span class="t"><span lang="zh-HK">睇緊邊個開工</span><span lang="en">Checking who is at work</span></span></h1>
+<p><span class="t"><span lang="zh-HK">着西裝嘅係 boss，負責分工。佢開出嚟嘅 agents 冇着衫，唔同類型用唔同顏色。</span><span lang="en">The one in a suit is the boss and hands out the work. The agents it spawns wear no clothes, and each type has its own colour.</span></span></p></div>
+
+
+<div id="stage"></div></section>
+<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude Code 工作</span><span lang="en">Claude Code sessions</span></span></h2><p class="dim" id="c-note"><span class="t"><span lang="zh-HK">連接緊你部機…</span><span lang="en">Connecting to your computer…</span></span></p></div><div class="list" id="c-list"></div>
+
+<p class="sign" id="hint" hidden><span class="t"><span lang="zh-HK">未駁到你部機？</span><span lang="en">Computer not connected?</span></span> <a href="#help"><span class="t"><span lang="zh-HK">睇點樣接駁</span><span lang="en">See how to connect it</span></span></a></p></section>
+<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">定時任務</span><span lang="en">Scheduled tasks</span></span></h2><p class="dim" id="s-note"><span class="t"><span lang="zh-HK">連接緊你個 Claude account…</span><span lang="en">Connecting to your Claude account…</span></span></p></div><div class="list" id="s-list"></div></section>
+</div>
+<div data-view="characters" hidden>
+<section class="band" id="cast">
+<div class="sign"><h2><span class="t"><span lang="zh-HK">海嘅時間</span><span lang="en">Time of day</span></span></h2></div>
+<div class="pick" id="sky" role="group" aria-label="海嘅時間 Time of day"><button class="pickb" type="button" id="sky-day" data-sky="light"><span class="t i"><span lang="zh-HK">天光</span><span lang="en">Day</span></span></button><button class="pickb" type="button" id="sky-night" data-sky="dark"><span class="t i"><span lang="zh-HK">天黑</span><span lang="en">Night</span></span></button><button class="pickb" type="button" id="sky-auto" data-sky=""><span class="t i"><span lang="zh-HK">跟裝置</span><span lang="en">Match device</span></span></button></div>
+<div class="sign more"><h2><span class="t"><span lang="zh-HK">食物鏈</span><span lang="en">Food chain</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">磷蝦喺頂層，着西裝做 boss。下面嘅浮游生物做 agents。</span><span lang="en">Krill are at the top, in suits, as the bosses. The plankton below are the agents.</span></span></p></div>
+<div id="chain"><div class="tier" id="top"></div><p class="feeds"><span><span class="t i"><span lang="zh-HK">開出 agents</span><span lang="en">spawns agents</span></span></span></p><div class="tier" id="low"></div></div>
+<div class="sign more"><h2><span class="t"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同類型。揀完即刻換，會記住喺呢個瀏覽器。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between agent types. Changes show at once and are remembered in this browser.</span></span></p></div><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></section>
+</div>
+<div data-view="help" hidden>
+<section class="band" id="guide"><div class="sign"><h2><span class="t"><span lang="zh-HK">點樣接駁</span><span lang="en">How to connect</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">呢個 dashboard 有兩個資料來源，要分開接駁。</span><span lang="en">This dashboard has two sources, connected separately.</span></span></p></div>
+<div class="card plain"><h3><span class="t"><span lang="zh-HK">而家嘅連接</span><span lang="en">Connections now</span></span></h3><p><span class="t"><span lang="zh-HK">定時任務</span><span lang="en">Scheduled tasks</span></span>: <b id="s-link"></b></p><p>Claude Code: <b id="c-link"></b></p></div>
+<div id="steps"></div>
+<div class="sign more"><h2><span class="t"><span lang="zh-HK">角色做緊乜</span><span lang="en">What the characters mean</span></span></h2></div><div id="signs" class="shelf"></div>
+<div class="sign more"><h2><span class="t"><span lang="zh-HK">有問題？</span><span lang="en">Something wrong?</span></span></h2></div><div id="faq"></div></section>
+</div>
 </main>
 <style>
 footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
@@ -136,7 +162,7 @@ footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
 .sand{background:var(--speck) 0 0/64px 48px,var(--sand);color:var(--ink)}
 </style>
 <footer>
-<div id="bed" aria-hidden="true"></div><div class="band sand"><p><span class="t"><span lang="zh-HK">呢個 dashboard 攞唔到成個 account 正在運行嘅對話清單，亦睇唔到 scheduled task 入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code" style="color:inherit">claude.ai/code</a> 睇。</span><span lang="en">This dashboard cannot list every running chat in the account, or the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code" style="color:inherit">claude.ai/code</a>.</span></span></p></div></footer>
+<div id="bed" aria-hidden="true"></div><div class="band sand"></div></footer>
 
 <script>
 {
@@ -305,7 +331,6 @@ function hero(){
 $("top").innerHTML=[[T("粉紅磷蝦","Pink krill"),"Claude Code boss","","#f3b52c"],[T("藍色磷蝦","Blue krill"),T("定時任務 boss","Scheduled task boss"),nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<figcaption><b>${n}</b><span>${j}</span></figcaption></figure>`).join("");
 $("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill").map(([k,p])=>`<figure>${pet(k,0)}<figcaption><b>${T(p.n,EN[k])}</b><span>${p.job==="其他類型"?T("其他類型","Other types"):p.job}</span></figcaption></figure>`).join("");
 $("pets").innerHTML=[[T("而家嘅食物鏈","Current food chain",1),chain],[T("之前嘅海洋生物","Earlier sea life",1),{...past,lobster:pets.lobster,mantis:pets.mantis}],[T("其他動物","Other animals",1),Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set],group)=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(group===2?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${T(k==="krill"?"磷蝦，側身彎住":p.n,EN[k])}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">Boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">Agent</button></figure>`).join("")+"</div>").join("");
-try{if(localStorage.getItem("cast-3"))document.querySelector("#cast details").open=false}catch{}   // already chosen, so keep it out of the way
 const marks=()=>document.querySelectorAll("#cast .pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
 $("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;const k=b.dataset.crew;
   if(b.dataset.chain)cast.boss=cast.crew="chain";
@@ -313,7 +338,36 @@ $("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;const k=b.
   else{const l=cast.crew==="chain"?[]:cast.crew;cast.crew=l.includes(k)?l.filter(x=>x!==k):[...l,k];if(!cast.crew.length)cast.crew="chain"}
   try{localStorage.setItem("cast-3",JSON.stringify(cast))}catch{}marks();if(S.tasks)drawTasks();if(S.code)drawCode();hero()};
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target.open?open.add(k):open.delete(k)},true);
-$("copy").onclick=async e=>{try{await navigator.clipboard.writeText($("cmd").textContent);$("copy").innerHTML=T("已複製","Copied",1)}catch{$("copy").innerHTML=T("請手動複製","Copy it by hand",1)}};
+// The help page.
+const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
+const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+$("steps").innerHTML=[
+  [T("接駁定時任務","Connect scheduled tasks"),list([
+    T("喺 claude.ai 或者 Claude app 登入，再開呢個 dashboard。","Sign in on claude.ai or in the Claude app, then open this dashboard."),
+    T("第一次開會問你准唔准讀取，撳批准。唔使裝嘢。","The first time, it asks to read your tasks. Allow it. There is nothing to install.")])],
+  [T("接駁你部機嘅 Claude Code","Connect Claude Code on your computer"),list([
+    T("你要有 Claude desktop app 同 Python 3。","You need the Claude desktop app and Python 3."),
+    T('去 <a href="https://github.com/IsMoNgai/claude-agents-dashboard">GitHub</a> 下載 agent_monitor.py 同 setup.bat，放喺同一個唔會再搬嘅資料夾。','Get agent_monitor.py and setup.bat from <a href="https://github.com/IsMoNgai/claude-agents-dashboard">GitHub</a> and put them in one folder that will not move.'),
+    T("Windows：撳兩下 setup.bat。","Windows: double-click setup.bat."),
+    T("Mac 或 Linux：喺嗰個資料夾開 terminal，行呢句：","Mac or Linux: open a terminal in that folder and run:")+run("python3 agent_monitor.py --setup"),
+    T("完全關閉 Claude desktop app，再開返。","Quit the Claude desktop app fully, then open it again."),
+    T("喺 desktop app 入面開呢個 dashboard，批准佢讀取。上面「而家嘅連接」變做已連接就得。","Open this dashboard inside the desktop app and allow it. You are done when Connections now says connected.")])]].map(box).join("");
+$("signs").innerHTML=[["rest","","瞓緊覺：做完嘢，或者等緊下次開工。","Asleep: finished, or waiting for the next run."],["run","read","攞住報告：讀緊檔案。","Holding a report: reading a file."],["run","write","攞住鉛筆：改緊或者寫緊檔案。","Holding a pencil: editing or writing a file."],["run","run","攞住電腦：行緊指令。","Holding a laptop: running a command."],["run","find","攞住放大鏡：搵緊嘢。","Holding a magnifying glass: searching."],["run","web","攞住地球：睇緊網頁或者上網搵資料。","Holding a globe: reading or searching the web."],["run","think","點點點：諗緊下一步。","Three dots: thinking about the next step."],["run","spawn","加號：boss 開緊新 agent。","Plus sign: the boss is starting a new agent."],["run","list","攞住清單：boss 等緊 agents 做完。","Holding a checklist: the boss is waiting for its agents."],["warn","","感嘆號：超過 10 分鐘冇更新，可能卡住咗，亦可能行緊好長嘅指令。","Exclamation mark: no update for 10 minutes. It may be stuck, or running a long command."]].map(([st,job,z,e])=>`<figure>${job==="spawn"||job==="list"?pet("krill",1,"",st,"#f3b52c",job):pet("copepod",0,"",st,"",job)}<figcaption>${T(z,e)}</figcaption></figure>`).join("");
+$("faq").innerHTML=[
+  [T("Claude Code 部分一直未連接","Claude Code stays disconnected"),`<p>${T("呢部分只可以喺 Claude desktop app 入面睇，瀏覽器同手機都唔得。裝完之後記住要完全關閉個 app 再開返。","This part only works inside the Claude desktop app, not in a browser or on a phone. After setup, quit the app fully and open it again.")}</p>`],
+  [T("Setup 話搵唔到 Claude Code 紀錄","Setup finds no Claude Code records"),`<p>${T("如果你喺 WSL 入面用 Claude Code，將下面嘅 Ubuntu 同 YOU 換做你自己嘅名，再行一次：","If you use Claude Code inside WSL, replace Ubuntu and YOU with your own names and run this:")}</p>`+run('python agent_monitor.py --setup --root "\\\\wsl.localhost\\Ubuntu\\home\\YOU\\.claude\\projects"')],
+  [T("Setup 話搵唔到 Python","Setup cannot find Python"),`<p>${T('去 <a href="https://www.python.org/downloads/">python.org</a> 裝 Python 3，再撳多次 setup.bat。','Install Python 3 from <a href="https://www.python.org/downloads/">python.org</a>, then double-click setup.bat again.')}</p>`],
+  [T("我撳錯咗唔批准","I did not allow it by mistake"),`<p>${T("重新載入頁面，佢會再問你。","Reload the page and it will ask again.")}</p>`],
+  [T("我想移除","I want to remove it"),`<p>${T("喺 Claude desktop app 嘅設定檔 claude_desktop_config.json 刪走 agent-monitor 嗰項，再重開個 app。","Delete the agent-monitor entry from the desktop app's settings file, claude_desktop_config.json, then reopen the app.")}</p>`],
+  [T("佢睇唔到咩？","What can it not show?"),`<p>${T('成個 account 正在運行嘅對話清單，同埋定時任務入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code">claude.ai/code</a> 睇。','A list of every running chat in your account, and the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code">claude.ai/code</a>.')}</p>`],
+  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。","Your data is read live and never written into this page. The screen shows instructions, folder names and commands, so check it before you share it.")}</p>`]].map(box).join("");
+$("guide").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.copy);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});
+const link=(id,on)=>$(id).innerHTML=on?T("已連接","Connected"):T("未連接","Not connected");link("s-link",false);link("c-link",false);
+// Three pages in one file, chosen by the part of the address after #.
+{const views=document.querySelectorAll("[data-view]"),tabs=document.querySelectorAll("#nav a"),show=first=>{const h=location.hash.slice(1),v=[...views].some(x=>x.dataset.view===h)?h:"dashboard";
+  views.forEach(x=>x.hidden=x.dataset.view!==v);tabs.forEach(x=>x.hash==="#"+v?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));if(!first)scrollTo(0,0)};
+addEventListener("hashchange",()=>show());show(true)}
 
 const read=ev=>{let p=ev.result.payload??ev.result.content?.find(c=>c.type==="text")?.text;return typeof p==="string"?JSON.parse(p):p};
 const stamp=ev=>{const d=new Date(ev.result.cache?.storedAt||Date.now());const c=[d.getHours(),d.getMinutes(),d.getSeconds()].map(p2).join(":");return[`${c} 更新，每 30 秒再睇一次`,`Updated ${c}, checked every 30 seconds`]};
@@ -322,18 +376,18 @@ const note=(id,...bits)=>{const b=bits.filter(Boolean);$(id).innerHTML=b.length?
 const gone=["needs_reauth","server_not_connected","server_not_found","blocked_by_policy","approval_required","not_in_manifest"];
 (async()=>{
   const mcp=await window.claude?.use("mcp");
-  if(!mcp){$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");note("s-note",["喺 claude.ai 或者 Claude app 登入之後開呢頁，先讀到資料。","Open this page signed in, on claude.ai or in the Claude app, to load your data."]);note("c-note");$("help").hidden=false;return}
+  if(!mcp){$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");note("s-note",["喺 claude.ai 或者 Claude app 登入之後開呢頁，先讀到資料。","Open this page signed in, on claude.ai or in the Claude app, to load your data."]);note("c-note");$("hint").hidden=false;return}
   const watch=(server,tool,input,ok,bad)=>{try{mcp.watchTool(server,tool,input,ev=>{
     if(ev.type==="data"){try{ok(read(ev),ev)}catch{bad({code:"unreadable"})}}else if(ev.type==="error")bad(ev.error||{});hero()},{refetchInterval:30000,cache:{staleTime:15000}})}catch(e){bad(e)}};
   watch("Claude Code Remote","list_triggers",{limit:100,include_completed:true},(d,ev)=>{
-    if(!Array.isArray(d?.data))throw 0;S.tasks=d.data;drawTasks();
+    if(!Array.isArray(d?.data))throw 0;S.tasks=d.data;link("s-link",true);drawTasks();
     const on=d.data.filter(t=>t.enabled).length,off=d.data.length-on;note("s-note",d.data.length?[`${on} 個開緊，${off} 個停咗。`,`${on} on, ${off} off.`]:["你未有定時任務。","You have no scheduled tasks."],d.has_more&&["只顯示頭 100 個。","Showing the first 100."],stamp(ev));
-  },e=>{if(gone.includes(e.code)||!S.tasks){S.tasks=gone.includes(e.code)?[]:S.tasks;$("s-list").innerHTML=""}
+  },e=>{link("s-link",false);if(gone.includes(e.code)||!S.tasks){S.tasks=gone.includes(e.code)?[]:S.tasks;$("s-list").innerHTML=""}
     note("s-note",["讀唔到定時任務。","Could not read your scheduled tasks."],why[e.code]||(S.tasks?.length?["顯示緊上次嘅資料，陣間會再試。","Showing the last data. It will try again soon."]:["重新載入頁面再試。","Reload the page to try again."]))});
   watch("host:agent-monitor","get_agents",{hours:24},(d,ev)=>{
-    if(!Array.isArray(d?.sessions))throw 0;S.code=d.sessions;S.code.forEach(s=>s.wait=s.status!=="running"&&s.agents.some(a=>a.status==="running"));drawCode();$("help").hidden=true;
+    if(!Array.isArray(d?.sessions))throw 0;S.code=d.sessions;link("c-link",true);S.code.forEach(s=>s.wait=s.status!=="running"&&s.agents.some(a=>a.status==="running"));drawCode();$("hint").hidden=true;
     note("c-note",!d.found?["呢部機搵唔到 Claude Code 紀錄。","No Claude Code records were found on this computer."]:d.sessions.length?[`最近 24 個鐘有 ${d.sessions.length} 個 sessions。`,count(d.sessions.length,"session")+" in the last 24 hours."]:["最近 24 個鐘冇 agents 開過工。","No agents have worked in the last 24 hours."],stamp(ev));
-  },e=>{if(gone.includes(e.code)||!S.code){S.code=null;$("c-list").innerHTML="";$("help").hidden=false}
+  },e=>{link("c-link",false);if(gone.includes(e.code)||!S.code){S.code=null;$("c-list").innerHTML="";$("hint").hidden=false}
     note("c-note",S.code?["暫時讀唔到你部機，顯示緊上次嘅資料。","Your computer cannot be reached right now. Showing the last data."]:why[e.code]||["未駁到你部機。呢部分只可以喺 Claude desktop app 入面睇。","Not connected to your computer. This part only works inside the Claude desktop app."])});
 })();
 }
