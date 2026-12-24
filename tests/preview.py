@@ -7,6 +7,8 @@ import json
 import re
 import sys
 import tempfile
+import threading
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -16,8 +18,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import agent_monitor  # noqa: E402
 import sample  # noqa: E402
 
-FAKE = """window.claude={use:async()=>({watchTool(server,tool,input,handler){setTimeout(()=>handler(
-  tool==="list_triggers"?{type:"data",result:{payload:%s}}:%s),30)}})}"""
+FAKE = """window.claude={use:async name=>name==="db"?{collection:()=>({onSnapshot(next){setTimeout(()=>next(
+  {metadata:{fromCache:false},docs:%s.map(d=>({id:d.id,data:()=>d}))}),30)}})}:{watchTool(server,tool,input,handler){
+  setTimeout(()=>handler(tool==="list_triggers"?{type:"data",result:{payload:%s}}:%s),30);return()=>{}}}}"""
 OFFLINE = '{type:"error",error:{code:"server_not_connected"}}'
 # name, width, language, theme, is the computer connected
 LOOKS = [("wide-zh-night", 1100, "zh-HK", "dark", True), ("phone-zh-day", 390, "zh-HK", "light", True),
@@ -38,12 +41,41 @@ def check_sprites():
     return problems, len(sprites)
 
 
+def check_local(browser, out):
+    """The page agent_monitor.py serves must follow a change within a couple of seconds."""
+    problems = []
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp) / "projects"
+        sample.write(root)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), None)
+        port = server.server_address[1]
+        server.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(root), port)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        page = browser.new_page(viewport={"width": 1100, "height": 1000}, locale="en-US")
+        page.on("pageerror", lambda error: problems.append(f"local: {error}"))
+        page.goto(f"http://127.0.0.1:{port}/")
+        page.wait_for_timeout(1500)
+        before = page.locator("#c-list article").count()
+        sample.write_other(root)
+        page.wait_for_timeout(2500)
+        if not 0 < before < page.locator("#c-list article").count():
+            problems.append("local: new sessions did not appear by themselves")
+        if page.locator("#chats").is_visible():
+            problems.append("local: chats cannot be read here, so their section should be hidden")
+        page.screenshot(path=str(out / "local.png"), full_page=True)
+        page.close()
+        server.shutdown()
+        server.server_close()
+    return problems
+
+
 def main():
     out = ROOT / ".preview"
     out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp) / "projects"
         sample.write(root)
+        sample.write_other(root)
         agents = json.dumps(agent_monitor.Monitor(root).snapshot(24))
     online = '{type:"data",result:{payload:%s}}' % agents
     problems, drawn = check_sprites()
@@ -52,7 +84,7 @@ def main():
         for name, width, language, theme, connected in LOOKS:
             page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
             page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
-            page.add_init_script(FAKE % (json.dumps(sample.tasks()), online if connected else OFFLINE))
+            page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
             for view in ("dashboard", "doctor", "characters", "help"):
                 page.goto((ROOT / "index.html").as_uri() + "#" + view)
                 page.wait_for_timeout(900)
@@ -65,10 +97,13 @@ def main():
                     page.locator("#say-en").click()
                     page.screenshot(path=str(ROOT / "screenshot.png"))
                     page.locator("#say-zh").click()
+                if view == "dashboard" and page.locator("#k-list article").count() != 3:
+                    problems.append(f"{name}: a week should show 3 chats")
             names = page.locator("#pets figcaption [lang=en]").all_text_contents()
             if len(names) != drawn or "undefined" in names:
                 problems.append(f"{name}: {drawn} drawings but {len(names)} named characters")
             page.close()
+        problems += check_local(browser, out)
         browser.close()
     print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")
     return 1 if problems else 0

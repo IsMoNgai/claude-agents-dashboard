@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -48,6 +49,39 @@ class MonitorTest(unittest.TestCase):
         with path.open("a", encoding="utf-8") as handle:
             handle.write(line[40:] + "\n")
         self.assertEqual(self.states(monitor)["reading"], "done")
+
+    def test_every_project_in_every_place(self):
+        other = Path(self.temp.name) / "elsewhere"
+        sample.write_other(other)
+        sessions = agent_monitor.Monitor(self.root, other).snapshot(24)["sessions"]
+        self.assertEqual({(s["project"], len(s["agents"])) for s in sessions},
+                         {("sample-app", 5), ("sample-game", 0), ("sample-notes", 1)})
+
+    def test_long_range_keeps_the_newest(self):
+        sample.write_other(self.root)
+        old = next(self.root.glob("*/*.jsonl"))
+        for path in [old, *old.with_suffix("").rglob("agent-*.jsonl")]:
+            os.utime(path, (time.time() - 5 * 86400,) * 2)
+        monitor = agent_monitor.Monitor(self.root)
+        self.assertEqual(len(monitor.snapshot(24)["sessions"]), 2)
+        self.assertEqual(len(monitor.snapshot(168)["sessions"]), 3)
+        before, agent_monitor.MAX_SESSIONS = agent_monitor.MAX_SESSIONS, 2
+        try:
+            data = monitor.snapshot(168)
+        finally:
+            agent_monitor.MAX_SESSIONS = before
+        self.assertEqual((len(data["sessions"]), data["more"]), (2, 1))
+        self.assertNotIn(old.stem, [s["id"] for s in data["sessions"]])
+
+    def test_local_page_is_the_full_dashboard(self):
+        page = agent_monitor.local_page()
+        self.assertIn('data-view="doctor"', page)
+        self.assertLess(page.index("window.LIVE"), page.index("(async()=>{"))
+
+    def test_project_names(self):
+        for folder, name in (("/work/app", "app"), ("C:\\work\\my app\\", "my app"),
+                             ("/work/app/.claude/worktrees/fix-1", "app"), ("", "?")):
+            self.assertEqual(agent_monitor.project_name(folder), name)
 
     def follow(self, rows):
         path = self.agents / "agent-extra.jsonl"
@@ -138,6 +172,8 @@ class MonitorTest(unittest.TestCase):
         config = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(config["theme"], "x")
         self.assertEqual(set(config["mcpServers"]), {"other", "agent-monitor"})
+        self.assertEqual(config["mcpServers"]["agent-monitor"]["args"][-4:],
+                         ["--root", str(self.root), "--root", str(self.root / "second")])
         self.assertTrue(path.with_name(path.name + ".backup").exists())
 
     def test_setup_leaves_a_broken_file_alone(self):
@@ -151,7 +187,7 @@ class MonitorTest(unittest.TestCase):
         with open(os.devnull, "w", encoding="utf-8") as null:
             before, sys.stdout = sys.stdout, null
             try:
-                agent_monitor.setup([path], self.root)
+                agent_monitor.setup([path], [self.root, self.root / "second"])
             finally:
                 sys.stdout = before
 

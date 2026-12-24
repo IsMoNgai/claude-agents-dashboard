@@ -30,7 +30,7 @@ LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-MAIN_ACTIVE = 600    # show sessions without agents if active this recently
+MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 
 ACTIONS = {
     "Read": ("讀緊", "file_path"), "Edit": ("改緊", "file_path"),
@@ -46,6 +46,12 @@ ACTIONS = {
 def clip(value, limit=220):
     text = " ".join(str(value or "").split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def project_name(folder):
+    """The project a session belongs to. A worktree counts as its main project."""
+    path = str(folder or "").replace("\\", "/").split("/.claude/worktrees/")[0].rstrip("/")
+    return path.split("/")[-1] or path or "?"
 
 
 def parse_time(value):
@@ -258,8 +264,8 @@ def checkup(patients):
 
 
 class Monitor:
-    def __init__(self, root):
-        self.root = root
+    def __init__(self, *roots):
+        self.roots = [Path(root) for root in roots]
         self.files = {}
         self.lock = threading.Lock()
 
@@ -291,129 +297,75 @@ class Monitor:
 
     def snapshot(self, hours):
         now = time.time()
-        sessions = []
+        waiting, sessions = [], []
         with self.lock:
-            for main in self.root.glob("*/*.jsonl"):
+            for main in [m for root in self.roots for m in root.glob("*/*.jsonl")]:
                 try:
                     folder = main.with_suffix("") / "subagents"
                     paths = list(folder.rglob("agent-*.jsonl")) if folder.is_dir() else []
                     newest = max(p.stat().st_mtime for p in [main, *paths])
-                    if now - newest > hours * 3600 or (not paths and now - newest > MAIN_ACTIVE):
-                        continue
-                    info = self.follow(main)
-                    agents = [self.agent(p, now) for p in paths]
                 except OSError:
-                    continue        # file removed while we were looking
-                health = checkup([(None, None, info)] + [
-                    (a["task"], a["type"], self.files[p]) for a, p in zip(agents, paths)])
-                order = {"running": 0, "quiet": 1, "stopped": 2, "done": 2}
-                agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
-                sessions.append({
-                    "id": main.stem, "title": clip(info.prompt or "未命名 Untitled session", 120),
-                    "cwd": info.cwd, "last": newest, "agents": agents,
-                    "health": health, "tokens": info.tokens(),
-                    "status": info.status(now), "text": info.text, "started": info.started,
-                    "current": list(info.pending.values())[-1] if info.pending else None,
-                })
+                    continue            # file removed while we were looking
+                if now - newest <= hours * 3600:
+                    waiting.append((newest, main, paths))
+            waiting.sort(key=lambda x: -x[0])
+            while waiting and len(sessions) < MAX_SESSIONS:
+                newest, main, paths = waiting.pop(0)
+                try:
+                    session = self.session(main, paths, newest, now)
+                except OSError:
+                    continue
+                if session:
+                    sessions.append(session)
         sessions.sort(key=lambda s: (
             not any(a["status"] == "running" for a in s["agents"]), -s["last"]))
-        return {"now": now, "found": self.root.is_dir(), "root": str(self.root),
-                "sessions": sessions}
+        return {"now": now, "found": any(root.is_dir() for root in self.roots),
+                "root": ", ".join(map(str, self.roots)), "sessions": sessions, "more": len(waiting)}
+
+    def session(self, main, paths, newest, now):
+        info = self.follow(main)
+        if not info.prompt and not paths:
+            return None                 # opened but never used
+        agents = [self.agent(p, now) for p in paths]
+        health = checkup([(None, None, info)] + [
+            (a["task"], a["type"], self.files[p]) for a, p in zip(agents, paths)])
+        order = {"running": 0, "quiet": 1, "stopped": 2, "done": 2}
+        agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
+        return {"id": main.stem, "title": clip(info.prompt or "未命名 Untitled session", 120),
+                "cwd": info.cwd, "project": project_name(info.cwd), "last": newest, "agents": agents,
+                "health": health, "tokens": info.tokens(), "status": info.status(now),
+                "text": info.text, "started": info.started,
+                "current": list(info.pending.values())[-1] if info.pending else None}
 
 
-PAGE = r"""<!doctype html>
-<html lang="zh-HK"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agent Monitor</title>
-<style>
-:root{--bg:#f3f5f4;--panel:#fff;--ink:#17201d;--dim:#5d6a65;--line:#d9dfdc;--live:#08734f;--livebg:#e1f3eb;--warn:#8a5700}
-@media(prefers-color-scheme:dark){:root{--bg:#101513;--panel:#18201d;--ink:#e8eeeb;--dim:#9aa8a2;--line:#2c3733;--live:#5fd3a5;--livebg:#153328;--warn:#e5b15c}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif}
-main{max-width:1000px;margin:auto;padding:32px 16px 64px}
-header{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;margin-bottom:32px}
-.big{font-size:88px;line-height:.9;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-.big.on{color:var(--live)}
-h1{font-size:18px;margin:8px 0 0}
-.totals{color:var(--dim);margin:0;flex:1;min-width:180px}
-select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px}
-section{margin-top:32px}
-h2{font-size:17px;margin:0;overflow-wrap:anywhere}
-.path{color:var(--dim);font-size:14px;margin:2px 0 12px;overflow-wrap:anywhere}
-.list{background:var(--panel);border:1px solid var(--line);border-radius:8px}
-details+details{border-top:1px solid var(--line)}
-summary{display:grid;grid-template-columns:92px 1fr auto;gap:4px 16px;padding:14px 16px;cursor:pointer;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary:focus-visible,select:focus-visible{outline:2px solid var(--live);outline-offset:-2px}
-.tag{font-size:14px;color:var(--dim)}
-.running .tag{color:var(--live);font-weight:600}.quiet .tag{color:var(--warn)}
-.running summary{background:var(--livebg)}
-.task{font-weight:600;overflow-wrap:anywhere}
-.done .task,.stopped .task{font-weight:400}
-.doing{color:var(--dim);font-size:15px;overflow-wrap:anywhere}
-.running .doing{color:var(--ink)}
-.meta{color:var(--dim);font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.more{padding:4px 16px 16px 124px;font-size:15px;overflow-wrap:anywhere}
-.more h3{font-size:14px;color:var(--dim);margin:12px 0 2px;font-weight:600}
-.more p,.more ul{margin:0}.more ul{padding-left:18px}
-.empty{padding:16px;color:var(--dim)}
-#error{color:var(--warn);margin:0 0 16px}
-@media(max-width:600px){summary{grid-template-columns:1fr auto}.body{grid-column:1/-1;grid-row:2}.more{padding-left:16px}.big{font-size:72px}}
-</style></head><body><main>
-<header><div><div class="big" id="count">0</div><h1>個 agents 做緊嘢</h1></div>
-<p class="totals" id="totals" aria-live="polite"></p>
-<label>顯示 <select id="hours"><option value="1">最近 1 個鐘</option><option value="24" selected>最近 24 個鐘</option><option value="168">最近 7 日</option></select></label></header>
-<p id="error" role="alert" hidden>連唔到監察程式。睇下 terminal 入面 agent_monitor.py 仲有冇行緊。</p>
-<div id="sessions"></div></main>
-<script>
-const $=id=>document.getElementById(id),open=new Set();
-const label={running:"做緊",quiet:"冇動靜",done:"完成",stopped:"已停止"};
-function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
-function span(s){s=Math.max(0,Math.round(s));return s<60?s+" 秒":s<3600?Math.floor(s/60)+" 分 "+s%60+" 秒":Math.floor(s/3600)+" 個鐘 "+Math.floor(s%3600/60)+" 分"}
-const act=a=>a.verb+(a.detail?"："+a.detail:"");
-function doing(a,now){
-  if(a.status==="running")return a.current?act(a.current):"諗緊下一步";
-  if(a.status==="quiet")return "已經 "+span(now-a.last)+" 冇更新"+(a.current?"，最後係"+act(a.current):"");
-  return a.text||""}
-function row(a,now){
-  const d=el("details",a.status);d.open=open.has(a.id);
-  d.addEventListener("toggle",()=>d.open?open.add(a.id):open.delete(a.id));
-  const s=el("summary"),b=el("div","body");
-  b.append(el("div","task",a.task),el("div","doing",doing(a,now)));
-  const end=a.status==="running"?now:a.last,m=el("div","meta");
-  m.append(el("div","",a.started?span(end-a.started):""),el("div","",a.tools+" 次工具"));
-  s.append(el("div","tag",label[a.status]),b,m);d.append(s);
-  const x=el("div","more");
-  const add=(t,v)=>{if(v)x.append(el("h3","",t),el("p","",v))};
-  add("類型",a.type+(a.model?"，"+a.model:""));add("收到嘅指示",a.prompt);
-  if(a.recent.length){x.append(el("h3","","最近做過"));const u=el("ul");a.recent.forEach(r=>u.append(el("li","",act(r))));x.append(u)}
-  add("最近講過",a.text);d.append(x);return d}
-let previous="";
-function draw(data){
-  const all=data.sessions.flatMap(s=>s.agents),n=k=>all.filter(a=>a.status===k).length;
-  $("count").textContent=n("running");$("count").className="big"+(n("running")?" on":"");
-  $("totals").textContent=`總共 spawn 咗 ${all.length} 個，完成 ${n("done")} 個`+(n("quiet")?`，冇動靜 ${n("quiet")} 個`:"")+(n("stopped")?`，已停止 ${n("stopped")} 個`:"");
-  document.title=`(${n("running")}) Agent Monitor`;
-  const box=el("div");
-  if(!data.sessions.length)box.append(el("p","empty",data.found?"呢段時間未有 agents。喺 Claude Code 開工，呢度會自動更新。":"搵唔到 "+data.root+"。確認呢部機用過 Claude Code。"));
-  data.sessions.forEach(s=>{const c=el("section"),l=el("div","list");
-    c.append(el("h2","",s.title),el("p","path",s.cwd));
-    if(s.agents.length)s.agents.forEach(a=>l.append(row(a,data.now)));else l.append(el("p","empty","呢個 session 未 spawn 過 agent。"));
-    c.append(l);box.append(c)});
-  // Keep keyboard focus in place across refreshes.
-  const before=[...document.querySelectorAll("summary")].indexOf(document.activeElement);
-  $("sessions").replaceChildren(...box.childNodes);
-  if(before>=0)document.querySelectorAll("summary")[before]?.focus({preventScroll:true})}
-async function tick(){
-  try{const r=await fetch("/api/state?hours="+$("hours").value);if(!r.ok)throw 0;
-    const data=await r.json(),live=data.sessions.some(s=>s.agents.some(a=>a.status==="running"||a.status==="quiet"));
-    const key=JSON.stringify(data.sessions);
-    if((live||key!==previous||!previous)&&!String(getSelection()))draw(data);
-    previous=key;$("error").hidden=true}
-  catch(e){$("error").hidden=false}}
-$("hours").addEventListener("change",tick);
-(async function loop(){await tick();setTimeout(loop,1000)})();
-</script></body></html>"""
+# The dashboard page is written for claude.ai. This stands in for claude.ai on the local copy,
+# and asks this program for news every second.
+LIVE = """<script>
+window.LIVE = true;
+window.claude = {use: async name => name !== "mcp" ? null : {watchTool(server, tool, input, handler) {
+  let on = true;
+  if (server !== "host:agent-monitor") { setTimeout(() => handler({type: "error", error: {code: "local"}})); return () => {}; }
+  (async () => { while (on) {
+    try {
+      const reply = await fetch("/api/state?hours=" + input.hours);
+      if (!reply.ok) throw 0;
+      const payload = await reply.json();
+      if (on) handler({type: "data", result: {payload}});
+    } catch { if (on) handler({type: "error", error: {code: "stopped"}}); }
+    await new Promise(done => setTimeout(done, 1000));
+  } })();
+  return () => { on = false; };
+}}};
+</script>"""
+
+
+def local_page():
+    page = Path(__file__).resolve().parent / "index.html"
+    if not page.is_file():
+        return ("<!doctype html><meta charset=utf-8><title>Agent monitor</title><p>請將 index.html 放喺 "
+                "agent_monitor.py 隔籬，再重新載入。</p><p>Put index.html next to agent_monitor.py, "
+                "then reload.</p>")
+    return page.read_text(encoding="utf-8").replace("<script>", LIVE + "<script>", 1)
 
 
 def make_handler(monitor, port):
@@ -426,10 +378,10 @@ def make_handler(monitor, port):
                 return self.reply(403, "text/plain", b"Forbidden")
             path, _, query = self.path.partition("?")
             if path == "/":
-                return self.reply(200, "text/html; charset=utf-8", PAGE.encode())
+                return self.reply(200, "text/html; charset=utf-8", local_page().encode())
             if path == "/api/state":
                 hours = query.replace("hours=", "")
-                hours = min(int(hours), 720) if hours.isdigit() else 24
+                hours = min(max(int(hours), 1), 720) if hours.isdigit() else 24
                 body = json.dumps(monitor.snapshot(hours), ensure_ascii=False).encode()
                 return self.reply(200, "application/json; charset=utf-8", body)
             self.reply(404, "text/plain", b"Not found")
@@ -513,7 +465,7 @@ def desktop_configs():
     return [Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / name]
 
 
-def setup(paths, root):
+def setup(paths, roots):
     """Add this script to the Claude desktop app's local servers, keeping the rest."""
     loaded = []
     for path in paths:                  # check them all before changing any
@@ -527,7 +479,8 @@ def setup(paths, root):
                 sys.exit(f"{path} has an unexpected layout, so nothing was changed.")
         loaded.append((path, config))
     entry = {"command": sys.executable,
-             "args": [str(Path(__file__).resolve()), "--mcp", "--root", str(root)]}
+             "args": [str(Path(__file__).resolve()), "--mcp",
+                      *(part for root in roots for part in ("--root", str(root)))]}
     for path, config in loaded:
         if path.exists():
             shutil.copy2(path, path.with_name(path.name + ".backup"))
@@ -535,11 +488,12 @@ def setup(paths, root):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"Added {SERVER_NAME} to {path}")
-    if root.is_dir():
-        print(f"Found Claude Code records in {root}")
-    else:
-        print(f"WARNING: no Claude Code records in {root}\n"
-              "If you use Claude Code inside WSL, run setup again with --root and that folder.")
+    for root in roots:
+        if root.is_dir():
+            print(f"Found Claude Code records in {root}")
+        else:
+            print(f"WARNING: no Claude Code records in {root}\n"
+                  "If you use Claude Code inside WSL, run setup again with --root and that folder.")
     print("Keep this script where it is, then quit and reopen the Claude desktop app.")
 
 
@@ -547,20 +501,22 @@ def main():
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     parser = argparse.ArgumentParser(description="Live view of Claude Code agents")
     parser.add_argument("--port", type=int, default=8787)
-    parser.add_argument("--root", type=Path, default=config / "projects")
+    parser.add_argument("--root", type=Path, action="append",
+                        help="folder of records; repeat it to watch several places")
     parser.add_argument("--no-open", action="store_true", help="do not open the browser")
     parser.add_argument("--setup", action="store_true",
                         help="connect this script to the Claude desktop app")
     parser.add_argument("--mcp", action="store_true", help="used by the Claude desktop app")
     args = parser.parse_args()
+    roots = args.root or [config / "projects"]
     if args.setup:
-        return setup(desktop_configs(), args.root)
+        return setup(desktop_configs(), roots)
     if args.mcp:
-        return serve_mcp(Monitor(args.root))
+        return serve_mcp(Monitor(*roots))
     server = ThreadingHTTPServer(
-        ("127.0.0.1", args.port), make_handler(Monitor(args.root), args.port))
+        ("127.0.0.1", args.port), make_handler(Monitor(*roots), args.port))
     url = f"http://127.0.0.1:{args.port}"
-    print(f"Agent monitor: {url}\nReading: {args.root}\nPress Ctrl+C to stop.")
+    print(f"Agent monitor: {url}\nReading: {', '.join(map(str, roots))}\nPress Ctrl+C to stop.")
     if not args.no_open:
         webbrowser.open(url)
     try:

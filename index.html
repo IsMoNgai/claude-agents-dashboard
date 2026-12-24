@@ -77,7 +77,7 @@ svg.d{display:block;width:100%;height:auto}
 <style>
 #cast>div{margin-top:10px}#cast>.sign.more{margin-top:44px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
-.tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#clean{grid-template-columns:minmax(0,150px);justify-content:center}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
+.tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#clean{grid-template-columns:minmax(0,150px);justify-content:center}#top{grid-template-columns:repeat(3,minmax(0,150px));justify-content:center;gap:20px 48px}
 .tier figure{margin:0;text-align:center}.tier svg{max-width:150px;margin:auto}.tier b{display:block;margin-top:6px}.tier span{font-size:var(--f,17px);color:var(--dim)}
 .feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:var(--f,17px);color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--foam)}
 @media(max-width:1000px){#low{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -114,7 +114,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:var(--f,17px);margin:0 0 8px;max
 .card.plain{display:block}.card.plain h3{margin-bottom:6px}.card.plain ol{margin:0;padding-left:1.6em}.card.plain li{margin:10px 0}.card.plain li>.t,.card.plain li>.t>span{display:inline}.card a,.sign a{color:var(--red)}
 .sign.more{margin-top:44px}#signs figcaption{margin-top:8px;line-height:1.45}#signs figure{margin:0}#signs svg{max-width:150px}#signs{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
 .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.line code{background:#d8f1f8;padding:8px 12px}.line button{margin:0}
-#hint{margin-top:14px}
+#hint{margin-top:14px}.proj{margin:24px 0 0}#projects:empty{display:none}
 code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#a00f24;color:#fff;cursor:pointer;margin-left:8px}
 </style>
 <style>
@@ -133,7 +133,9 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 
 
 <div id="stage"></div></section>
-<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude Code 工作</span><span lang="en">Claude Code sessions</span></span></h2><p class="dim" id="c-note"><span class="t"><span lang="zh-HK">連接緊你部機…</span><span lang="en">Connecting to your computer…</span></span></p></div><div class="list" id="c-list"></div>
+<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">顯示幾耐</span><span lang="en">Show the last</span></span></h2></div><div class="pick" id="range" role="group" aria-label="時間範圍 Time range"><button class="pickb" type="button" data-days="1"><span class="t"><span lang="zh-HK">24 個鐘</span><span lang="en">24 hours</span></span></button><button class="pickb" type="button" data-days="7"><span class="t"><span lang="zh-HK">7 日</span><span lang="en">7 days</span></span></button><button class="pickb" type="button" data-days="30"><span class="t"><span lang="zh-HK">30 日</span><span lang="en">30 days</span></span></button></div></section>
+<section class="band" id="chats"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude 對話</span><span lang="en">Claude chats</span></span></h2><p class="dim" id="k-note"><span class="t"><span lang="zh-HK">連接緊…</span><span lang="en">Connecting…</span></span></p></div><div class="list" id="k-list"></div></section>
+<section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude Code 工作</span><span lang="en">Claude Code sessions</span></span></h2><p class="dim" id="c-note"><span class="t"><span lang="zh-HK">連接緊你部機…</span><span lang="en">Connecting to your computer…</span></span></p></div><div class="pick" id="projects" role="group" aria-label="Project"></div><div class="list" id="c-list"></div>
 
 <p class="sign" id="hint" hidden><span class="t"><span lang="zh-HK">未駁到你部機？</span><span lang="en">Computer not connected?</span></span> <a href="#help"><span class="t"><span lang="zh-HK">睇點樣接駁</span><span lang="en">See how to connect it</span></span></a></p></section>
 <section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">定時任務</span><span lang="en">Scheduled tasks</span></span></h2><p class="dim" id="s-note"><span class="t"><span lang="zh-HK">連接緊你個 Claude account…</span><span lang="en">Connecting to your Claude account…</span></span></p></div><div class="list" id="s-list"></div></section>
@@ -222,7 +224,7 @@ barnacle:{n:"藤壺",c:"#bda6e8",w:24,s:17,e:20,r:"......y..y..|...y..y..y.y|...
 isopod:{n:"海蟑螂",c:"#86b1da",w:24,s:10,e:18,r:".....d......|......d.....|.......dkkkk|.......kbbbb|......kbbbbb|......kbeebb|.....kbbehbb|.....kbpbbbk|...d.kbbbbbb|..d.dkdddddd|..d.kbbbbbbb|..d.kblbbbbb|...dkddddddd|..d.kbbbbbbb|..d.kblbbbbb|...dkddddddd|..d.kbbbbbbb|..d..kblbbbb|.....kdddddd|......kbbbbb|.......kkbbb|........dkkk|.......d....|............"},
 brine:{n:"豐年蝦",c:"#ffac70",w:24,s:10,e:18,r:"............|......dd....|........dkkk|........kbbb|.kkk...kbbbb|kwwwkkkkbbbb|kweewkbkbbbb|kwehwkbkpbbk|.kkkk.kkbbbb|.........kkk|....kkkkkkbb|...klllllkbb|..kkkkkkkkbb|...klllllkbb|...kkkkkkkbb|....kllllkbb|....kkkkkkbb|.........kdd|.........kbb|.........kdd|.........kbb|........dkkk|.......d....|............"},
 frog:{n:"青蛙仔",c:"#8fc95a",t:"15,17,k 16,17,k 17,16,k 18,15,k 18,14,k 17,13,k 16,18,b 17,17,b 18,16,b 19,15,k 19,16,k 18,17,k 17,18,k 16,19,k",r:"..........|..kkkk....|.kwwwwk...|.kweewkkkk|.kwehwbbbb|.kwwwwbbbb|..kkkbbbdb|..kbbbbbbb|..kbdbbbkb|..kkbbbbbb|...kkkkkkk|....kbllll|.yk.kbllll|.ybkkbllll|..kbbbllll|...kkbllll|....kbllll|....kbblll|...kbkkbbb|..yyyy.kkk"}};
-const lids={copepodbig:"w",copepodold:"w",brine:"w",frog:"w",owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0";
+const lids={copepodbig:"w",copepodold:"w",brine:"w",frog:"w",owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0",chatKrill="#6cc98f";
 const shade=(h,f)=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")}).join("");
 // st: run, warn, rest. boss draws the suit.
 // Both languages, of which the page shows one. Callers escape anything that comes from data.
@@ -241,7 +243,7 @@ const props={
   spawn:["..kkkkkk|.kwwwwwwk|kwwwwwwwwk|kwwwwwwwwk|kwwwwwwwwk|.kwwwwwwk|..kkkkkk|.k","..|....aa|....aa|..aaaaaa|....aa|....aa","dots"],
   list:["..kkkk|kkknnkkk|kwwwwwwk|kwwnnnwk|kwwwwwwk|kwwnnnwk|kwwwwwwk|kwwnnnwk|kkkkkkkk",".|.|.|.g|.|.g|.|.g","cursor"]};
 const jobs={"讀緊":"read","改緊":"write","寫緊":"write","行緊指令":"run","搜尋緊":"find","搵緊檔案":"find","睇緊網頁":"web","上網搵緊":"web","開緊新 agent":"spawn","用緊 skill":"read"};
-const jobOf=a=>a.current?jobs[a.current.verb]||"read":"think";
+const jobOf=a=>a.current?.job&&props[a.current.job]?a.current.job:a.current?jobs[a.current.verb]||"read":"think";
 const cells=(rows,col,X=0,Y=0)=>{let o="";rows.forEach((row,y)=>{for(let x=0;x<row.length;){const v=row[x];let n=1;while(row[x+n]===v)n++;if(col[v])o+=`<path fill="${col[v]}" d="M${X+x} ${Y+y}h${n}v1h-${n}z"/>`;x+=n}});return o};
 // st: run (working), rest (asleep), warn (gone quiet) or empty (awake). job: a key of props.
 function pet(id,boss,color,st,tie,job){
@@ -296,16 +298,16 @@ try{const c=JSON.parse(localStorage.getItem("cast-3")||localStorage.getItem("cas
 const small={"general-purpose":"diatom",Explore:"copepod",Plan:"dino"},turn={"general-purpose":0,Explore:1,Plan:2};
 function animal(boss,key,st,job){
   if(boss){if(cast.boss!=="chain")return pet(cast.boss,1,"",st,pick(ties,key),job);
-    const night=(S.tasks||[]).some(t=>t.id===key);return pet("krill",1,night?nightKrill:"",st,night?"#d3203a":"#f3b52c",job)}
+    const night=(S.tasks||[]).some(t=>t.id===key),chat=String(key).startsWith("chat:");return pet("krill",1,night?nightKrill:chat?chatKrill:"",st,night?"#d3203a":"#f3b52c",job)}
   if(cast.crew==="chain"){const id=small[key]||pick(["radio","tintin","daphnia"],key);return pet(id,0,small[key]?"":pick(tints,key),st,"",job)}
   const l=cast.crew,id=key in turn?l[turn[key]%l.length]:pick(l,key);
   return pet(id,0,l.length>1&&key in turn&&turn[key]<l.length?"":known[key]||pick(tints,key),st,"",job)}
-const day="日一二三四五六",days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],months="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),p2=n=>String(n).padStart(2,"0");
+const day="日一二三四五六",dayEN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],months="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),p2=n=>String(n).padStart(2,"0");
 // Times come back as [Chinese, English].
 const count=(n,one)=>`${n} ${one}${n===1?"":"s"}`;
 const span=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),d=Math.floor(s/86400);
   return s<60?[s+" 秒",s+" sec"]:s<3600?[m+" 分鐘",m+" min"]:s<86400?[`${h} 個鐘 ${m} 分鐘`,`${h} hr ${m} min`]:[d+" 日",count(d,"day")]};
-const at=v=>{const d=new Date(v);if(isNaN(d))return["",""];const c=p2(d.getHours())+":"+p2(d.getMinutes());return[`${d.getMonth()+1}月${d.getDate()}日（${day[d.getDay()]}）${c}`,`${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${c}`]};
+const at=v=>{const d=new Date(v);if(isNaN(d))return["",""];const c=p2(d.getHours())+":"+p2(d.getMinutes());return[`${d.getMonth()+1}月${d.getDate()}日（${day[d.getDay()]}）${c}`,`${dayEN[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${c}`]};
 const ago=v=>{const t=Date.parse(v);if(isNaN(t))return["",""];const[z,e]=span((Date.now()-t)/1000);return[z+"前",e+" ago"]};
 function when(t){
   if(t.run_once_at){const[z,e]=at(t.run_once_at);return T("一次過，"+z,"Once, "+e)}
@@ -313,15 +315,15 @@ function when(t){
   const m=t.cron_expression.match(/^(?:CRON_TZ=(\S+)\s+)?(\d+) (\d+) \* \* ([\d,*-]+)$/);
   if(!m)return esc(t.cron_expression);
   const every=m[4]==="*",parts=m[4].split(",").map(x=>x.split("-")),zone=esc((m[1]||"UTC").split("/").pop().replace(/_/g," ")),c=`${p2(m[3])}:${p2(m[2])}`;
-  return T(`${every?"每日":"逢星期"+parts.map(p=>p.map(n=>day[n%7]).join("至")).join("、")} ${c}（${zone} 時間）`,`${every?"Every day":parts.map(p=>p.map(n=>days[n%7]).join(" to ")).join(", ")} at ${c} (${zone} time)`)}
-const S={tasks:null,code:null},open=new Set();
+  return T(`${every?"每日":"逢星期"+parts.map(p=>p.map(n=>day[n%7]).join("至")).join("、")} ${c}（${zone} 時間）`,`${every?"Every day":parts.map(p=>p.map(n=>dayEN[n%7]).join(" to ")).join(", ")} at ${c} (${zone} time)`)}
+const S={tasks:null,code:null,chats:null},open=new Set();
 function taskState(t){
   const r=t.last_run,s=r?.status||"";
   if(r&&!r.finished_at&&!/SUCC|FAIL|CANCEL/.test(s))return["run",T("做緊","Working")];
   if(t.enabled&&/FAIL/.test(s))return["bad",T("上次失敗","Last run failed")];
   if(t.enabled)return["",T("等緊下次開工","Waiting for next run")];
   return["off",/fired/.test(t.ended_reason||"")?T("已完成","Finished"):T("已暫停","Paused")]}
-const act=a=>T(esc(a.verb),DO[a.verb]||esc(a.verb.replace("用緊","Using")),1)+(a.detail?": "+esc(a.detail):"");
+const act=a=>!a.verb?esc(a.detail):T(esc(a.verb),DO[a.verb]||esc(a.verb.replace("用緊","Using")),1)+(a.detail?": "+esc(a.detail):"");
 const label={running:T("做緊","Working",1),quiet:T("冇動靜","Quiet",1),done:T("完成","Done",1),stopped:T("已停止","Stopped",1)},pose=s=>s==="running"?"run":s==="quiet"?"warn":"rest";
 const big=n=>n<1000?String(n):n<1e6?(n/1000).toFixed(n<1e4?1:0)+"k":(n/1e6).toFixed(n<1e7?1:0)+"M";
 const used=x=>x.tokens?.turns?T(big(x.tokens.fresh)+" 新 token",big(x.tokens.fresh)+" new tokens"):"";
@@ -334,8 +336,20 @@ function drawTasks(){
   const rank={run:0,bad:1,"":2,off:3},l=[...S.tasks].map(t=>[t,...taskState(t)]).sort((a,b)=>rank[a[1]]-rank[b[1]]);
   $("s-list").innerHTML=l.map(([t,c,s])=>{const pr=t.derived_state?.prompt||"",r=t.last_run;
     return `<article class="card ${c}">${animal(true,t.id,c==="run"?"run":c==="bad"?"warn":"rest","list")}<div><h3>${esc(t.name)}</h3><div class="facts"><span class="state">${s}</span><span>${when(t)}</span></div><div class="facts dim">${t.enabled&&t.next_run_at?`<span>${T("下次："+at(t.next_run_at)[0],"Next: "+at(t.next_run_at)[1])}</span>`:""}${r?.fired_at||t.last_fired_at?last(t,r):`<span>${T("未行過","Never run")}</span>`}</div><p>${esc(pr.replace(/\s+/g," ").slice(0,170))}${pr.length>170?"…":""}</p>${more(t.id,T("睇晒佢要做嘅嘢","Full instructions",1),pr)}</div></article>`}).join("")}
+// How far back to look. Everything on the dashboard follows it.
+let days=7;try{const v=+localStorage.getItem("days");if([1,7,30].includes(v))days=v}catch{}
+const lately=()=>days===1?["最近 24 個鐘","in the last 24 hours"]:[`最近 ${days} 日`,`in the last ${days} days`];
+let only="";   // the project picked on the dashboard, or all of them
+const nameOf=s=>s.project||s.cwd.split(/[\\/]/).pop()||"?";
 function drawCode(){
-  $("c-list").innerHTML=S.code.map(s=>`<article class="card ${s.status==="running"?"run":""}">${animal(true,s.id,s.wait?"run":pose(s.status),s.wait?"list":jobOf(s))}<div><h3>${esc(s.title)}</h3><div class="facts"><span class="state">Boss: ${s.wait?T("等緊 agents","Waiting for agents",1):label[s.status]||""}</span><span>${T(`開咗 ${s.agents.length} 個 agents`,count(s.agents.length,"agent")+" spawned",1)}</span>${s.health?.turns?`<span><a href="#doctor">${T(`${big(s.health.fresh)} 新 token，${VERDICT[s.health.verdict][0]}`,`${big(s.health.fresh)} new tokens, ${VERDICT[s.health.verdict][1].toLowerCase()}`)}</a></span>`:""}</div><p class="dim">${esc(s.cwd)}</p><p>${s.wait?esc(s.text):doing(s)}</p></div>${s.agents.length?`<div style="grid-column:2" class="crew">${s.agents.map(a=>`<div class="${a.status==="running"?"run":a.status==="quiet"?"bad":""}">${animal(false,a.type,pose(a.status),jobOf(a))}<div><h3 style="font-size:var(--f,17px)">${esc(a.task)}</h3><p><span class="state">${label[a.status]||""}</span> · ${esc(a.type)}${a.started?" · "+T(...span((a.status==="running"?Date.now()/1000:a.last)-a.started),1):""}${used(a)?" · "+used(a):""}</p><p class="dim">${doing(a)}</p>${more(s.id+a.id,T("收到嘅指示","Instructions",1),a.prompt)}</div></div>`).join("")}</div>`:""}</article>`).join("")}
+  const groups=new Map();S.code.forEach(s=>{const k=nameOf(s);groups.has(k)?groups.get(k).push(s):groups.set(k,[s])});
+  if(!groups.has(only))only="";
+  const busy=l=>l.reduce((n,s)=>n+(s.status==="running")+s.agents.filter(a=>a.status==="running").length,0);
+  $("projects").innerHTML=groups.size<2?"":[["",T("全部 project","All projects"),S.code],...[...groups].map(([k,l])=>[k,esc(k),l])].map(([k,label,l])=>`<button class="pickb" type="button" data-project="${esc(k)}" aria-pressed="${only===k}">${label}${busy(l)?` · ${T(busy(l)+" 個做緊",busy(l)+" at work")}`:""}</button>`).join("");
+  $("c-list").innerHTML=[...groups].filter(([k])=>!only||k===only).map(([k,l])=>`<h3 class="sign proj">${esc(k)} <span class="dim">${T(`${l.length} 個工作，${busy(l)?busy(l)+" 個做緊":"冇人做緊"}`,`${count(l.length,"session")}, ${busy(l)?busy(l)+" at work":"nobody at work"}`)}</span></h3>`+l.map(card).join("")).join("")}
+$("projects").onclick=e=>{const b=e.target.closest("[data-project]");if(b){only=b.dataset.project;drawCode()}};
+function card(s){return [s].map(s=>`<article class="card ${s.status==="running"?"run":""}">${animal(true,s.id,s.wait?"run":pose(s.status),s.wait?"list":jobOf(s))}<div><h3>${esc(s.title)}</h3><div class="facts"><span class="state">Boss: ${s.wait?T("等緊 agents","Waiting for agents",1):label[s.status]||""}</span><span>${T(`開咗 ${s.agents.length} 個 agents`,count(s.agents.length,"agent")+" spawned",1)}</span>${s.health?.turns?`<span><a href="#doctor">${T(`${big(s.health.fresh)} 新 token，${VERDICT[s.health.verdict][0]}`,`${big(s.health.fresh)} new tokens, ${VERDICT[s.health.verdict][1].toLowerCase()}`)}</a></span>`:""}</div>${s.cwd?`<p class="dim">${esc(s.cwd)}</p>`:""}<p>${s.wait?esc(s.text):doing(s)}</p></div>${s.agents.length?fold(s,`<div style="grid-column:2" class="crew">${s.agents.map(a=>`<div class="${a.status==="running"?"run":a.status==="quiet"?"bad":""}">${animal(false,a.type,pose(a.status),jobOf(a))}<div><h3 style="font-size:var(--f,17px)">${esc(a.task)}</h3><p><span class="state">${label[a.status]||""}</span> · ${esc(a.type)}${a.started?" · "+(a.status==="running"?`<span data-since="${+a.started}">${T(...span(Date.now()/1000-a.started),1)}</span>`:T(...span(a.last-a.started),1)):""}${used(a)?" · "+used(a):""}</p><p class="dim">${doing(a)}</p>${more(s.id+a.id,T("收到嘅指示","Instructions",1),a.prompt)}</div></div>`).join("")}</div>`):""}</article>`)[0]}
+const fold=(s,html)=>s.status==="running"||s.agents.some(a=>a.status==="running")?html:`<details style="grid-column:2" data-k="${esc("fold"+s.id)}"${open.has("fold"+s.id)?" open":""}><summary>${T(`睇 ${s.agents.length} 個 agents`,"Show "+count(s.agents.length,"agent"))}</summary>${html}</details>`;
 // The doctor: each finding is a problem and a remedy, in both languages.
 const RX={
   context:f=>[`對話太長，最多時每一步都要重讀 ${big(f.tokens)} token。`,`The conversation got long. At its peak, every step re-read ${big(f.tokens)} tokens.`,"做完一件事就用 /clear 開新對話。要繼續同一件事，就用 /compact 縮短佢。","Use /clear when a job is finished. To carry on with the same job, use /compact to shorten it."],
@@ -350,26 +364,26 @@ function drawDoctor(){
   const seen=(S.code||[]).filter(s=>s.health),order={heavy:0,watch:1,fine:2,none:3};
   const bad=seen.filter(s=>s.health.verdict==="heavy"||s.health.verdict==="watch").length;
   document.querySelector("#clinic>svg")?.remove();$("clinic").insertAdjacentHTML("afterbegin",pet("doctor",0,"",!S.code?"rest":bad?"run":"","","list"));
-  $("d-note").innerHTML=!S.code?T('未駁到你部機。<a href="#help">睇點樣接駁</a>','Your computer is not connected. <a href="#help">See how to connect it</a>'):S.code.length&&!seen.length?T('你部機嘅 agent_monitor.py 係舊版。<a href="#help">下載新版</a>，再重開 Claude desktop app。','The agent_monitor.py on your computer is an older version. <a href="#help">Get the new one</a>, then reopen the Claude desktop app.'):!seen.length?T("最近 24 個鐘冇嘢要檢查。","Nothing to check in the last 24 hours."):bad?T(`檢查咗 ${seen.length} 個工作，${bad} 個可以慳啲。`,`Checked ${count(seen.length,"session")}. ${bad} could use less.`):T(`檢查咗 ${seen.length} 個工作，全部合理。`,`Checked ${count(seen.length,"session")}. All look reasonable.`);
+  $("d-note").innerHTML=!S.code?T('未駁到你部機。<a href="#help">睇點樣接駁</a>','Your computer is not connected. <a href="#help">See how to connect it</a>'):S.code.length&&!seen.length?T('你部機嘅 agent_monitor.py 係舊版。<a href="#help">下載新版</a>，再重開 Claude desktop app。','The agent_monitor.py on your computer is an older version. <a href="#help">Get the new one</a>, then reopen the Claude desktop app.'):!seen.length?T(lately()[0]+"冇嘢要檢查。","Nothing to check "+lately()[1]+"."):bad?T(`檢查咗 ${seen.length} 個工作，${bad} 個可以慳啲。`,`Checked ${count(seen.length,"session")}. ${bad} could use less.`):T(`檢查咗 ${seen.length} 個工作，全部合理。`,`Checked ${count(seen.length,"session")}. All look reasonable.`);
   $("d-list").innerHTML=seen.sort((a,b)=>order[a.health.verdict]-order[b.health.verdict]||b.health.fresh-a.health.fresh).map(s=>{const h=s.health,all=h.fresh+h.reused;
     const top=[{task:"Boss",tokens:s.tokens},...s.agents].filter(a=>a.tokens?.turns).sort((a,b)=>b.tokens.fresh-a.tokens.fresh),most=top[0]?.tokens.fresh||1;
     const notes=h.findings.filter(f=>RX[f.code]).map(f=>[f,RX[f.code](f)]);
     const cure=i=>[["照住以下做法，用少啲 token 完成同樣嘅工作：","Finish the same work with fewer tokens by following these points:"][i],...new Set(notes.map(([,x])=>"- "+x[2+i]))].join("\n");
-    return `<article class="card plain case ${h.verdict}"><h3>${esc(s.title)}</h3><p class="verdict">${T(...VERDICT[h.verdict])}</p>${h.turns?`<div class="nums"><div><b>${big(h.fresh)}</b>${T("新 token","new tokens")}</div><div><b>${big(h.reused)}</b>${T(`重用，佔 ${Math.round(100*h.reused/(all||1))}%`,`reused, ${Math.round(100*h.reused/(all||1))}% of all`)}</div><div><b>${big(s.tokens.context)}</b>${T("對話而家嘅長度","conversation length now")}</div>${h.saved?`<div><b>~${big(h.saved)}</b>${T("估計可以慳","could be saved")}</div>`:""}</div>
+    return `<article class="card plain case ${h.verdict}"><h3>${esc(nameOf(s))}: ${esc(s.title)}</h3><p class="verdict">${T(...VERDICT[h.verdict])}</p>${h.turns?`<div class="nums"><div><b>${big(h.fresh)}</b>${T("新 token","new tokens")}</div><div><b>${big(h.reused)}</b>${T(`重用，佔 ${Math.round(100*h.reused/(all||1))}%`,`reused, ${Math.round(100*h.reused/(all||1))}% of all`)}</div><div><b>${big(s.tokens.context)}</b>${T("對話而家嘅長度","conversation length now")}</div>${h.saved?`<div><b>~${big(h.saved)}</b>${T("估計可以慳","could be saved")}</div>`:""}</div>
       <div class="bars">${top.slice(0,6).map(a=>`<div><span>${esc(a.task)}</span><span>${big(a.tokens.fresh)}</span><i style="--n:${Math.max(1,100*a.tokens.fresh/most)}%"></i></div>`).join("")}${top.length>6?`<p class="dim">${T(`仲有 ${top.length-6} 個 agents`,`${top.length-6} more agents`)}</p>`:""}</div>`:""}
       ${notes.map(([f,x])=>`<div class="rx"><p>${f.who?esc(f.who):"Boss"}: ${T(esc(x[0]),esc(x[1]))}</p>${f.detail?`<p><code>${esc(f.detail)}</code></p>`:""}<p>${T("處方："+esc(x[2]),"Remedy: "+esc(x[3]))}</p></div>`).join("")}${h.more?`<p class="dim">${T(`仲有 ${h.more} 項`,`${h.more} more`)}</p>`:""}
       ${notes.length?`<div class="line"><button type="button" data-zh="${esc(cure(0))}" data-en="${esc(cure(1))}">${T("複製處方畀 Claude Code","Copy the remedies for Claude Code")}</button></div>`:h.turns?`<p class="rx">${T("冇發現明顯浪費，唔使食藥。","No obvious waste. No medicine needed.")}</p>`:""}</article>`}).join("")}
 function hero(){
   const run=[],rest=[];
   (S.tasks||[]).forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,T("定時任務","Scheduled task")]);else if(t.enabled)rest.push([true,t.id,t.name,T(...((n)=>["下次 "+n[0],"Next "+n[1]])(at(t.next_run_at)))])});
-  (S.code||[]).forEach(s=>{const w=s.agents.filter(a=>a.status==="running");
-    if(w.length||s.status==="running")run.push([true,s.id,s.title,s.status==="running"?"Claude Code boss":T("Boss 等緊 agents","Boss waiting for agents"),w,s.status!=="running",s.status==="running"?jobOf(s):"list"])});
-  if(!S.tasks&&!S.code)return;
+  [...(S.chats||[]),...(S.code||[])].forEach(s=>{const w=s.agents.filter(a=>a.status==="running");
+    if(w.length||s.status==="running")run.push([true,s.id,s.title,s.status==="running"?(s.chat?T("Claude 對話","Claude chat"):"Claude Code boss"):T("Boss 等緊 agents","Boss waiting for agents"),w,s.status!=="running",s.status==="running"?jobOf(s):"list"])});
+  if(!S.tasks&&!S.code&&!S.chats)return;
   const show=run.length?run:rest,st=run.length?"run":"rest",total=run.reduce((n,g)=>n+(g[5]?0:1)+(g[4]?.length||0),0);
   $("title").innerHTML=total?T(`${total} 個做緊嘢`,`${total} at work`):T("而家冇人做緊嘢","Nobody is at work now");
   const fig=(b,k,n,d,job)=>`<figure class="${b?"boss ":""}${st}">${animal(b,k,st,job)}<figcaption><b>${esc(n)}</b><span>${d}</span></figcaption></figure>`;
   $("stage").innerHTML=show.slice(0,8).map(([b,k,n,d,w,,job])=>`<div class="team">${fig(b,k,n,d,job)}${w?.length?`<div class="under">${w.slice(0,12).map(a=>fig(false,a.type,a.task,esc(a.type),jobOf(a))).join("")}${w.length>12?`<p class="sign">${T(`仲有 ${w.length-12} 個`,`${w.length-12} more`)}</p>`:""}</div>`:""}</div>`).join("")+(show.length>8?`<p class="sign">${T(`仲有 ${show.length-8} 隊`,`${show.length-8} more teams`)}</p>`:"")}
-$("top").innerHTML=[[T("粉紅磷蝦","Pink krill"),"Claude Code boss","","#f3b52c"],[T("藍色磷蝦","Blue krill"),T("定時任務 boss","Scheduled task boss"),nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<figcaption><b>${n}</b><span>${j}</span></figcaption></figure>`).join("");
+$("top").innerHTML=[[T("粉紅磷蝦","Pink krill"),"Claude Code boss","","#f3b52c"],[T("藍色磷蝦","Blue krill"),T("定時任務 boss","Scheduled task boss"),nightKrill,"#d3203a"],[T("綠色磷蝦","Green krill"),T("Claude 對話 boss","Claude chat boss"),chatKrill,"#f3b52c"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<figcaption><b>${n}</b><span>${j}</span></figcaption></figure>`).join("");
 $("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill"&&k!=="doctor").map(([k,p])=>`<figure>${pet(k,0)}<figcaption><b>${T(p.n,EN[k])}</b><span>${p.job==="其他類型"?T("其他類型","Other types"):p.job}</span></figcaption></figure>`).join("");
 $("clean").innerHTML=`<figure>${pet("doctor",0)}<figcaption><b>${T("醫生蝦","Doctor shrimp")}</b><span>${T("效率部門","Efficiency department")}</span></figcaption></figure>`;
 $("pets").innerHTML=[[T("而家嘅食物鏈","Current food chain",1),chain],[T("之前嘅海洋生物","Earlier sea life",1),{...past,lobster:pets.lobster,mantis:pets.mantis}],[T("其他動物","Other animals",1),Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set],group)=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(group===2?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${T(k==="krill"?"磷蝦，側身彎住":p.n,EN[k])}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">Boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">Agent</button></figure>`).join("")+"</div>").join("");
@@ -401,7 +415,10 @@ $("faq").innerHTML=[
   [T("Setup 話搵唔到 Python","Setup cannot find Python"),`<p>${T('去 <a href="https://www.python.org/downloads/">python.org</a> 裝 Python 3，再撳多次 setup.bat。','Install Python 3 from <a href="https://www.python.org/downloads/">python.org</a>, then double-click setup.bat again.')}</p>`],
   [T("我撳錯咗唔批准","I did not allow it by mistake"),`<p>${T("重新載入頁面，佢會再問你。","Reload the page and it will ask again.")}</p>`],
   [T("我想移除","I want to remove it"),`<p>${T("喺 Claude desktop app 嘅設定檔 claude_desktop_config.json 刪走 agent-monitor 嗰項，再重開個 app。","Delete the agent-monitor entry from the desktop app's settings file, claude_desktop_config.json, then reopen the app.")}</p>`],
-  [T("佢睇唔到咩？","What can it not show?"),`<p>${T('成個 account 正在運行嘅對話清單，同埋定時任務入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code">claude.ai/code</a> 睇。','A list of every running chat in your account, and the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code">claude.ai/code</a>.')}</p>`],
+  [T("佢睇到邊啲 project？","Which projects does it show?"),`<p>${T("呢部電腦上面，用過 Claude Code 嘅所有 project，無論係 terminal、VS Code 定係 desktop app 嘅 Code 開。每個 project 唔使另外設定。WSL 入面嘅要另外加，睇上面嗰題。","Every project on this computer that used Claude Code, whether from a terminal, VS Code or the Code tab in the desktop app. Projects need no setup of their own. Add WSL separately, as described above.")}</p>`],
+  [T("點樣見到 claude.ai 對話？","How do claude.ai chats appear?"),`<p>${T("claude.ai 冇提供對話清單，所以對話要自己報到。叫嗰個 Claude「向我個 agents dashboard 報到」，佢就會寫低做緊乜，呢度即刻見到。冇報到嘅對話唔會出現。","claude.ai does not offer a list of chats, so each chat has to check in. Ask that Claude to check in to your agents dashboard. It writes down what it is doing, and it appears here at once. Chats that never check in do not appear.")}</p>`],
+  [T("想每秒更新？","Want updates every second?"),`<p>${T("Claude app 入面嘅版本最快 30 秒更新一次。想睇即時，就下載成個 GitHub repo，喺資料夾入面行呢句，再開佢彈出嚟嗰頁：","Inside the Claude app, Claude Code sessions refresh every 30 seconds at most. For live updates, download the whole GitHub repository, run this in its folder, and use the page that opens:")}</p>`+run("python agent_monitor.py")],
+  [T("佢睇唔到咩？","What can it not show?"),`<p>${T('冇報到嘅 claude.ai 對話，同埋定時任務入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code">claude.ai/code</a> 睇。','claude.ai chats that have not checked in, and the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code">claude.ai/code</a>.')}</p>`],
   [T("醫生蝦冇顯示 token","The doctor shows no tokens"),`<p>${T("要用新版嘅 agent_monitor.py。去 GitHub 下載，取代舊嗰個檔案，再重開 Claude desktop app。","It needs the newer agent_monitor.py. Get it from GitHub, replace the old file, then reopen the Claude desktop app.")}</p>`],
   [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。","Your data is read live and never written into this page. The screen shows instructions, folder names and commands, so check it before you share it.")}</p>`]].map(box).join("");
 drawDoctor();
@@ -414,25 +431,61 @@ const link=(id,on)=>$(id).innerHTML=on?T("已連接","Connected"):T("未連接",
 addEventListener("hashchange",()=>show());show(true)}
 
 const read=ev=>{let p=ev.result.payload??ev.result.content?.find(c=>c.type==="text")?.text;return typeof p==="string"?JSON.parse(p):p};
-const stamp=ev=>{const d=new Date(ev.result.cache?.storedAt||Date.now());const c=[d.getHours(),d.getMinutes(),d.getSeconds()].map(p2).join(":");return[`${c} 更新，每 30 秒再睇一次`,`Updated ${c}, checked every 30 seconds`]};
-const why={needs_reauth:["要喺 claude.ai 嘅 connector 設定重新登入。","Sign in again in the connector settings on claude.ai."],approval_required:["你未批准呢個 dashboard 讀取。重新載入頁面就可以再批。","You have not allowed this dashboard to read them. Reload the page to be asked again."],blocked_by_policy:["呢個 account 嘅設定唔准讀取。","This account's settings do not allow it."],not_in_manifest:["你未批准呢個 dashboard 讀取。","You have not allowed this dashboard to read them."]};
+const stamp=(ev,live)=>{const d=new Date(ev.result.cache?.storedAt||Date.now());const c=[d.getHours(),d.getMinutes(),d.getSeconds()].map(p2).join(":");return live?[`${c} 更新，每秒再睇一次`,`Updated ${c}, checked every second`]:[`${c} 更新，每 30 秒再睇一次`,`Updated ${c}, checked every 30 seconds`]};
+const why={local:["定時任務只可以喺 claude.ai 嗰版睇。","Scheduled tasks only show in the claude.ai version."],needs_reauth:["要喺 claude.ai 嘅 connector 設定重新登入。","Sign in again in the connector settings on claude.ai."],approval_required:["你未批准呢個 dashboard 讀取。重新載入頁面就可以再批。","You have not allowed this dashboard to read them. Reload the page to be asked again."],blocked_by_policy:["呢個 account 嘅設定唔准讀取。","This account's settings do not allow it."],not_in_manifest:["你未批准呢個 dashboard 讀取。","You have not allowed this dashboard to read them."]};
 const note=(id,...bits)=>{const b=bits.filter(Boolean);$(id).innerHTML=b.length?T(b.map(x=>x[0]).join(""),b.map(x=>x[1]).join(" ")):""};
 const gone=["needs_reauth","server_not_connected","server_not_found","blocked_by_policy","approval_required","not_in_manifest"];
+const waiting=s=>s.status!=="running"&&s.agents.some(a=>a.status==="running");
+setInterval(()=>document.querySelectorAll("[data-since]").forEach(e=>e.innerHTML=T(...span(Date.now()/1000-e.dataset.since),1)),1000);
+let watchCode=()=>{},seen="";   // seen: the last sessions drawn, so nothing is redrawn without news
+const pickDays=()=>document.querySelectorAll("#range button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.days===days));pickDays();
+$("range").onclick=e=>{const b=e.target.closest("[data-days]");if(!b)return;days=+b.dataset.days;try{localStorage.setItem("days",days)}catch{}pickDays();watchCode();drawChats()};
+
+// Claude chats in the cloud cannot be listed, so each one checks in by writing a note to this
+// artifact's own database. See "Check-ins" in CLAUDE.md for the format.
+let checkins=null;
+const VERBS={read:"讀緊",write:"寫緊",run:"行緊指令",find:"搜尋緊",web:"上網搵緊",spawn:"開緊新 agent"};
+function drawChats(){
+  if(!checkins)return;
+  const now=Date.now(),str=v=>typeof v==="string"||typeof v==="number"?String(v).slice(0,300):"",time=v=>{const n=Date.parse(v);return isNaN(n)?null:n/1000};
+  const state=(x,at)=>["done","stopped"].includes(x.status)?x.status:now/1000-at>1800?"quiet":"running";
+  const act=x=>x.doing?{verb:VERBS[x.job]||"",detail:str(x.doing),job:x.job}:null;
+  S.chats=checkins.map(([id,d])=>{const at=time(d.updated)||0,start=time(d.started)||at;
+    return{id:"chat:"+id,chat:1,title:str(d.name)||"?",project:str(d.project),cwd:str(d.project),status:state(d,at),last:at,started:start,text:str(d.result),current:act(d),
+      agents:(Array.isArray(d.agents)?d.agents:[]).slice(0,40).filter(x=>x&&typeof x==="object").map((x,i)=>({id:"a"+i,type:str(x.type)||"agent",task:str(x.task)||"?",status:state({status:d.status==="done"&&x.status!=="stopped"?"done":x.status},at),current:act(x),text:str(x.result),prompt:"",recent:[],last:at,started:null}))}})
+    .filter(s=>now/1000-s.last<days*86400).sort((a,b)=>(b.status==="running")-(a.status==="running")||b.last-a.last);
+  S.chats.forEach(s=>s.wait=waiting(s));
+  $("k-list").innerHTML=S.chats.map(card).join("");
+  const on=S.chats.filter(s=>s.status==="running").length;
+  note("k-note",S.chats.length?[`${lately()[0]}有 ${S.chats.length} 個對話報到，${on} 個做緊。即時更新。`,`${count(S.chats.length,"chat")} checked in ${lately()[1]}, ${on} at work. Updates live.`]:[`${lately()[0]}未有對話報到。`,`No chats have checked in ${lately()[1]}.`]);
+  hero()}
+setInterval(drawChats,60000);
+(async()=>{
+  const db=await window.claude?.use("db");
+  if(!db){$("chats").hidden=true;return}
+  const slow=setTimeout(()=>note("k-note",["暫時讀唔到對話報到。","Check-ins cannot be reached right now."]),10000);
+  db.collection("checkins").onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(slow);checkins=snap.docs.map(d=>[d.id,d.data()||{}]);drawChats()},
+    ()=>{clearTimeout(slow);note("k-note",["讀唔到對話報到，重新載入再試。","Could not read the check-ins. Reload to try again."])});
+})();
 (async()=>{
   const mcp=await window.claude?.use("mcp");
   if(!mcp){$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");note("s-note",["喺 claude.ai 或者 Claude app 登入之後開呢頁，先讀到資料。","Open this page signed in, on claude.ai or in the Claude app, to load your data."]);note("c-note");$("hint").hidden=false;return}
-  const watch=(server,tool,input,ok,bad)=>{try{mcp.watchTool(server,tool,input,ev=>{
-    if(ev.type==="data"){try{ok(read(ev),ev)}catch{bad({code:"unreadable"})}}else if(ev.type==="error")bad(ev.error||{});hero()},{refetchInterval:30000,cache:{staleTime:15000}})}catch(e){bad(e)}};
+  const watch=(server,tool,input,ok,bad)=>{try{return mcp.watchTool(server,tool,input,ev=>{let same;
+    if(ev.type==="data"){try{same=ok(read(ev),ev)}catch{bad({code:"unreadable"})}}else if(ev.type==="error")bad(ev.error||{});if(!same)hero()},{refetchInterval:30000,cache:{staleTime:15000}})}catch(e){bad(e)}};
   watch("Claude Code Remote","list_triggers",{limit:100,include_completed:true},(d,ev)=>{
     if(!Array.isArray(d?.data))throw 0;S.tasks=d.data;link("s-link",true);drawTasks();
     const on=d.data.filter(t=>t.enabled).length,off=d.data.length-on;note("s-note",d.data.length?[`${on} 個開緊，${off} 個停咗。`,`${on} on, ${off} off.`]:["你未有定時任務。","You have no scheduled tasks."],d.has_more&&["只顯示頭 100 個。","Showing the first 100."],stamp(ev));
   },e=>{link("s-link",false);if(gone.includes(e.code)||!S.tasks){S.tasks=gone.includes(e.code)?[]:S.tasks;$("s-list").innerHTML=""}
-    note("s-note",["讀唔到定時任務。","Could not read your scheduled tasks."],why[e.code]||(S.tasks?.length?["顯示緊上次嘅資料，陣間會再試。","Showing the last data. It will try again soon."]:["重新載入頁面再試。","Reload the page to try again."]))});
-  watch("host:agent-monitor","get_agents",{hours:24},(d,ev)=>{
-    if(!Array.isArray(d?.sessions))throw 0;S.code=d.sessions;link("c-link",true);S.code.forEach(s=>s.wait=s.status!=="running"&&s.agents.some(a=>a.status==="running"));drawCode();drawDoctor();$("hint").hidden=true;
-    note("c-note",!d.found?["呢部機搵唔到 Claude Code 紀錄。","No Claude Code records were found on this computer."]:d.sessions.length?[`最近 24 個鐘有 ${d.sessions.length} 個 sessions。`,count(d.sessions.length,"session")+" in the last 24 hours."]:["最近 24 個鐘冇 agents 開過工。","No agents have worked in the last 24 hours."],stamp(ev));
-  },e=>{link("c-link",false);if(gone.includes(e.code)||!S.code){S.code=null;$("c-list").innerHTML="";$("hint").hidden=false;drawDoctor()}
-    note("c-note",S.code?["暫時讀唔到你部機，顯示緊上次嘅資料。","Your computer cannot be reached right now. Showing the last data."]:why[e.code]||["未駁到你部機。呢部分只可以喺 Claude desktop app 入面睇。","Not connected to your computer. This part only works inside the Claude desktop app."])});
+    if(e.code==="local")note("s-note",why.local);else note("s-note",["讀唔到定時任務。","Could not read your scheduled tasks."],why[e.code]||(S.tasks?.length?["顯示緊上次嘅資料，陣間會再試。","Showing the last data. It will try again soon."]:["重新載入頁面再試。","Reload the page to try again."]))});
+  let stop;
+  watchCode=()=>{stop?.();seen="";stop=watch("host:agent-monitor","get_agents",{hours:days*24},(d,ev)=>{
+    if(!Array.isArray(d?.sessions))throw 0;
+    note("c-note",!d.found?["呢部機搵唔到 Claude Code 紀錄。","No Claude Code records were found on this computer."]:d.sessions.length?[`${lately()[0]}，${new Set(d.sessions.map(nameOf)).size} 個 project 有 ${d.sessions.length+(d.more||0)} 個工作。${d.more?`只顯示最新 ${d.sessions.length} 個。`:""}`,`${count(d.sessions.length+(d.more||0),"session")} in ${count(new Set(d.sessions.map(nameOf)).size,"project")} ${lately()[1]}.${d.more?` Showing the newest ${d.sessions.length}.`:""}`]:[`${lately()[0]}冇用過 Claude Code。`,`Claude Code has not been used ${lately()[1]}.`],stamp(ev,window.LIVE));
+    const key=JSON.stringify(d.sessions);if(key===seen)return true;seen=key;
+    S.code=d.sessions;link("c-link",true);S.code.forEach(s=>s.wait=waiting(s));drawCode();drawDoctor();$("hint").hidden=true;
+  },e=>{link("c-link",false);seen="";if(gone.includes(e.code)||!S.code){S.code=null;$("c-list").innerHTML="";$("projects").innerHTML="";$("hint").hidden=false;drawDoctor()}
+    note("c-note",e.code==="stopped"?["連唔到 agent_monitor.py。睇下 terminal 入面仲有冇行緊。","agent_monitor.py is not answering. Check that it is still running in the terminal."]:S.code?["暫時讀唔到你部機，顯示緊上次嘅資料。","Your computer cannot be reached right now. Showing the last data."]:why[e.code]||["未駁到你部機。呢部分只可以喺 Claude desktop app 入面睇。","Not connected to your computer. This part only works inside the Claude desktop app."])})};
+  watchCode();
 })();
 }
 </script></body></html>

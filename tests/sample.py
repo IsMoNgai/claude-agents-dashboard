@@ -21,8 +21,8 @@ def tool(name, **values):
     return {"type": "tool_use", "id": name, "name": name, "input": values}
 
 
-def user(age, content):
-    return {"type": "user", "timestamp": stamp(age), "cwd": "/projects/sample-app",
+def user(age, content, project="sample-app"):
+    return {"type": "user", "timestamp": stamp(age), "cwd": f"/projects/{project}",
             "message": {"role": "user", "content": content}}
 
 
@@ -78,12 +78,43 @@ def write(root):
     return folder
 
 
+def write_other(root):
+    """Two more projects: one session working alone, and one that finished with an agent."""
+    dump = lambda path, rows: path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    game, notes = Path(root) / "sample-game", Path(root) / "sample-notes" / "two" / "subagents"
+    game.mkdir(parents=True)
+    notes.mkdir(parents=True)
+    dump(game / "one.jsonl", [user(90, "Add a high score table", "sample-game"),
+                              assistant(4, tool("Edit", file_path="/projects/sample-game/score.py"))])
+    dump(notes.parent.parent / "two.jsonl", [user(9000, "Sort my notes by topic", "sample-notes"),
+                                             assistant(8000, text("All sorted."), "end_turn")])
+    dump(notes / "agent-sort.jsonl", [user(8900, "Read the notes", "sample-notes"),
+                                      assistant(8100, text("Six topics found."), "end_turn")])
+
+
 def tasks():
     """What the scheduled task connector would answer."""
     run = {"status": "ROUTINE_RUN_STATUS_SUCCEEDED", "fired_at": stamp(3600), "finished_at": stamp(3549)}
     base = {"derived_state": {"prompt": "Write a short summary of the open issues."}, "last_run": run}
     return {"has_more": False, "data": [
-        {**base, "id": "one", "name": "Daily summary", "enabled": True, "next_run_at": stamp(-80000),
+        {**base, "id": "task-one", "name": "Daily summary", "enabled": True, "next_run_at": stamp(-80000),
          "cron_expression": "CRON_TZ=Europe/London 0 7 * * 1-5"},
-        {**base, "id": "two", "name": "Weekly tidy up", "enabled": False,
+        {**base, "id": "task-two", "name": "Weekly tidy up", "enabled": False,
          "cron_expression": "CRON_TZ=Europe/London 45 16 * * 1,3,5"}]}
+
+
+def checkins():
+    """What claude.ai chats would have written into the artifact's database."""
+    return [
+        {"id": "website", "name": "Design the club website", "project": "claude.ai", "status": "running",
+         "started": stamp(1500), "updated": stamp(20), "job": "write", "doing": "Writing the sign-up page",
+         "agents": [{"type": "Explore", "task": "Compare three calendar layouts", "status": "running",
+                     "job": "web", "doing": "Reading a layout guide"},
+                    {"type": "claude", "task": "Check the colours for contrast", "status": "done",
+                     "result": "All text passes."}]},
+        {"id": "silent", "name": "Plan the picnic", "project": "claude.ai", "status": "running",
+         "started": stamp(90000), "updated": stamp(80000), "agents": [
+             {"type": "claude", "task": "List rainy day ideas", "status": "running"}]},
+        {"id": "broken", "name": "<b>Odd</b> data", "status": "done", "updated": stamp(200000),
+         "result": "Finished.", "agents": "none"},
+        {"id": "old", "name": "Older than a week", "status": "done", "updated": stamp(900000), "agents": []}]

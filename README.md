@@ -16,9 +16,16 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 ## What it shows
 
 - **Scheduled tasks** in your Claude account: when each runs, how the last run went, and its instructions.
-- **Claude Code sessions** on your computer from the last 24 hours: every agent each session spawned, and what it is doing now.
+- **Claude Code sessions** on your computer, in every project: every agent each session spawned, and what it is doing now.
+- **Claude chats** that check in: chats on claude.ai cannot be listed, so each one has to report for itself. See [Let chats check in](#3-let-chats-check-in).
 
-Both parts refresh every 30 seconds.
+Choose to see the last 24 hours, 7 days or 30 days. Sessions that are not moving keep their agents folded away.
+
+| | Claude app or claude.ai | Local page |
+| --- | --- | --- |
+| Claude Code sessions | every 30 seconds, desktop app only | every second |
+| Claude chats | as soon as a chat checks in | not shown |
+| Scheduled tasks | every 30 seconds | not shown |
 
 The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
@@ -38,7 +45,7 @@ You need a Claude account that can make artifacts, the Claude desktop app, and P
 
 Attach `index.html` to a chat with Claude and send this:
 
-> Publish this page as a private artifact without changing it. Declare the `mcp` capability with the server `Claude Code Remote` and the tool `list_triggers`, and the server `host:agent-monitor` and the tool `get_agents`.
+> Publish this page as a private artifact without changing it. Declare the `mcp` capability with the server `Claude Code Remote` and the tool `list_triggers`, and the server `host:agent-monitor` and the tool `get_agents`. Also declare the `db` capability with one rule: path `""`, read `owner`, write `owner`.
 
 Open the artifact and allow it to read your scheduled tasks when it asks.
 
@@ -56,13 +63,22 @@ If Claude Code runs inside WSL, point setup at its records:
 python agent_monitor.py --setup --root "\\wsl.localhost\Ubuntu\home\YOU\.claude\projects"
 ```
 
-### Without the Claude app
+### 3. Let chats check in
 
-Run `python3 agent_monitor.py` for a simpler local page at http://127.0.0.1:8787. It shows Claude Code agents only, in Cantonese.
+Ask Claude in any chat that can use your artifacts:
+
+> Check in to my Claude agents dashboard while you work: ARTIFACT LINK. In its database, keep one document in `checkins` for this chat, with `name`, `project`, `status` (running, done or stopped), `job` (read, write, run, find, web or spawn), `doing`, `result`, `started`, `updated` and `agents` (a list with `type`, `task`, `status`, `job`, `doing` and `result`). Times are ISO 8601. Update it when a step starts or ends, and set it to done when you finish. Leave out anything private.
+
+A chat that says nothing for 30 minutes shows as quiet.
+
+### Live, without the Claude app
+
+Clone the whole repository and run `python3 agent_monitor.py`. The same dashboard opens at http://127.0.0.1:8787 and refreshes every second.
 
 ## Privacy
 
 - This repository holds code only. Your data is read live and is never saved into these files.
+- Check-ins are saved in your own artifact's database. The rule above lets only you read them.
 - `agent_monitor.py` only reads Claude Code's records. The local page answers this computer only.
 - The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.
 - When connected to the Claude app, the records shown pass through that app to your dashboard.
@@ -86,5 +102,5 @@ The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by Ta
 ## Limits
 
 - The token counts are the ones Claude Code records. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
-- The dashboard cannot list every running chat in the account, or the agents spawned inside a scheduled task.
+- The dashboard cannot find chats that have not checked in, or the agents spawned inside a scheduled task.
 - Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.
