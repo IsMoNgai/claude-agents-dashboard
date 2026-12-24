@@ -20,13 +20,27 @@ summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var
 .hero h1{font-size:clamp(32px,5vw,50px);line-height:1.1;font-weight:900}
 .hero p{margin-top:8px}
 #stage{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-start;min-height:190px;margin-top:20px}
-#stage figure{margin:0;width:124px;text-align:center}#stage figcaption{font-size:14px;line-height:1.35}
-#stage .boss{width:180px}
+#stage figure{margin:0;width:150px;text-align:center}#stage figcaption{font-size:14px;line-height:1.35}
+#stage .boss{width:220px}
 .team{display:flex;flex-direction:column;align-items:center;max-width:100%}.under{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px;margin-top:12px;padding-top:12px;border-top:3px dashed var(--ink)}
 #stage b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 svg.d{display:block;width:100%;height:auto}
-.run svg.d{animation:bob .9s steps(2) infinite alternate;transform-origin:50% 100%}
-@keyframes bob{to{transform:translateY(-5px)}}
+/* One unit is one drawn pixel, so everything moves in whole pixels. */
+.body{animation:sway 2.4s step-end infinite}.run .body{animation:bob .8s step-end infinite}.rest .body{animation:sway 3.6s step-end infinite}.warn .body{animation:shake 1.6s step-end infinite}
+.blink{opacity:0;animation:blink 4s step-end infinite}
+.zz{animation:zz 3s steps(6) infinite both}
+.hold{animation:bob 1.2s step-end infinite}
+.scan{animation:scan 2.4s step-end infinite}.scribble{animation:scribble .9s step-end infinite}.cursor{animation:cursor 1s step-end infinite}.seek{animation:seek 2s step-end infinite}.spin{animation:spin 1.6s step-end infinite}.dots{animation:cursor 1.2s step-end infinite}
+@keyframes sway{50%{transform:translateY(1px)}}
+@keyframes bob{50%{transform:translateY(-1px)}}
+@keyframes shake{0%,20%,40%{transform:translateX(0)}10%,30%{transform:translateX(1px)}}
+@keyframes blink{0%,94%{opacity:0}95%{opacity:1}99%{opacity:0}}
+@keyframes zz{0%{opacity:0;transform:translate(-1px,2px)}30%,70%{opacity:1}100%{opacity:0;transform:translate(1px,-2px)}}
+@keyframes scan{0%{transform:none}33%{transform:translateY(2px)}66%{transform:translateY(4px)}}
+@keyframes scribble{25%{transform:translate(1px,0)}50%{transform:translate(0,1px)}75%{transform:translate(-1px,1px)}}
+@keyframes cursor{50%{opacity:0}}
+@keyframes seek{25%{transform:translate(1px,-1px)}50%{transform:translate(2px,0)}75%{transform:translate(1px,1px)}}
+@keyframes spin{25%{transform:translateX(1px)}50%{transform:translateX(2px)}75%{transform:translateX(3px)}}
 </style>
 <header class="band hero"><h1 id="title" aria-live="polite">睇緊邊個開工</h1>
 <p>着西裝嘅係 boss，負責分工。佢開出嚟嘅 agents 冇着衫，唔同類型用唔同顏色。</p>
@@ -49,7 +63,7 @@ svg.d{display:block;width:100%;height:auto}
 <details><summary>改用其他動物</summary><p class="dim">左邊係 agent，右邊係 boss。揀完即刻換，會記住喺呢個瀏覽器。</p><div><button class="pickb" type="button" id="use-chain" data-chain="1">磷蝦食物鏈</button><button class="pickb" type="button" id="mix" data-crew="mix">Agents 混合動物</button></div><div id="pets"></div></details></section>
 
 <style>
-.card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 20px;padding:20px 0;border-top:1px solid var(--line)}
+.card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 20px;padding:20px 0;border-top:1px solid var(--line)}
 .card:last-child{border-bottom:1px solid var(--line)}
 .list{margin-top:16px}.facts{display:flex;flex-wrap:wrap;gap:2px 24px;margin:4px 0}
 .state{font-weight:600}.run>div>.facts>.state,.crew .run .state,.crew .bad .state,.bad>div>.facts>.state{color:var(--red)}
@@ -58,9 +72,9 @@ details{margin-top:6px}summary{min-height:44px;display:flex;align-items:center;c
 summary::before{content:"+";font-weight:900;width:1.2em}details[open]>summary::before{content:"−"}
 pre{white-space:pre-wrap;font:inherit;font-size:15px;margin:0 0 8px;max-width:70ch}
 .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px 24px;margin-top:14px}
-.crew>div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px}
+.crew>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}
 .crew p{font-size:15px;line-height:1.45}
-@media(max-width:600px){.card{grid-template-columns:62px minmax(0,1fr);gap:0 12px}.crew{margin-left:-74px}}
+@media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px}.crew{margin-left:-88px}}
 </style>
 <main>
 <section class="band"><h2>Scheduled tasks</h2><p class="dim" id="s-note">連接緊你個 Claude account…</p><div class="list" id="s-list"></div></section>
@@ -108,26 +122,46 @@ cocco:{n:"顆石藻",c:"#9bcf72",job:"其他類型",w:24,r:"............|.......
 const lids={owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0";
 const shade=(h,f)=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")}).join("");
 // st: run, warn, rest. boss draws the suit.
-function pet(id,boss,color,st,tie){
+const PAPER={k:"#2b1720",w:"#ffffff",n:"#7a8bb5",g:"#39d98a",s:"#29324f",y:"#f3b52c",r:"#e0243c",a:"#6fc3f7",c:"#b98552"};
+// What a working character holds. Each entry: still pixels, then moving pixels with their animation.
+const props={
+  read:["kkkkkkkk|kwwwwwwk|kwnnnnwk|kwwwwwwk|kwnnnnwk|kwwwwwwk|kwnnnwwk|kwwwwwwk|kkkkkkkk",".|.|..yyyy","scan"],
+  write:["kkkkkkkk|kwwwwwwk|kwnnnnwk|kwwwwwwk|kwnnnwwk|kwwwwwwk|kwwwwwwk|kwwwwwwk|kkkkkkkk",".|.|......kk|.....kyk|....kyk|...kyk|...kk","scribble"],
+  run:["kkkkkkkkk|ksssssssk|ksgsssssk|kssgssssk|ksgsssssk|ksssssssk|kkkkkkkkk|knnnnnnnk|kkkkkkkkk",".|.|.|.|....ggg","cursor"],
+  find:["","..kkkk|.kaaaak|kaawaaak|kawaaaak|kaaaaaak|.kaaaak|..kkkkkk|......kyk|.......kk","seek"],
+  web:["..kkkkk|.kaagaak|kagggaaak|kaggaaggk|kaaaagggk|kaggaaggk|kagggaaak|.kaggaak|..kkkkk","..|.|...k|..k|..k|..k|...k","spin"],
+  think:["..kkkkkk|.kwwwwwwk|kwwwwwwwwk|kwwwwwwwwk|kwwwwwwwwk|.kwwwwwwk|..kkkkkk|.k","..|.|.|.kk.kk.kk|.kk.kk.kk","dots"],
+  spawn:["..kkkkkk|.kwwwwwwk|kwwwwwwwwk|kwwwwwwwwk|kwwwwwwwwk|.kwwwwwwk|..kkkkkk|.k","..|....aa|....aa|..aaaaaa|....aa|....aa","dots"],
+  list:["..kkkk|kkknnkkk|kwwwwwwk|kwwnnnwk|kwwwwwwk|kwwnnnwk|kwwwwwwk|kwwnnnwk|kkkkkkkk",".|.|.|.g|.|.g|.|.g","cursor"]};
+const jobs={"讀緊":"read","改緊":"write","寫緊":"write","行緊指令":"run","搜尋緊":"find","搵緊檔案":"find","睇緊網頁":"web","上網搵緊":"web","開緊新 agent":"spawn","用緊 skill":"read"};
+const jobOf=a=>a.current?jobs[a.current.verb]||"read":"think";
+const cells=(rows,col,X=0,Y=0)=>{let o="";rows.forEach((row,y)=>{for(let x=0;x<row.length;){const v=row[x];let n=1;while(row[x+n]===v)n++;if(col[v])o+=`<path fill="${col[v]}" d="M${X+x} ${Y+y}h${n}v1h-${n}z"/>`;x+=n}});return o};
+// st: run (working), rest (asleep), warn (gone quiet) or empty (awake). job: a key of props.
+function pet(id,boss,color,st,tie,job){
   const P=pets[id]||chain[id],W=P.w||20,g=P.r.split("|").map(r=>[...(r.length===W/2&&!P.f?r+[...r].reverse().join(""):r.padEnd(W,"."))]),c=color||P.c,cx=P.x||(W-1)/2,top=P.s||12;
+  while(g.length<W)g.push([...".".repeat(W)]);
   (P.t||"").split(" ").forEach(t=>{const[x,y,v]=t.split(",");if(v)g[y][x]=v});
-  if(st==="rest"){const o=g.map(r=>[...r]);o.forEach((r,y)=>r.forEach((v,x)=>{if(v==="e"||v==="h")g[y][x]=/[eh]/.test(o[y+1][x])?(lids[id]||"b"):"k"}))}
   if(boss)for(let y=top;y<(P.e||18);y++)for(let x=0;x<W;x++){if(!/[bdl]/.test(g[y][x]))continue;
     const a=Math.abs(x-cx),j=y-top,w=3.5-j*.6;if(id==="dolphin"&&x<3&&y<12)continue;
     g[y][x]=a<1&&j<5?"T":a<=w?"w":a<=w+1?"S":"s"}
   const col={k:"#2b1720",b:c,d:shade(c,-.28),l:shade(c,.68),w:"#ffffff",q:"#e58af0",r:"#ff5a4d",v:"#7a4bd0",g:"#3f9d6b",e:"#1b1016",h:"#ffffff",y:"#f08a24",p:"#f0708c",s:"#2d3a5e",S:"#53648f",T:tie||"#d3203a"};
-  let o="";g.forEach((r,y)=>{for(let x=0;x<W;){const v=r[x];let n=1;while(r[x+n]===v)n++;if(col[v])o+=`<path fill="${col[v]}" d="M${x} ${y}h${n}v1h-${n}z"/>`;x+=n}});
-  if(st==="warn")o+='<path fill="#e0243c" d="M'+(W-2)+' 0h2v4h-2zM'+(W-2)+' 5h2v2h-2z"/>';
-  return `<svg class="d" viewBox="0 0 ${W} ${W}" shape-rendering="crispEdges" aria-hidden="true">${o}</svg>`}
-
+  // Closed eyes are the same drawing with only the eye pixels changed.
+  const lid=g.map((r,y)=>r.map((v,x)=>v==="e"||v==="h"?(/[eh]/.test(g[y+1][x])?(lids[id]||"b"):"k"):"."));
+  const late=`style="animation-delay:-${(Math.random()*5).toFixed(1)}s"`;
+  let o=cells(g,col)+(st==="rest"?cells(lid,col):`<g class="blink" ${late}>${cells(lid,col)}</g>`),extra="";
+  if(st==="warn")extra=`<path fill="#e0243c" d="M${W+1} -1h2v4h-2zM${W+1} 4h2v2h-2z"/>`;
+  if(st==="rest")extra=[["zzz|.z.|zzz",-1,3],["zzzz|..z.|.z..|zzzz",2,-1],["zzzzz|...z.|..z..|.z...|zzzzz",W>24?4:5,-6]].map(([z,x,y],i)=>`<g class="zz" style="animation-delay:${i*.5}s">${cells(z.split("|"),{z:"var(--ink)"},W+x+(W>24?0:-3),y)}</g>`).join("");
+  if(st==="run"){const[still,move,kind]=props[job]||props.list,air=job==="think"||job==="spawn",X=W-4,Y=air?-6:W-11;
+    extra=`<g class="hold">${cells(still.split("|"),PAPER,X,Y)}<g class="${kind}">${cells(move.split("|"),PAPER,X,Y)}</g>${air?"":cells(["kkkk","kbbk","kbbk","kkkk"],{k:"#2b1720",b:c},X-2,Y+4)}</g>`}
+  return `<svg class="d ${st||"idle"}" viewBox="-1 -6 ${W+8} ${W+6}" shape-rendering="crispEdges" aria-hidden="true"><g class="body" ${late}>${o}</g>${extra}</svg>`}
 const cast={boss:"chain",crew:"chain"};
 try{const c=JSON.parse(localStorage.getItem("cast-2")||"{}");if(pets[c.boss])cast.boss=c.boss;if(pets[c.crew]||c.crew==="mix")cast.crew=c.crew}catch{}
 const mixed={"general-purpose":"dolphin",Explore:"gecko",Plan:"puffer"},small={"general-purpose":"diatom",Explore:"copepod",Plan:"dino"};
-function animal(boss,key,st){
-  if(boss){if(cast.boss!=="chain")return pet(cast.boss,1,"",st,pick(ties,key));
-    const night=(S.tasks||[]).some(t=>t.id===key);return pet("krill",1,night?nightKrill:"",st,night?"#d3203a":"#f3b52c")}
-  if(cast.crew==="chain"){const id=small[key]||pick(["radio","tintin","cocco"],key);return pet(id,0,small[key]?"":pick(tints,key),st)}
-  return pet(cast.crew==="mix"?mixed[key]||pick(Object.keys(pets),key):cast.crew,0,known[key]||pick(tints,key),st)}
+function animal(boss,key,st,job){
+  if(boss){if(cast.boss!=="chain")return pet(cast.boss,1,"",st,pick(ties,key),job);
+    const night=(S.tasks||[]).some(t=>t.id===key);return pet("krill",1,night?nightKrill:"",st,night?"#d3203a":"#f3b52c",job)}
+  if(cast.crew==="chain"){const id=small[key]||pick(["radio","tintin","cocco"],key);return pet(id,0,small[key]?"":pick(tints,key),st,"",job)}
+  return pet(cast.crew==="mix"?mixed[key]||pick(Object.keys(pets),key):cast.crew,0,known[key]||pick(tints,key),st,"",job)}
 const span=s=>{s=Math.max(0,Math.round(s));return s<60?s+" 秒":s<3600?Math.floor(s/60)+" 分鐘":s<86400?Math.floor(s/3600)+" 個鐘 "+Math.floor(s%3600/60)+" 分鐘":Math.floor(s/86400)+" 日"};
 const day="日一二三四五六",p2=n=>String(n).padStart(2,"0"),at=v=>{const d=new Date(v);return isNaN(d)?"":`${d.getMonth()+1}月${d.getDate()}日（${day[d.getDay()]}）${p2(d.getHours())}:${p2(d.getMinutes())}`};
 const ago=v=>{const t=Date.parse(v);return isNaN(t)?"":span((Date.now()-t)/1000)+"前"};
@@ -152,19 +186,19 @@ const more=(id,title,text)=>text?`<details data-k="${esc(id)}"${open.has(id)?" o
 function drawTasks(){
   const rank={run:0,bad:1,"":2,off:3},l=[...S.tasks].map(t=>[t,...taskState(t)]).sort((a,b)=>rank[a[1]]-rank[b[1]]);
   $("s-list").innerHTML=l.map(([t,c,s])=>{const pr=t.derived_state?.prompt||"",r=t.last_run;
-    return `<article class="card ${c}">${animal(true,t.id,c==="run"?"run":c==="bad"?"warn":t.enabled?"":"rest")}<div><h3>${esc(t.name)}</h3><div class="facts"><span class="state">${s}</span><span>${esc(when(t))}</span></div><div class="facts dim">${t.enabled&&t.next_run_at?`<span>下次：${at(t.next_run_at)}</span>`:""}${r?.fired_at||t.last_fired_at?`<span>上次：${ago(r?.fired_at||t.last_fired_at)}${/SUCC/.test(r?.status||"")?"，成功":""}${r?.finished_at?"，用咗 "+span((Date.parse(r.finished_at)-Date.parse(r.fired_at))/1000):""}</span>`:"<span>未行過</span>"}</div><p>${esc(pr.replace(/\s+/g," ").slice(0,170))}${pr.length>170?"…":""}</p>${more(t.id,"睇晒佢要做嘅嘢",pr)}</div></article>`}).join("")}
+    return `<article class="card ${c}">${animal(true,t.id,c==="run"?"run":c==="bad"?"warn":"rest","list")}<div><h3>${esc(t.name)}</h3><div class="facts"><span class="state">${s}</span><span>${esc(when(t))}</span></div><div class="facts dim">${t.enabled&&t.next_run_at?`<span>下次：${at(t.next_run_at)}</span>`:""}${r?.fired_at||t.last_fired_at?`<span>上次：${ago(r?.fired_at||t.last_fired_at)}${/SUCC/.test(r?.status||"")?"，成功":""}${r?.finished_at?"，用咗 "+span((Date.parse(r.finished_at)-Date.parse(r.fired_at))/1000):""}</span>`:"<span>未行過</span>"}</div><p>${esc(pr.replace(/\s+/g," ").slice(0,170))}${pr.length>170?"…":""}</p>${more(t.id,"睇晒佢要做嘅嘢",pr)}</div></article>`}).join("")}
 function drawCode(){
-  $("c-list").innerHTML=S.code.map(s=>`<article class="card ${s.status==="running"?"run":""}">${animal(true,s.id,s.wait?"":pose(s.status))}<div><h3>${esc(s.title)}</h3><div class="facts"><span class="state">Boss ${s.wait?"等緊 agents":label[s.status]||""}</span><span>開咗 ${s.agents.length} 個 agents</span></div><p class="dim">${esc(s.cwd)}</p><p>${esc(s.wait?s.text:doing(s))}</p></div>${s.agents.length?`<div style="grid-column:2" class="crew">${s.agents.map(a=>`<div class="${a.status==="running"?"run":a.status==="quiet"?"bad":""}">${animal(false,a.type,pose(a.status))}<div><h3 style="font-size:16px">${esc(a.task)}</h3><p><span class="state">${label[a.status]||""}</span>，${esc(a.type)}${a.started?"，"+span((a.status==="running"?Date.now()/1000:a.last)-a.started):""}</p><p class="dim">${esc(doing(a))}</p>${more(s.id+a.id,"收到嘅指示",a.prompt)}</div></div>`).join("")}</div>`:""}</article>`).join("")}
+  $("c-list").innerHTML=S.code.map(s=>`<article class="card ${s.status==="running"?"run":""}">${animal(true,s.id,s.wait?"run":pose(s.status),s.wait?"list":jobOf(s))}<div><h3>${esc(s.title)}</h3><div class="facts"><span class="state">Boss ${s.wait?"等緊 agents":label[s.status]||""}</span><span>開咗 ${s.agents.length} 個 agents</span></div><p class="dim">${esc(s.cwd)}</p><p>${esc(s.wait?s.text:doing(s))}</p></div>${s.agents.length?`<div style="grid-column:2" class="crew">${s.agents.map(a=>`<div class="${a.status==="running"?"run":a.status==="quiet"?"bad":""}">${animal(false,a.type,pose(a.status),jobOf(a))}<div><h3 style="font-size:16px">${esc(a.task)}</h3><p><span class="state">${label[a.status]||""}</span>，${esc(a.type)}${a.started?"，"+span((a.status==="running"?Date.now()/1000:a.last)-a.started):""}</p><p class="dim">${esc(doing(a))}</p>${more(s.id+a.id,"收到嘅指示",a.prompt)}</div></div>`).join("")}</div>`:""}</article>`).join("")}
 function hero(){
   const run=[],rest=[];
   (S.tasks||[]).forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,"scheduled task"]);else if(t.enabled)rest.push([true,t.id,t.name,"下次 "+at(t.next_run_at)])});
   (S.code||[]).forEach(s=>{const w=s.agents.filter(a=>a.status==="running");
-    if(w.length||s.status==="running")run.push([true,s.id,s.title,s.status==="running"?"Claude Code boss":"Boss 等緊 agents",w,s.status!=="running"])});
+    if(w.length||s.status==="running")run.push([true,s.id,s.title,s.status==="running"?"Claude Code boss":"Boss 等緊 agents",w,s.status!=="running",s.status==="running"?jobOf(s):"list"])});
   if(!S.tasks&&!S.code)return;
   const show=run.length?run:rest,st=run.length?"run":"rest",total=run.reduce((n,g)=>n+(g[5]?0:1)+(g[4]?.length||0),0);
   $("title").textContent=total?`${total} 個做緊嘢`:"而家冇人做緊嘢";
-  const fig=(b,k,n,d)=>`<figure class="${b?"boss ":""}${st}">${animal(b,k,st)}<figcaption><b>${esc(n)}</b><span>${esc(d)}</span></figcaption></figure>`;
-  $("stage").innerHTML=show.slice(0,8).map(([b,k,n,d,w])=>`<div class="team">${fig(b,k,n,d)}${w?.length?`<div class="under">${w.slice(0,12).map(a=>fig(false,a.type,a.task,a.type)).join("")}${w.length>12?`<p>仲有 ${w.length-12} 個</p>`:""}</div>`:""}</div>`).join("")+(show.length>8?`<p>仲有 ${show.length-8} 隊</p>`:"")}
+  const fig=(b,k,n,d,job)=>`<figure class="${b?"boss ":""}${st}">${animal(b,k,st,job)}<figcaption><b>${esc(n)}</b><span>${esc(d)}</span></figcaption></figure>`;
+  $("stage").innerHTML=show.slice(0,8).map(([b,k,n,d,w,,job])=>`<div class="team">${fig(b,k,n,d,job)}${w?.length?`<div class="under">${w.slice(0,12).map(a=>fig(false,a.type,a.task,a.type,jobOf(a))).join("")}${w.length>12?`<p>仲有 ${w.length-12} 個</p>`:""}</div>`:""}</div>`).join("")+(show.length>8?`<p>仲有 ${show.length-8} 隊</p>`:"")}
 $("top").innerHTML=[["粉紅磷蝦","Claude Code boss","","#f3b52c"],["藍色磷蝦","Scheduled task boss",nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<b>${n}</b><span>${j}</span></figure>`).join("");
 $("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill").map(([k,p])=>`<figure>${pet(k,0)}<b>${p.n}</b><span>${p.job}</span></figure>`).join("");
 $("pets").innerHTML=Object.entries(pets).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${p.n}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">做 boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">做 agents</button></figure>`).join("");
