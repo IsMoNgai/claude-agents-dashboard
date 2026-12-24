@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claude agents dashboard</title>
-<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese and English side by side, or either one alone. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. The page is a pixel art ocean, from the sunlit surface down to the sea bed. A button switches the sea between day and night. Sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
+<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese or English, with a switch at the top. It lists scheduled tasks with their timing, last run and instructions, and Claude Code sessions with every agent they spawned and what each is doing. The page is a pixel art ocean, from the sunlit surface down to the sea bed. A button switches the sea between day and night. Sea creatures form a food chain: a big-eyed krill in a suit is the boss, and the plankton below it, in different colours, are the agents it spawned. Other animals can be picked instead. Also an agent monitor or mission control page.">
 <script>
+// Chinese or English: the last choice, or else the browser's language.
+{let v;try{v=localStorage.getItem("say")}catch{}document.documentElement.dataset.show=v==="zh"||v==="en"?v:/^zh/i.test(navigator.language)?"zh":"en"}
 // The pixel font is drawn on a 12-dot grid, so sizes are whole multiples of 12 screen dots.
 {const fit=()=>{const dot=1/(devicePixelRatio||1),step=12*dot,near=(want,lo,hi)=>{const v=step*Math.max(1,Math.round(want/step));return v>=lo&&v<=hi?v:want},
   set=(n,v)=>document.documentElement.style.setProperty(n,v.toFixed(3)+"px"),f=near(17,15,20.5),small=innerWidth<600;
@@ -21,12 +23,9 @@ h1,h2,h3,p{margin:0}h2{font-size:var(--h2,26px);line-height:1.2}h3{font-size:var
 summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 /* The font has one weight, so titles are thickened with a second copy one dot to the right. */
 h1,h2,h3,b{font-weight:400}h1,h2{text-shadow:var(--bold,1px) 0 currentColor}
-/* Every label carries both languages: stacked, or side by side with .i. The page can also show one. */
-.t{display:inline-block;max-width:100%}.t>span{display:block}.t.i,.t.i>span{display:inline}.t.i>[lang=en]{margin-left:.45em}
-h1 [lang=en],h2 [lang=en]{font-size:var(--f,17px);text-shadow:none;line-height:1.5}
-:root[data-show=both] .t.i>[lang=en]::before{content:"/ "}
+/* Every label carries both languages, and the page shows the one picked with the switch. */
+.t{display:inline-block;max-width:100%}.t>span{display:block}.t.i,.t.i>span{display:inline}
 :root[data-show=zh] .t>[lang=en],:root[data-show=en] .t>[lang=zh-HK]{display:none}
-:root[data-show=en] .t>[lang=en]{margin-left:0;font-size:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="sea" aria-hidden="true"></div>
@@ -75,7 +74,7 @@ svg.d{display:block;width:100%;height:auto}
 </style>
 <header class="band hero"><div class="sign"><h1 id="title" aria-live="polite"><span class="t"><span lang="zh-HK">睇緊邊個開工</span><span lang="en">Checking who is at work</span></span></h1>
 <p><span class="t"><span lang="zh-HK">着西裝嘅係 boss，負責分工。佢開出嚟嘅 agents 冇着衫，唔同類型用唔同顏色。</span><span lang="en">The one in a suit is the boss and hands out the work. The agents it spawns wear no clothes, and each type has its own colour.</span></span></p></div>
-<div class="pick" id="say" role="group" aria-label="語言 Language"><button class="pickb" type="button" id="say-both" data-say="both">中英對照</button><button class="pickb" type="button" id="say-zh" data-say="zh">中文</button><button class="pickb" type="button" id="say-en" data-say="en">English</button></div>
+<div class="pick" id="say" role="group" aria-label="語言 Language"><button class="pickb" type="button" id="say-zh" data-say="zh">中文</button><button class="pickb" type="button" id="say-en" data-say="en">English</button></div>
 <div class="pick" id="sky" role="group" aria-label="海嘅時間 Time of day"><button class="pickb" type="button" id="sky-day" data-sky="light"><span class="t i"><span lang="zh-HK">天光</span><span lang="en">Day</span></span></button><button class="pickb" type="button" id="sky-night" data-sky="dark"><span class="t i"><span lang="zh-HK">天黑</span><span lang="en">Night</span></span></button><button class="pickb" type="button" id="sky-auto" data-sky=""><span class="t i"><span lang="zh-HK">跟裝置</span><span lang="en">Match device</span></span></button></div>
 <div id="stage"></div></header>
 
@@ -101,6 +100,7 @@ svg.d{display:block;width:100%;height:auto}
 /* Writing always sits on a pale sign, so it stays dark and readable over any sea. */
 .sign,#stage figcaption,.feeds>span,#cast summary,#pets h3,.sand p{background:var(--panel);width:fit-content;max-width:100%;border-radius:2px;padding:8px 14px}
 #stage figcaption{margin:6px auto 0;padding:5px 9px}.feeds>span{padding:3px 10px}#pets h3{margin-top:24px}#cast summary{padding:0 14px}.sign p{margin-top:4px}
+.pick#say{gap:0}#say .pickb+.pickb{border-left:0}#say .pickb{border-radius:0}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick .pickb{display:flex;align-items:center;gap:8px;margin:0}.pick svg{width:22px;height:22px}
 .tier figcaption{background:var(--panel);width:fit-content;max-width:100%;margin:6px auto 0;padding:4px 9px;border-radius:2px;line-height:1.35}.tier figcaption b{margin:0}
 .band>.sign,.sand>p{margin-left:max(0px,calc((100% - 1160px)/2));margin-right:0}#cast details .sign{margin-top:10px}#cast summary{margin-top:20px}
@@ -184,7 +184,7 @@ frog:{n:"青蛙仔",c:"#8fc95a",t:"15,17,k 16,17,k 17,16,k 18,15,k 18,14,k 17,13
 const lids={copepodbig:"w",copepodold:"w",brine:"w",frog:"w",owl:"w",penguin:"w",chameleon:"w",copepod:"w",mantis:"q",diatom:"l"},nightKrill="#6f9bf0";
 const shade=(h,f)=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(f<0?v*(1+f):v+(255-v)*f).toString(16).padStart(2,"0")}).join("");
 // st: run, warn, rest. boss draws the suit.
-// Both languages at once. Callers escape anything that comes from data.
+// Both languages, of which the page shows one. Callers escape anything that comes from data.
 const T=(zh,en,side)=>`<span class="t${side?" i":""}"><span lang="zh-HK">${zh}</span><span lang="en">${en}</span></span>`;
 const EN={krill:"Krill, curled",diatom:"Diatom",copepod:"Copepod",dino:"Dinoflagellate",radio:"Radiolarian",tintin:"Tintinnid",cocco:"Coccolithophore",krillstraight:"Krill, straight",krillfront:"Krill, facing you",krillswim:"Krill, swimming",copepodbig:"Copepod, big eye",copepodold:"Copepod, small eye",daphnia:"Water flea",barnacle:"Barnacle",isopod:"Sea slater",brine:"Brine shrimp",frog:"Little frog",lobster:"Lobster",mantis:"Mantis shrimp",owl:"Owl",bird:"Little bird",penguin:"Penguin",dolphin:"Dolphin",puffer:"Pufferfish",gecko:"Gecko",beardie:"Bearded dragon",chameleon:"Chameleon",axolotl:"Axolotl"};
 const DO={"讀緊":"Reading","改緊":"Editing","寫緊":"Writing","行緊指令":"Running","搜尋緊":"Searching for","搵緊檔案":"Finding files","睇緊網頁":"Opening","上網搵緊":"Searching the web for","開緊新 agent":"Starting an agent","用緊 skill":"Using a skill"};
@@ -229,9 +229,8 @@ tile("--speck","................|...x............|...........x....|.............
 // A sunbeam widens as it falls and thins out into scattered pixels.
 const beam=w=>Array.from({length:54},(_,y)=>".".repeat(Math.floor(y/4))+Array.from({length:w+Math.floor(y/9)},(_,x)=>y<20||(y<36?(x+y)%2:x%2&&y%2)?"r":".").join("")).join("|");
 const BANDS=8;
-{let say="both";try{const v=localStorage.getItem("say");if(["both","zh","en"].includes(v))say=v}catch{}
-const buttons=document.querySelectorAll("#say button"),apply=()=>{document.documentElement.dataset.show=say;document.documentElement.lang=say==="en"?"en":"zh-HK";buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.say===say))};
-buttons.forEach(b=>b.onclick=()=>{say=b.dataset.say;try{localStorage.setItem("say",say)}catch{}apply()});apply()}
+{const root=document.documentElement,buttons=document.querySelectorAll("#say button"),apply=v=>{root.dataset.show=v;root.lang=v==="en"?"en":"zh-HK";buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.say===v))};
+buttons.forEach(b=>b.onclick=()=>{try{localStorage.setItem("say",b.dataset.say)}catch{}apply(b.dataset.say)});apply(root.dataset.show)}
 // Day or night. With no choice the sea follows the device.
 {const icon={light:scene("....y....|.y..y..y.|..yyyyy..|..yyyyy..|yyyyyyyyy|..yyyyy..|..yyyyy..|.y..y..y.|....y....",{y:"#f59f00"}),dark:scene("..mmmm...|.mmm.....|mmm......|mmm......|mmm......|mmmm....m|.mmmmmmm.|..mmmmm..|.........",{m:"#e0a100"})};
 let sky="";try{sky=localStorage.getItem("sky")||""}catch{}

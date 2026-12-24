@@ -4,7 +4,7 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 
 ![The dashboard with sample data](screenshot.png)
 
-*The picture shows sample data. The dashboard shows Cantonese and English side by side, and can switch to either one.*
+*The picture shows sample data. A switch at the top changes the dashboard between Cantonese and English.*
 
 ## What it shows
 
