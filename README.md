@@ -9,6 +9,7 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 ## Pages
 
 - **Dashboard:** what your agents are doing right now, and your scheduled tasks.
+- **Doctor:** a cleaner shrimp in a white coat. It counts the tokens each Claude Code session and agent used, says whether that looks reasonable, and suggests ways to do the same work with fewer.
 - **Characters:** pick who plays the bosses and the agents, and whether the sea is in day or night.
 - **Help:** how to connect everything, what the characters mean, and fixes for common problems.
 
@@ -19,7 +20,7 @@ A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel ar
 
 Both parts refresh every 30 seconds.
 
-The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 28 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
+The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
 ## Files
 
@@ -84,5 +85,6 @@ The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by Ta
 
 ## Limits
 
+- The token counts are the ones Claude Code records. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
 - The dashboard cannot list every running chat in the account, or the agents spawned inside a scheduled task.
 - Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.

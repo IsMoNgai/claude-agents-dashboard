@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Claude agents dashboard</title>
-<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese or English. The first page lists Claude Code sessions with every agent they spawned, and scheduled tasks with their timing, last run and instructions. A second page picks the characters and the time of day, and a help page explains how to connect it. It looks like a pixel art ocean, where krill in suits are the bosses and plankton are their agents. Also an agent monitor or mission control page.">
+<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese or English. The first page lists Claude Code sessions with every agent they spawned, and scheduled tasks with their timing, last run and instructions. On the Doctor page, a cleaner shrimp in a white coat counts tokens and suggests ways to use fewer. Other pages pick the characters and explain how to connect it. It looks like a pixel art ocean, where krill in suits are the bosses and plankton are their agents. Also an agent monitor or mission control page.">
 <script>
 // Chinese or English: the last choice, or else the browser's language.
 {let v;try{v=localStorage.getItem("say")}catch{}document.documentElement.dataset.show=v==="zh"||v==="en"?v:/^zh/i.test(navigator.language)?"zh":"en"}
@@ -33,7 +33,7 @@ h1,h2,h3,b{font-weight:400}h1,h2{text-shadow:var(--bold,1px) 0 currentColor}
 <style>
 /* The sea: a surface, sunlight, far fish and rising bubbles behind everything. */
 #sea{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
-body{isolation:isolate}
+body{isolation:isolate;min-height:100vh;display:flex;flex-direction:column}main{flex:1}body>.band{width:100%}
 .wave{position:absolute;top:0;left:0;width:calc(100% + 128px);height:36px;background:var(--sky);-webkit-mask:var(--w) 0 0/128px 36px repeat-x;mask:var(--w) 0 0/128px 36px repeat-x;animation:tide 8s steps(32) infinite}
 .wave.b{height:48px;opacity:.45;-webkit-mask-size:128px 48px;mask-size:128px 48px;animation-duration:13s;animation-direction:reverse}
 /* Depth comes from flat colour bands joined by dithered pixels, with no smooth gradients. */
@@ -77,7 +77,7 @@ svg.d{display:block;width:100%;height:auto}
 <style>
 #cast>div{margin-top:10px}#cast>.sign.more{margin-top:44px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:24px 20px;padding-top:10px}
-.tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
+.tier{display:grid;gap:12px 20px;grid-template-columns:repeat(6,minmax(0,1fr))}#clean{grid-template-columns:minmax(0,150px);justify-content:center}#top{grid-template-columns:repeat(2,minmax(0,150px));justify-content:center;gap:20px 48px}
 .tier figure{margin:0;text-align:center}.tier svg{max-width:150px;margin:auto}.tier b{display:block;margin-top:6px}.tier span{font-size:var(--f,17px);color:var(--dim)}
 .feeds{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:var(--f,17px);color:var(--dim)}.feeds::before,.feeds::after{content:"";flex:1;border-top:3px dashed var(--foam)}
 @media(max-width:1000px){#low{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -124,7 +124,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #nav a[aria-current]{background:#a00f24;color:#fff;border-color:transparent}
 [data-view][hidden]{display:none}
 </style>
-<header class="band" id="nav"><nav aria-label="頁面 Pages"><a href="#dashboard"><span class="t"><span lang="zh-HK">主頁</span><span lang="en">Dashboard</span></span></a><a href="#characters"><span class="t"><span lang="zh-HK">角色</span><span lang="en">Characters</span></span></a><a href="#help"><span class="t"><span lang="zh-HK">接駁說明</span><span lang="en">Help</span></span></a></nav>
+<header class="band" id="nav"><nav aria-label="頁面 Pages"><a href="#dashboard"><span class="t"><span lang="zh-HK">主頁</span><span lang="en">Dashboard</span></span></a><a href="#doctor"><span class="t"><span lang="zh-HK">醫生蝦</span><span lang="en">Doctor</span></span></a><a href="#characters"><span class="t"><span lang="zh-HK">角色</span><span lang="en">Characters</span></span></a><a href="#help"><span class="t"><span lang="zh-HK">接駁說明</span><span lang="en">Help</span></span></a></nav>
 <div class="pick" id="say" role="group" aria-label="語言 Language"><button class="pickb" type="button" id="say-zh" data-say="zh">中文</button><button class="pickb" type="button" id="say-en" data-say="en">English</button></div></header>
 <main>
 <div data-view="dashboard">
@@ -138,12 +138,26 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 <p class="sign" id="hint" hidden><span class="t"><span lang="zh-HK">未駁到你部機？</span><span lang="en">Computer not connected?</span></span> <a href="#help"><span class="t"><span lang="zh-HK">睇點樣接駁</span><span lang="en">See how to connect it</span></span></a></p></section>
 <section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">定時任務</span><span lang="en">Scheduled tasks</span></span></h2><p class="dim" id="s-note"><span class="t"><span lang="zh-HK">連接緊你個 Claude account…</span><span lang="en">Connecting to your Claude account…</span></span></p></div><div class="list" id="s-list"></div></section>
 </div>
+<style>
+#clinic{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0 24px;align-items:center}#clinic .sign{margin:0}
+.nums{display:flex;flex-wrap:wrap;gap:10px 32px;margin:10px 0}.nums b{display:block;font-size:var(--h2,26px);line-height:1.2}
+.bars{margin:12px 0;display:grid;gap:6px}.bars>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.bars i{grid-column:1/-1;height:10px;background:#cdeaf3}.bars i::before{content:"";display:block;height:100%;width:var(--n);background:#1f6391}
+.rx{border-top:3px dashed var(--line);padding-top:10px;margin-top:10px}.rx p+p{margin-top:4px}.rx .t,.rx .t>span{display:inline}.rx code{color:var(--dim)}
+.fine .verdict{color:#0b5e3a}.watch .verdict,.heavy .verdict{color:var(--red)}
+.case .line{margin-top:16px}
+@media(max-width:600px){#clinic{grid-template-columns:minmax(0,1fr)}#clinic>svg{max-width:190px}}
+</style>
+<div data-view="doctor" hidden>
+<section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">佢會睇每個 Claude Code 工作用咗幾多 token、合唔合理，再開處方教你點慳。</span><span lang="en">Checks how many tokens each Claude Code session used, whether that looks reasonable, and prescribes ways to use fewer.</span></span></p><p id="d-note"></p></div></div>
+<div class="list" id="d-list"></div>
+<div class="sign more"><h2><span class="t"><span lang="zh-HK">點睇啲數</span><span lang="en">Reading the numbers</span></span></h2><p><span class="t"><span lang="zh-HK">「新 token」係新讀入、寫入快取同輸出嘅 token。「重用」係由快取再讀嘅舊內容，平好多，但對話越長都會越積越多。</span><span lang="en">New tokens are fresh input, text saved to the cache, and output. Reused tokens are earlier text read back from the cache. They cost much less, but still add up as a conversation grows.</span></span></p><p><span class="t"><span lang="zh-HK">Token 數係 Claude Code 自己記錄嘅。合唔合理係用固定準則估，可以慳幾多亦只係大概。定時任務同 claude.ai 對話冇提供 token 數，所以佢睇唔到。</span><span lang="en">The counts come from Claude Code's own records. The verdicts follow fixed rules of thumb, and savings are rough estimates. Scheduled tasks and claude.ai chats do not share token counts, so they are not included.</span></span></p></div></section>
+</div>
 <div data-view="characters" hidden>
 <section class="band" id="cast">
 <div class="sign"><h2><span class="t"><span lang="zh-HK">海嘅時間</span><span lang="en">Time of day</span></span></h2></div>
 <div class="pick" id="sky" role="group" aria-label="海嘅時間 Time of day"><button class="pickb" type="button" id="sky-day" data-sky="light"><span class="t i"><span lang="zh-HK">天光</span><span lang="en">Day</span></span></button><button class="pickb" type="button" id="sky-night" data-sky="dark"><span class="t i"><span lang="zh-HK">天黑</span><span lang="en">Night</span></span></button><button class="pickb" type="button" id="sky-auto" data-sky=""><span class="t i"><span lang="zh-HK">跟裝置</span><span lang="en">Match device</span></span></button></div>
 <div class="sign more"><h2><span class="t"><span lang="zh-HK">食物鏈</span><span lang="en">Food chain</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">磷蝦喺頂層，着西裝做 boss。下面嘅浮游生物做 agents。</span><span lang="en">Krill are at the top, in suits, as the bosses. The plankton below are the agents.</span></span></p></div>
-<div id="chain"><div class="tier" id="top"></div><p class="feeds"><span><span class="t i"><span lang="zh-HK">開出 agents</span><span lang="en">spawns agents</span></span></span></p><div class="tier" id="low"></div></div>
+<div id="chain"><div class="tier" id="top"></div><p class="feeds"><span><span class="t i"><span lang="zh-HK">開出 agents</span><span lang="en">spawns agents</span></span></span></p><div class="tier" id="low"></div><p class="feeds"><span><span class="t"><span lang="zh-HK">檢查大家用幾多 token</span><span lang="en">checks everyone's token use</span></span></span></p><div class="tier" id="clean"></div></div>
 <div class="sign more"><h2><span class="t"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同類型。揀完即刻換，會記住喺呢個瀏覽器。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between agent types. Changes show at once and are remembered in this browser.</span></span></p></div><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></section>
 </div>
 <div data-view="help" hidden>
@@ -188,6 +202,7 @@ chameleon:{n:"變色龍",c:"#4fbf8b",x:11.5,s:10,r:"......kkk...........|....kkb
 axolotl:{n:"六角恐龍",c:"#f7a8bd",r:"..........|..........|......kkkk|.p..kkbbbb|ppp.kbbbbb|.pppkbbbbb|p..kbbbbbb|ppppkbeebb|...kbbehbb|pppkpbbbbb|.p..kbbbkk|....kkbbbb|...kbkllll|..kbbkllll|..kkkkllll|....kbllll|....kbllll|....kbbbbb|....kbbkkk|....kkk..."}};
 // Food chain: krill eat the plankton below them. f:1 is a side view with full-width rows; other rows of 12 are mirrored.
 const chain={
+doctor:{n:"醫生蝦",c:"#ffc861",job:"效率檢查",f:1,w:28,s:98,r:"..............r|...............r...........r|.........rrrrr..r.........r|.....rrrr.....rrr....kk...r|....r...........rr..kwwk.r|...r.............kkkkwSk.r|..r............kkrrSSkkSkk|.r...........kkSSSSrbrrrrrk|...........kkrrrrreeebrrrrrk|..........kkwrrrrehheerrrkk|.........kkkwwwwrehheebbk|........krrkwwwwSeeeeebbk|.......krrkwwwwwSkeeebbbk|......krrrbwwwwwSpkbbbbk|......krrbbwwgwwSwpbbbkk|.....kkbbbkwgggwSwwkbkk|....kwrbbbkwwgwwSwwkk|....krrbbbkwwwSSwkk|....kbbbbbkwwwSSk.d|....krbbbbbwwk.....d|....kwbbbbbbk...d...d|....kbbbbbbkkkd.d....d|....kbbbbbbrrrk..d|....kbbbbrrrrrk...d|.....kbbbrrrrrrk..d|......kbbrrrrrkd|.......kbrrrrrk|........kkkkkk"},
 krill:{n:"粉紅磷蝦",c:"#ff8296",f:1,w:28,s:99,r:".....................k....kk|......kkkkkkkkkk....k....k|....kk..........kkk.k...k|...k............kkkkkkkk|..k..........kkkbbbbbbbkkkk|............kbbbbbbbbbbbbbbk|...........kskbbbbeeeebbbbk|.........kksskbbbehheeebkk|........kssssskbbehheeebk|.......kskkksskbbeeeehebk|......kskSSSksskbbeeeebbk|......kskSSSSkskbppbbbkk|.....kssskSSSkswkbbbbkbk|....kssssskkbkwwkbbbbkk|....ksssssskkwwTTkkkk|....kssssssswwTwTk|....kbbssssswwTkk|....kbbbbbsssTk|....kddddddddkd.....k|....kbbbbbbbbk.dd..kdk|....kbbbbbbddk....kdddk|....kbbbdddbdbkkkkddddk|.....kddbbbbdbbbdddddkk|......kbbbbdbbbbdddkdddk|.......kbbbdbbbddddddddk|........kkkbbbbbdddddddk|...........kbbkbkkkkkkk|............kk.k"},
 diatom:{n:"矽藻",c:"#57c7b8",job:"general-purpose",w:24,s:14,e:17,r:"............|............|........kkkk|......kkdbdb|.....kbdbbbb|....kbbbbbbb|...kdbllllll|...kbbleelll|..kdblehhell|..kbblehhell|..kdbleeeell|..kbblleelll|..kdbpllllkl|..kbbblllllk|...kdbllllll|...kbbllllll|....kdbbbbbb|.....kbdbdbd|......kkbdbb|........kkkk|............|............|............|............"},
 copepod:{n:"橈足蟲",c:"#ffd45e",job:"Explore",f:1,w:24,s:13,e:17,x:14,r:"....d...d|....d....dddd|....ddddd....d|...d..........dd|.dd.............d|d...........kkkkkk|..........kkbbbbbwkk|........kkbbbbbwweewk|d.....kkbdbbbbbwehhewk|d..kkkdbbdbbbbwwehhewwk|.dkbbbdbbdbbbbwweeeewwk|.kbbbbdbbdbbbbbwweewwbk|.kbbbbdbbdbbbbbwwwwwwbk|.kbbbbdbbdbbbbblllllbkk|.dkkbbdbbdbbbllppllkkk|d...kkkkbkbbblllllllk|d.......k.kkbbblllkk|............kkkkkkd|...........d..d...d|..........d...d..d|..........d...d..d|.........d...d||"},
@@ -212,7 +227,7 @@ const shade=(h,f)=>"#"+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);retur
 // st: run, warn, rest. boss draws the suit.
 // Both languages, of which the page shows one. Callers escape anything that comes from data.
 const T=(zh,en,side)=>`<span class="t${side?" i":""}"><span lang="zh-HK">${zh}</span><span lang="en">${en}</span></span>`;
-const EN={krill:"Krill, curled",diatom:"Diatom",copepod:"Copepod",dino:"Dinoflagellate",radio:"Radiolarian",tintin:"Tintinnid",cocco:"Coccolithophore",krillstraight:"Krill, straight",krillfront:"Krill, facing you",krillswim:"Krill, swimming",copepodbig:"Copepod, big eye",copepodold:"Copepod, small eye",daphnia:"Water flea",barnacle:"Barnacle",isopod:"Sea slater",brine:"Brine shrimp",frog:"Little frog",lobster:"Lobster",mantis:"Mantis shrimp",owl:"Owl",bird:"Little bird",penguin:"Penguin",dolphin:"Dolphin",puffer:"Pufferfish",gecko:"Gecko",beardie:"Bearded dragon",chameleon:"Chameleon",axolotl:"Axolotl"};
+const EN={doctor:"Doctor shrimp",krill:"Krill, curled",diatom:"Diatom",copepod:"Copepod",dino:"Dinoflagellate",radio:"Radiolarian",tintin:"Tintinnid",cocco:"Coccolithophore",krillstraight:"Krill, straight",krillfront:"Krill, facing you",krillswim:"Krill, swimming",copepodbig:"Copepod, big eye",copepodold:"Copepod, small eye",daphnia:"Water flea",barnacle:"Barnacle",isopod:"Sea slater",brine:"Brine shrimp",frog:"Little frog",lobster:"Lobster",mantis:"Mantis shrimp",owl:"Owl",bird:"Little bird",penguin:"Penguin",dolphin:"Dolphin",puffer:"Pufferfish",gecko:"Gecko",beardie:"Bearded dragon",chameleon:"Chameleon",axolotl:"Axolotl"};
 const DO={"讀緊":"Reading","改緊":"Editing","寫緊":"Writing","行緊指令":"Running","搜尋緊":"Searching for","搵緊檔案":"Finding files","睇緊網頁":"Opening","上網搵緊":"Searching the web for","開緊新 agent":"Starting an agent","用緊 skill":"Using a skill"};
 const PAPER={k:"var(--k)",w:"#ffffff",n:"#7a8bb5",g:"#39d98a",s:"#29324f",y:"#f3b52c",r:"#e0243c",a:"#6fc3f7",c:"#b98552"};
 // What a working character holds. Each entry: still pixels, then moving pixels with their animation.
@@ -308,6 +323,9 @@ function taskState(t){
   return["off",/fired/.test(t.ended_reason||"")?T("已完成","Finished"):T("已暫停","Paused")]}
 const act=a=>T(esc(a.verb),DO[a.verb]||esc(a.verb.replace("用緊","Using")),1)+(a.detail?": "+esc(a.detail):"");
 const label={running:T("做緊","Working",1),quiet:T("冇動靜","Quiet",1),done:T("完成","Done",1),stopped:T("已停止","Stopped",1)},pose=s=>s==="running"?"run":s==="quiet"?"warn":"rest";
+const big=n=>n<1000?String(n):n<1e6?(n/1000).toFixed(n<1e4?1:0)+"k":(n/1e6).toFixed(n<1e7?1:0)+"M";
+const used=x=>x.tokens?.turns?T(big(x.tokens.fresh)+" 新 token",big(x.tokens.fresh)+" new tokens"):"";
+const VERDICT={fine:["合理","Reasonable"],watch:["可以慳啲","Could use less"],heavy:["好大食","Using a lot"],none:["未有 token 紀錄","No token records yet"]};
 const doing=a=>a.status==="running"?(a.current?act(a.current):T("諗緊下一步","Thinking about the next step",1)):a.status==="quiet"?T("好耐冇更新","No update for a while",1)+(a.current?"<br>"+act(a.current):""):esc(a.text);
 const more=(id,title,text)=>text?`<details data-k="${esc(id)}"${open.has(id)?" open":""}><summary>${title}</summary><pre>${esc(text)}</pre></details>`:"";
 function last(t,r){const a=ago(r?.fired_at||t.last_fired_at),ok=/SUCC/.test(r?.status||""),u=r?.finished_at?span((Date.parse(r.finished_at)-Date.parse(r.fired_at))/1000):0;
@@ -317,7 +335,30 @@ function drawTasks(){
   $("s-list").innerHTML=l.map(([t,c,s])=>{const pr=t.derived_state?.prompt||"",r=t.last_run;
     return `<article class="card ${c}">${animal(true,t.id,c==="run"?"run":c==="bad"?"warn":"rest","list")}<div><h3>${esc(t.name)}</h3><div class="facts"><span class="state">${s}</span><span>${when(t)}</span></div><div class="facts dim">${t.enabled&&t.next_run_at?`<span>${T("下次："+at(t.next_run_at)[0],"Next: "+at(t.next_run_at)[1])}</span>`:""}${r?.fired_at||t.last_fired_at?last(t,r):`<span>${T("未行過","Never run")}</span>`}</div><p>${esc(pr.replace(/\s+/g," ").slice(0,170))}${pr.length>170?"…":""}</p>${more(t.id,T("睇晒佢要做嘅嘢","Full instructions",1),pr)}</div></article>`}).join("")}
 function drawCode(){
-  $("c-list").innerHTML=S.code.map(s=>`<article class="card ${s.status==="running"?"run":""}">${animal(true,s.id,s.wait?"run":pose(s.status),s.wait?"list":jobOf(s))}<div><h3>${esc(s.title)}</h3><div class="facts"><span class="state">Boss: ${s.wait?T("等緊 agents","Waiting for agents",1):label[s.status]||""}</span><span>${T(`開咗 ${s.agents.length} 個 agents`,count(s.agents.length,"agent")+" spawned",1)}</span></div><p class="dim">${esc(s.cwd)}</p><p>${s.wait?esc(s.text):doing(s)}</p></div>${s.agents.length?`<div style="grid-column:2" class="crew">${s.agents.map(a=>`<div class="${a.status==="running"?"run":a.status==="quiet"?"bad":""}">${animal(false,a.type,pose(a.status),jobOf(a))}<div><h3 style="font-size:var(--f,17px)">${esc(a.task)}</h3><p><span class="state">${label[a.status]||""}</span> · ${esc(a.type)}${a.started?" · "+T(...span((a.status==="running"?Date.now()/1000:a.last)-a.started),1):""}</p><p class="dim">${doing(a)}</p>${more(s.id+a.id,T("收到嘅指示","Instructions",1),a.prompt)}</div></div>`).join("")}</div>`:""}</article>`).join("")}
+  $("c-list").innerHTML=S.code.map(s=>`<article class="card ${s.status==="running"?"run":""}">${animal(true,s.id,s.wait?"run":pose(s.status),s.wait?"list":jobOf(s))}<div><h3>${esc(s.title)}</h3><div class="facts"><span class="state">Boss: ${s.wait?T("等緊 agents","Waiting for agents",1):label[s.status]||""}</span><span>${T(`開咗 ${s.agents.length} 個 agents`,count(s.agents.length,"agent")+" spawned",1)}</span>${s.health?.turns?`<span><a href="#doctor">${T(`${big(s.health.fresh)} 新 token，${VERDICT[s.health.verdict][0]}`,`${big(s.health.fresh)} new tokens, ${VERDICT[s.health.verdict][1].toLowerCase()}`)}</a></span>`:""}</div><p class="dim">${esc(s.cwd)}</p><p>${s.wait?esc(s.text):doing(s)}</p></div>${s.agents.length?`<div style="grid-column:2" class="crew">${s.agents.map(a=>`<div class="${a.status==="running"?"run":a.status==="quiet"?"bad":""}">${animal(false,a.type,pose(a.status),jobOf(a))}<div><h3 style="font-size:var(--f,17px)">${esc(a.task)}</h3><p><span class="state">${label[a.status]||""}</span> · ${esc(a.type)}${a.started?" · "+T(...span((a.status==="running"?Date.now()/1000:a.last)-a.started),1):""}${used(a)?" · "+used(a):""}</p><p class="dim">${doing(a)}</p>${more(s.id+a.id,T("收到嘅指示","Instructions",1),a.prompt)}</div></div>`).join("")}</div>`:""}</article>`).join("")}
+// The doctor: each finding is a problem and a remedy, in both languages.
+const RX={
+  context:f=>[`對話太長，最多時每一步都要重讀 ${big(f.tokens)} token。`,`The conversation got long. At its peak, every step re-read ${big(f.tokens)} tokens.`,"做完一件事就用 /clear 開新對話。要繼續同一件事，就用 /compact 縮短佢。","Use /clear when a job is finished. To carry on with the same job, use /compact to shorten it."],
+  reread:f=>[`同一個檔案冇改過，但重讀咗 ${f.times} 次，嘥咗大約 ${big(f.tokens)} token。`,`Unchanged files were read again ${f.times} times, wasting about ${big(f.tokens)} tokens.`,"叫 Claude 只讀需要嗰幾行，再將成日用到嘅重點寫入 CLAUDE.md。","Ask Claude to read only the lines it needs, and put facts it often looks up in CLAUDE.md."],
+  output:f=>[`有 ${f.times} 次工具結果太長，最大嗰次大約 ${big(f.tokens)} token。`,`${f.times===1?"One tool result was":f.times+" tool results were"} very long. The largest was about ${big(f.tokens)} tokens.`,"叫 Claude 只顯示錯誤或者最後幾行。好長嘅 log 可以交畀 agent 睇，淨係交返重點。","Ask Claude to show only errors or the last lines. Give long logs to an agent that returns just the summary."],
+  command:f=>[`同一句指令行咗 ${f.times} 次。`,`The same command ran ${f.times} times.`,"叫 Claude 搵到原因先再行，或者一次過改齊先測試。","Ask Claude to find the cause before running it again, or to make all the changes before testing."],
+  failed:f=>[`${f.of} 次工具入面有 ${f.times} 次失敗。`,`${f.times} of ${f.of} tool calls failed.`,"睇下係咪權限、路徑或者缺少程式，修正咗先繼續。","Check for a permission, path or missing program problem, and fix that before going on."],
+  cache:f=>[`只有 ${f.percent}% 內容重用到快取，其他都要重新計。`,`Only ${f.percent}% of the text was reused from the cache.`,"常見原因係停低太耐，或者中途轉 model。盡量一口氣做完，唔好中途轉。","Long pauses and switching models are common causes. Try to finish in one go and keep the same model."],
+  small:f=>[`呢個 agent 用咗 ${big(f.tokens)} 新 token，但只用過 ${f.times} 次工具。`,`This agent used ${big(f.tokens)} new tokens for only ${f.times} tool ${f.times===1?"call":"calls"}.`,"咁細嘅工作，直接喺主對話做會平啲，唔使開 agent。","For a job this small, the main conversation is usually cheaper than a new agent."],
+  model:f=>[`淨係搵嘢都用咗大 model，用咗 ${big(f.tokens)} 新 token。`,`A large model did simple searching, using ${big(f.tokens)} new tokens.`,"整一個叫 Explore 嘅自訂 agent，將 model 設做 haiku。","Define your own agent named Explore with its model set to haiku."]};
+function drawDoctor(){
+  const seen=(S.code||[]).filter(s=>s.health),order={heavy:0,watch:1,fine:2,none:3};
+  const bad=seen.filter(s=>s.health.verdict==="heavy"||s.health.verdict==="watch").length;
+  document.querySelector("#clinic>svg")?.remove();$("clinic").insertAdjacentHTML("afterbegin",pet("doctor",0,"",!S.code?"rest":bad?"run":"","","list"));
+  $("d-note").innerHTML=!S.code?T('未駁到你部機。<a href="#help">睇點樣接駁</a>','Your computer is not connected. <a href="#help">See how to connect it</a>'):S.code.length&&!seen.length?T('你部機嘅 agent_monitor.py 係舊版。<a href="#help">下載新版</a>，再重開 Claude desktop app。','The agent_monitor.py on your computer is an older version. <a href="#help">Get the new one</a>, then reopen the Claude desktop app.'):!seen.length?T("最近 24 個鐘冇嘢要檢查。","Nothing to check in the last 24 hours."):bad?T(`檢查咗 ${seen.length} 個工作，${bad} 個可以慳啲。`,`Checked ${count(seen.length,"session")}. ${bad} could use less.`):T(`檢查咗 ${seen.length} 個工作，全部合理。`,`Checked ${count(seen.length,"session")}. All look reasonable.`);
+  $("d-list").innerHTML=seen.sort((a,b)=>order[a.health.verdict]-order[b.health.verdict]||b.health.fresh-a.health.fresh).map(s=>{const h=s.health,all=h.fresh+h.reused;
+    const top=[{task:"Boss",tokens:s.tokens},...s.agents].filter(a=>a.tokens?.turns).sort((a,b)=>b.tokens.fresh-a.tokens.fresh),most=top[0]?.tokens.fresh||1;
+    const notes=h.findings.filter(f=>RX[f.code]).map(f=>[f,RX[f.code](f)]);
+    const cure=i=>[["照住以下做法，用少啲 token 完成同樣嘅工作：","Finish the same work with fewer tokens by following these points:"][i],...new Set(notes.map(([,x])=>"- "+x[2+i]))].join("\n");
+    return `<article class="card plain case ${h.verdict}"><h3>${esc(s.title)}</h3><p class="verdict">${T(...VERDICT[h.verdict])}</p>${h.turns?`<div class="nums"><div><b>${big(h.fresh)}</b>${T("新 token","new tokens")}</div><div><b>${big(h.reused)}</b>${T(`重用，佔 ${Math.round(100*h.reused/(all||1))}%`,`reused, ${Math.round(100*h.reused/(all||1))}% of all`)}</div><div><b>${big(s.tokens.context)}</b>${T("對話而家嘅長度","conversation length now")}</div>${h.saved?`<div><b>~${big(h.saved)}</b>${T("估計可以慳","could be saved")}</div>`:""}</div>
+      <div class="bars">${top.slice(0,6).map(a=>`<div><span>${esc(a.task)}</span><span>${big(a.tokens.fresh)}</span><i style="--n:${Math.max(1,100*a.tokens.fresh/most)}%"></i></div>`).join("")}${top.length>6?`<p class="dim">${T(`仲有 ${top.length-6} 個 agents`,`${top.length-6} more agents`)}</p>`:""}</div>`:""}
+      ${notes.map(([f,x])=>`<div class="rx"><p>${f.who?esc(f.who):"Boss"}: ${T(esc(x[0]),esc(x[1]))}</p>${f.detail?`<p><code>${esc(f.detail)}</code></p>`:""}<p>${T("處方："+esc(x[2]),"Remedy: "+esc(x[3]))}</p></div>`).join("")}${h.more?`<p class="dim">${T(`仲有 ${h.more} 項`,`${h.more} more`)}</p>`:""}
+      ${notes.length?`<div class="line"><button type="button" data-zh="${esc(cure(0))}" data-en="${esc(cure(1))}">${T("複製處方畀 Claude Code","Copy the remedies for Claude Code")}</button></div>`:h.turns?`<p class="rx">${T("冇發現明顯浪費，唔使食藥。","No obvious waste. No medicine needed.")}</p>`:""}</article>`}).join("")}
 function hero(){
   const run=[],rest=[];
   (S.tasks||[]).forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,T("定時任務","Scheduled task")]);else if(t.enabled)rest.push([true,t.id,t.name,T(...((n)=>["下次 "+n[0],"Next "+n[1]])(at(t.next_run_at)))])});
@@ -329,7 +370,8 @@ function hero(){
   const fig=(b,k,n,d,job)=>`<figure class="${b?"boss ":""}${st}">${animal(b,k,st,job)}<figcaption><b>${esc(n)}</b><span>${d}</span></figcaption></figure>`;
   $("stage").innerHTML=show.slice(0,8).map(([b,k,n,d,w,,job])=>`<div class="team">${fig(b,k,n,d,job)}${w?.length?`<div class="under">${w.slice(0,12).map(a=>fig(false,a.type,a.task,esc(a.type),jobOf(a))).join("")}${w.length>12?`<p class="sign">${T(`仲有 ${w.length-12} 個`,`${w.length-12} more`)}</p>`:""}</div>`:""}</div>`).join("")+(show.length>8?`<p class="sign">${T(`仲有 ${show.length-8} 隊`,`${show.length-8} more teams`)}</p>`:"")}
 $("top").innerHTML=[[T("粉紅磷蝦","Pink krill"),"Claude Code boss","","#f3b52c"],[T("藍色磷蝦","Blue krill"),T("定時任務 boss","Scheduled task boss"),nightKrill,"#d3203a"]].map(([n,j,c,t])=>`<figure>${pet("krill",1,c,"",t)}<figcaption><b>${n}</b><span>${j}</span></figcaption></figure>`).join("");
-$("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill").map(([k,p])=>`<figure>${pet(k,0)}<figcaption><b>${T(p.n,EN[k])}</b><span>${p.job==="其他類型"?T("其他類型","Other types"):p.job}</span></figcaption></figure>`).join("");
+$("low").innerHTML=Object.entries(chain).filter(([k])=>k!=="krill"&&k!=="doctor").map(([k,p])=>`<figure>${pet(k,0)}<figcaption><b>${T(p.n,EN[k])}</b><span>${p.job==="其他類型"?T("其他類型","Other types"):p.job}</span></figcaption></figure>`).join("");
+$("clean").innerHTML=`<figure>${pet("doctor",0)}<figcaption><b>${T("醫生蝦","Doctor shrimp")}</b><span>${T("效率部門","Efficiency department")}</span></figcaption></figure>`;
 $("pets").innerHTML=[[T("而家嘅食物鏈","Current food chain",1),chain],[T("之前嘅海洋生物","Earlier sea life",1),{...past,lobster:pets.lobster,mantis:pets.mantis}],[T("其他動物","Other animals",1),Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set],group)=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(group===2?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${T(k==="krill"?"磷蝦，側身彎住":p.n,EN[k])}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">Boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">Agent</button></figure>`).join("")+"</div>").join("");
 const marks=()=>document.querySelectorAll("#cast .pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
 $("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;const k=b.dataset.crew;
@@ -360,9 +402,11 @@ $("faq").innerHTML=[
   [T("我撳錯咗唔批准","I did not allow it by mistake"),`<p>${T("重新載入頁面，佢會再問你。","Reload the page and it will ask again.")}</p>`],
   [T("我想移除","I want to remove it"),`<p>${T("喺 Claude desktop app 嘅設定檔 claude_desktop_config.json 刪走 agent-monitor 嗰項，再重開個 app。","Delete the agent-monitor entry from the desktop app's settings file, claude_desktop_config.json, then reopen the app.")}</p>`],
   [T("佢睇唔到咩？","What can it not show?"),`<p>${T('成個 account 正在運行嘅對話清單，同埋定時任務入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code">claude.ai/code</a> 睇。','A list of every running chat in your account, and the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code">claude.ai/code</a>.')}</p>`],
+  [T("醫生蝦冇顯示 token","The doctor shows no tokens"),`<p>${T("要用新版嘅 agent_monitor.py。去 GitHub 下載，取代舊嗰個檔案，再重開 Claude desktop app。","It needs the newer agent_monitor.py. Get it from GitHub, replace the old file, then reopen the Claude desktop app.")}</p>`],
   [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。","Your data is read live and never written into this page. The screen shows instructions, folder names and commands, so check it before you share it.")}</p>`]].map(box).join("");
-$("guide").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;
-  try{await navigator.clipboard.writeText(b.dataset.copy);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});
+drawDoctor();
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy],[data-zh]");if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.copy||b.dataset[document.documentElement.dataset.show]);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});
 const link=(id,on)=>$(id).innerHTML=on?T("已連接","Connected"):T("未連接","Not connected");link("s-link",false);link("c-link",false);
 // Three pages in one file, chosen by the part of the address after #.
 {const views=document.querySelectorAll("[data-view]"),tabs=document.querySelectorAll("#nav a"),show=first=>{const h=location.hash.slice(1),v=[...views].some(x=>x.dataset.view===h)?h:"dashboard";
@@ -385,9 +429,9 @@ const gone=["needs_reauth","server_not_connected","server_not_found","blocked_by
   },e=>{link("s-link",false);if(gone.includes(e.code)||!S.tasks){S.tasks=gone.includes(e.code)?[]:S.tasks;$("s-list").innerHTML=""}
     note("s-note",["讀唔到定時任務。","Could not read your scheduled tasks."],why[e.code]||(S.tasks?.length?["顯示緊上次嘅資料，陣間會再試。","Showing the last data. It will try again soon."]:["重新載入頁面再試。","Reload the page to try again."]))});
   watch("host:agent-monitor","get_agents",{hours:24},(d,ev)=>{
-    if(!Array.isArray(d?.sessions))throw 0;S.code=d.sessions;link("c-link",true);S.code.forEach(s=>s.wait=s.status!=="running"&&s.agents.some(a=>a.status==="running"));drawCode();$("hint").hidden=true;
+    if(!Array.isArray(d?.sessions))throw 0;S.code=d.sessions;link("c-link",true);S.code.forEach(s=>s.wait=s.status!=="running"&&s.agents.some(a=>a.status==="running"));drawCode();drawDoctor();$("hint").hidden=true;
     note("c-note",!d.found?["呢部機搵唔到 Claude Code 紀錄。","No Claude Code records were found on this computer."]:d.sessions.length?[`最近 24 個鐘有 ${d.sessions.length} 個 sessions。`,count(d.sessions.length,"session")+" in the last 24 hours."]:["最近 24 個鐘冇 agents 開過工。","No agents have worked in the last 24 hours."],stamp(ev));
-  },e=>{link("c-link",false);if(gone.includes(e.code)||!S.code){S.code=null;$("c-list").innerHTML="";$("hint").hidden=false}
+  },e=>{link("c-link",false);if(gone.includes(e.code)||!S.code){S.code=null;$("c-list").innerHTML="";$("hint").hidden=false;drawDoctor()}
     note("c-note",S.code?["暫時讀唔到你部機，顯示緊上次嘅資料。","Your computer cannot be reached right now. Showing the last data."]:why[e.code]||["未駁到你部機。呢部分只可以喺 Claude desktop app 入面睇。","Not connected to your computer. This part only works inside the Claude desktop app."])});
 })();
 }

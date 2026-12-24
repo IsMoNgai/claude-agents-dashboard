@@ -1,8 +1,12 @@
 """Made-up Claude Code records, so tests and previews never touch real ones."""
 import json
 import time
+from itertools import count
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+COUNTER = count()
 
 
 def stamp(age):
@@ -22,9 +26,27 @@ def user(age, content):
             "message": {"role": "user", "content": content}}
 
 
-def assistant(age, block, stop=None):
+def assistant(age, block, stop=None, usage=(200, 3000, 20000, 400), key=None, model="sample-model"):
+    """usage: new input, written to cache, reused from cache, output. Lines of one message share a key."""
+    names = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
     return {"type": "assistant", "timestamp": stamp(age), "message": {
-        "role": "assistant", "model": "sample-model", "content": [block], "stop_reason": stop}}
+        "role": "assistant", "id": key or f"msg-{next(COUNTER)}", "model": model, "content": [block],
+        "stop_reason": stop, "usage": dict(zip(names, usage))}}
+
+
+def result(age, key, value="ok", error=False):
+    return user(age, [{"type": "tool_result", "tool_use_id": key, "content": value, "is_error": error}])
+
+
+def wasteful():
+    """A session with habits the doctor should notice."""
+    rows = [user(300, "Refactor the auth module and add tests")]
+    for turn in range(6):       # the same unchanged file, read six times
+        call = {**tool("Read", file_path="/projects/sample-app/src/auth.py"), "id": f"read-{turn}"}
+        rows += [assistant(290 - turn, call, usage=(300, 6000, 160000, 500)), result(289 - turn, f"read-{turn}", "x" * 8000)]
+    log = {**tool("Bash", command="cat build.log"), "id": "log"}
+    return rows + [assistant(200, log, usage=(300, 9000, 170000, 300)), result(199, "log", "y" * 90000),
+                   assistant(2, text("Now writing the tests."), usage=(300, 26000, 175000, 900))]
 
 
 AGENTS = {
@@ -48,7 +70,7 @@ def write(root):
     folder.mkdir(parents=True)
     lines = lambda rows: "".join(json.dumps(row) + "\n" for row in rows)
     (folder.parent.parent / "session.jsonl").write_text(
-        lines([user(300, "Refactor the auth module and add tests")]), encoding="utf-8")
+        lines(wasteful()), encoding="utf-8")
     for key, (kind, task, rows) in AGENTS.items():
         (folder / f"agent-{key}.jsonl").write_text(lines(rows), encoding="utf-8")
         (folder / f"agent-{key}.meta.json").write_text(

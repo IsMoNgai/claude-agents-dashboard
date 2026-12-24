@@ -4,7 +4,7 @@ A pixel art ocean that shows what a person's Claude agents are doing. Other peop
 
 ## Files
 
-- `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has three pages: `#dashboard`, `#characters`, `#help`.
+- `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has four pages: `#dashboard`, `#doctor`, `#characters`, `#help`.
 - `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or shows a simpler local page with no option.
 - `setup.bat`: runs `--setup` on Windows.
 - `tests/`: `sample.py` holds made-up records. Never use real ones in tests, screenshots or examples.
@@ -41,12 +41,21 @@ python tests/check_private.py
 - Bosses wear a suit; agents do not. Krill are the default bosses: pink for Claude Code, blue for scheduled tasks.
 - States: `run` working, `rest` asleep, `warn` no update for 10 minutes. `props` holds what a working character carries.
 
+## How the doctor works
+
+- `checkup()` in `agent_monitor.py` finds wasteful habits and returns codes and numbers, never sentences. `RX` in `index.html` turns each code into a problem and a remedy in both languages. Add a new check in both places, with a test.
+- Count tokens once per message id: Claude Code writes one message over several lines and repeats its usage on each.
+- Keep facts and judgement apart. Token counts are exact; the limits at the top of `agent_monitor.py` are rules of thumb, and savings are estimates marked with `~`.
+- Suggest only what the records show. Good work must come out as `fine`.
+- The doctor shrimp (`doctor` in `chain`) always wears its white coat, so it has no suit version.
+
 ## Connectors
 
 The artifact must declare `Claude Code Remote` with `list_triggers`, and `host:agent-monitor` with `get_agents`. If you rename a tool, change `index.html`, `agent_monitor.py`, `README.md` and this file together.
 
 ## Not done yet
 
+- The doctor has only been tried on made-up records. Compare it with `/usage` or `/context` in a real session.
 - `setup.bat` and the live connection have not been tried on a real Windows computer.
 - The local page inside `agent_monitor.py` is in Cantonese only.
 - There is no licence, so others may not have the right to reuse the code. The owner decides.

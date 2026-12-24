@@ -24,6 +24,11 @@ from pathlib import Path
 
 STALE_AFTER = 600    # unfinished but silent this many seconds: "quiet"
 SETTLE_AFTER = 30    # last entry is plain text and silent this long: "done"
+
+# The doctor shrimp's rules of thumb. Token counts are exact; these limits are judgement calls.
+LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
+BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
+CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
 MAIN_ACTIVE = 600    # show sessions without agents if active this recently
 
@@ -73,6 +78,15 @@ class Transcript:
         self.pending = {}
         self.recent = []
         self.tools = 0
+        self.usage = {}      # message id -> token counts; one message can fill several lines
+        self.context = self.peak = 0
+        self.calls = {}      # tool call id -> (tool, detail, is a repeated read)
+        self.reads = {}      # file -> parts read since it last changed
+        self.repeats = {}    # file -> times read again without a change
+        self.commands = {}   # command -> times run
+        self.wasted = 0      # characters returned by repeated reads
+        self.big = []        # (characters, tool, detail)
+        self.failed = 0
         self.end = None      # "done", "stopped", "text" or None
 
     def update(self):
@@ -112,6 +126,7 @@ class Transcript:
             for block in blocks:
                 if block.get("type") == "tool_result":
                     self.pending.pop(block.get("tool_use_id"), None)
+                    self.result(block)
                 elif block.get("type") == "text":
                     text = block.get("text") or ""
                     if text.startswith("[Request interrupted"):
@@ -120,10 +135,13 @@ class Transcript:
                     elif not self.prompt and not entry.get("isMeta") and not text.startswith("<"):
                         self.prompt = clip(text, 600)
             return
-        self.model = message.get("model") or self.model
+        if message.get("model") != "<synthetic>":
+            self.model = message.get("model") or self.model
+            self.count(message)
         for block in blocks:
             if block.get("type") == "tool_use":
                 action = describe(block.get("name"), block.get("input"))
+                self.call(block, action["detail"])
                 self.pending[block.get("id")] = action
                 self.recent = (self.recent + [action])[-6:]
                 self.tools += 1
@@ -134,6 +152,53 @@ class Transcript:
         if message.get("stop_reason") == "end_turn":
             self.end = "done"
 
+    def count(self, message):
+        usage = message.get("usage")
+        if not isinstance(usage, dict):
+            return
+        number = lambda key: usage[key] if isinstance(usage.get(key), int) else 0
+        new, written, reused = (number(k) for k in (
+            "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+        key = message.get("id") or len(self.usage)
+        self.usage[key] = (new, written, reused, number("output_tokens"))
+        self.context = new + written + reused
+        self.peak = max(self.peak, self.context)
+
+    def call(self, block, detail):
+        name, given = block.get("name"), block.get("input")
+        given = given if isinstance(given, dict) else {}
+        path, again = str(given.get("file_path") or ""), False
+        if name == "Read" and path:
+            part = (given.get("offset"), given.get("limit"))
+            seen = self.reads.setdefault(path, set())
+            again = part in seen
+            seen.add(part)
+            if again:
+                self.repeats[path] = self.repeats.get(path, 0) + 1
+        elif name in ("Edit", "Write") and path:
+            self.reads.pop(path, None)
+        elif name in ("Bash", "PowerShell") and given.get("command"):
+            command = clip(given["command"], 120)
+            self.commands[command] = self.commands.get(command, 0) + 1
+        self.calls[block.get("id")] = (name, detail, again)
+
+    def result(self, block):
+        name, detail, again = self.calls.pop(block.get("tool_use_id"), ("", "", False))
+        content = block.get("content")
+        parts = content if isinstance(content, list) else [{"text": content}]
+        size = sum(len(p["text"]) for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str))
+        if again:
+            self.wasted += size
+        elif size > BIG_RESULT:
+            self.big = sorted(self.big + [(size, name, detail)], key=lambda x: -x[0])[:20]
+        if block.get("is_error"):
+            self.failed += 1
+
+    def tokens(self):
+        new, written, reused, output = (sum(u[i] for u in self.usage.values()) for i in range(4))
+        return {"fresh": new + written + output, "reused": reused, "output": output,
+                "turns": len(self.usage), "context": self.context, "peak": self.peak}
+
     def status(self, now):
         idle = now - (self.last or self.path.stat().st_mtime)
         if self.end in ("done", "stopped"):
@@ -141,6 +206,55 @@ class Transcript:
         if self.end == "text" and not self.pending and idle > SETTLE_AFTER:
             return "done"
         return "quiet" if idle > STALE_AFTER else "running"
+
+
+def checkup(patients):
+    """Look for avoidable token use. patients: [(who, agent type or None, Transcript)].
+
+    Returns totals, a verdict, and findings that the dashboard puts into words.
+    """
+    found, total, saved = [], {"fresh": 0, "reused": 0, "output": 0, "turns": 0}, 0
+
+    def add(weight, code, who, **facts):
+        found.append({"weight": weight, "code": code, "who": who, **facts})
+
+    for who, kind, item in patients:
+        own = item.tokens()
+        for key in total:
+            total[key] += own[key]
+        if own["peak"] > LONG_CONTEXT:
+            add(3, "context", who, tokens=own["peak"])
+        repeats = sum(item.repeats.values())
+        if repeats >= 3:
+            path, times = max(item.repeats.items(), key=lambda x: x[1])
+            waste = item.wasted // CHARS_PER_TOKEN
+            saved += waste
+            add(2, "reread", who, times=repeats, tokens=waste,
+                detail="/".join(path.replace("\\", "/").split("/")[-2:]))
+        if item.big:
+            size, name, detail = item.big[0]
+            waste = sum(b[0] - BIG_RESULT for b in item.big) // CHARS_PER_TOKEN
+            saved += waste
+            add(2, "output", who, times=len(item.big), tokens=size // CHARS_PER_TOKEN,
+                detail=clip(f"{name}: {detail}", 120))
+        if item.commands:
+            command, times = max(item.commands.items(), key=lambda x: x[1])
+            if times >= 5:
+                add(1, "command", who, times=times, detail=command)
+        if item.failed >= 5 and item.failed * 5 >= item.tools:
+            add(2, "failed", who, times=item.failed, of=item.tools)
+        everything = own["fresh"] + own["reused"]
+        if own["turns"] >= 10 and own["fresh"] > 100_000 and own["reused"] * 2 < everything:
+            add(2, "cache", who, percent=round(100 * own["reused"] / everything))
+        if kind and own["fresh"] > 20_000 and item.tools <= 2 and item.end == "done":
+            add(1, "small", who, tokens=own["fresh"], times=item.tools)
+        if kind == "Explore" and own["fresh"] > 50_000 and any(
+                m in item.model for m in ("opus", "fable", "mythos")):
+            add(1, "model", who, tokens=own["fresh"], detail=item.model)
+    found.sort(key=lambda f: -f["weight"])
+    score = sum(f["weight"] for f in found)
+    verdict = "none" if not total["turns"] else "fine" if not score else "watch" if score < 5 else "heavy"
+    return {**total, "verdict": verdict, "saved": saved, "findings": found[:8], "more": max(0, len(found) - 8)}
 
 
 class Monitor:
@@ -172,6 +286,7 @@ class Monitor:
             "prompt": item.prompt, "status": status, "current": current,
             "text": item.text, "recent": item.recent[::-1], "tools": item.tools,
             "model": item.model, "started": item.started, "last": item.last,
+            "tokens": item.tokens(),
         }
 
     def snapshot(self, hours):
@@ -189,11 +304,14 @@ class Monitor:
                     agents = [self.agent(p, now) for p in paths]
                 except OSError:
                     continue        # file removed while we were looking
+                health = checkup([(None, None, info)] + [
+                    (a["task"], a["type"], self.files[p]) for a, p in zip(agents, paths)])
                 order = {"running": 0, "quiet": 1, "stopped": 2, "done": 2}
                 agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
                 sessions.append({
                     "id": main.stem, "title": clip(info.prompt or "未命名 Untitled session", 120),
                     "cwd": info.cwd, "last": newest, "agents": agents,
+                    "health": health, "tokens": info.tokens(),
                     "status": info.status(now), "text": info.text, "started": info.started,
                     "current": list(info.pending.values())[-1] if info.pending else None,
                 })

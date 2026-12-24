@@ -53,7 +53,7 @@ def main():
             page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
             page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
             page.add_init_script(FAKE % (json.dumps(sample.tasks()), online if connected else OFFLINE))
-            for view in ("dashboard", "characters", "help"):
+            for view in ("dashboard", "doctor", "characters", "help"):
                 page.goto((ROOT / "index.html").as_uri() + "#" + view)
                 page.wait_for_timeout(900)
                 if page.evaluate("document.documentElement.scrollWidth>innerWidth"):

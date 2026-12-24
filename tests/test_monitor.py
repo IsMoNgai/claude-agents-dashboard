@@ -49,6 +49,52 @@ class MonitorTest(unittest.TestCase):
             handle.write(line[40:] + "\n")
         self.assertEqual(self.states(monitor)["reading"], "done")
 
+    def follow(self, rows):
+        path = self.agents / "agent-extra.jsonl"
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        item = agent_monitor.Transcript(path)
+        item.update()
+        return item
+
+    def codes(self, item, kind=None):
+        return {f["code"] for f in agent_monitor.checkup([("x", kind, item)])["findings"]}
+
+    def test_tokens_of_one_message_are_counted_once(self):
+        lines = [sample.assistant(5, sample.text("a"), usage=(10, 20, 30, 1), key="same"),
+                 sample.assistant(4, sample.text("b"), usage=(10, 20, 30, 40), key="same"),
+                 sample.assistant(3, sample.text("c"), usage=(1, 2, 60, 4), key="next")]
+        tokens = self.follow(lines).tokens()
+        self.assertEqual((tokens["fresh"], tokens["reused"], tokens["turns"]), (77, 90, 2))
+        self.assertEqual((tokens["context"], tokens["peak"]), (63, 63))
+
+    def test_doctor_finds_waste(self):
+        health = agent_monitor.Monitor(self.root).snapshot(24)["sessions"][0]["health"]
+        found = {f["code"]: f for f in health["findings"]}
+        self.assertEqual(set(found), {"context", "reread", "output"})
+        self.assertEqual(found["reread"]["times"], 5)
+        self.assertEqual(found["reread"]["tokens"], 10000)
+        self.assertEqual(health["saved"], 10000 + 12500)
+        self.assertEqual(health["verdict"], "heavy")
+
+    def test_doctor_leaves_good_work_alone(self):
+        read = lambda key: {**sample.tool("Read", file_path="/a.py"), "id": key}
+        edit = lambda key: {**sample.tool("Edit", file_path="/a.py"), "id": key}
+        rows = [sample.assistant(9, (read if n % 2 else edit)(str(n))) for n in range(12)]
+        item = self.follow(rows)
+        self.assertEqual(item.repeats, {})
+        self.assertEqual(agent_monitor.checkup([("x", None, item)])["verdict"], "fine")
+        self.assertEqual(agent_monitor.checkup([("x", None, self.follow([sample.user(1, "hi")]))])["verdict"], "none")
+
+    def test_doctor_other_findings(self):
+        fails = [row for n in range(6) for row in (
+            sample.assistant(9, {**sample.tool("Bash", command="make"), "id": str(n)}),
+            sample.result(8, str(n), "no", True))]
+        self.assertEqual(self.codes(self.follow(fails)), {"failed", "command"})
+        cold = [sample.assistant(9, sample.text("a"), usage=(0, 30000, 5000, 10)) for _ in range(12)]
+        self.assertEqual(self.codes(self.follow(cold)), {"cache"})
+        costly = [sample.assistant(9, sample.text("a"), "end_turn", (0, 60000, 0, 9), model="claude-opus-5-6")]
+        self.assertEqual(self.codes(self.follow(costly), "Explore"), {"small", "model"})
+
     def test_local_page_refuses_other_host_names(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), None)
         port = server.server_address[1]
