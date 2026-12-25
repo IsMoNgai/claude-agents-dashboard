@@ -46,7 +46,7 @@ On the live page, **Start** opens a new conversation in the Claude desktop app, 
 
 Every agent has a job, judged from its type, task and tools: checker, planner, researcher, data analyst, writer or builder. The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
-**Fire** hides a boss or an agent from the screen. It paces under the others with its box until you press **Hire back**. It does not stop the work unless you [allow that](#really-stop-work).
+**Fire** hides a boss or an agent from the screen. It paces along the seabed at the foot of the page with its box until you press **Hire back**. It does not stop the work unless you [allow that](#really-stop-work).
 
 ## Files
 

@@ -69,9 +69,10 @@ svg.d{display:block;width:100%;height:auto}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}.tiles>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;align-items:center}.tiles svg{width:44px;height:44px;grid-row:span 2}.tiles b{font-size:var(--h2,26px);line-height:1.1}
 @media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}#overview .tank{margin-top:16px}#overview .tank>div{flex-basis:300px}#needs{margin-top:20px}#n-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}#n-list .card{border-left:8px solid var(--red);grid-template-columns:64px minmax(0,1fr) auto;gap:0 14px;padding:10px 14px;margin:0;align-items:center}.old{display:block;margin-top:12px;max-width:none}.old .card{padding-inline:0}#try{width:fit-content;max-width:100%}#try .line{gap:8px 20px}#n-list .card svg{max-width:64px;height:auto}
 .ask{flex:1 1 100%;margin-top:6px}
-/* Those only hidden pace up and down with their box until they are hired back. */
-#waiting{position:relative;height:206px;margin-top:20px;overflow:hidden}#waiting figure{position:absolute;bottom:0;left:0;width:170px;margin:0;text-align:center;animation:pace var(--t) steps(90) infinite;animation-delay:var(--d)}#waiting figure>svg{width:120px;height:auto;animation:turn var(--t) step-end infinite;animation-delay:var(--d)}#waiting .pack{animation:none}
-#waiting figcaption{background:var(--panel);border-radius:2px;padding:6px 8px;margin-top:4px}#waiting figcaption button{margin-top:4px}#waiting figure:hover,#waiting figure:focus-within,#waiting figure:hover>svg,#waiting figure:focus-within>svg{animation-play-state:paused}#waiting figure:hover,#waiting figure:focus-within{z-index:1}
+/* Those only hidden pace along the seabed with their box until they are hired back. The strip
+   overlaps the bed, so that their feet touch the sand. */
+#waiting{position:relative;z-index:1;height:226px;margin-bottom:-134px;overflow:hidden}#waiting figure{position:absolute;bottom:0;left:0;width:170px;margin:0;text-align:center;animation:pace var(--t) steps(90) infinite;animation-delay:var(--d)}#waiting figure>svg{width:120px;height:auto;animation:turn var(--t) step-end infinite;animation-delay:var(--d)}#waiting .pack{animation:none}
+#waiting figure>svg{display:block;margin:auto}#waiting figcaption{background:var(--panel);color:var(--ink);border-radius:2px;padding:6px 8px;margin-bottom:4px}#waiting figcaption button{margin-top:4px}#waiting figure:hover,#waiting figure:focus-within,#waiting figure:hover>svg,#waiting figure:focus-within>svg{animation-play-state:paused}#waiting figure:hover,#waiting figure:focus-within{z-index:1}
 @keyframes pace{50%{left:calc(100% - 170px)}}@keyframes turn{50%{transform:scaleX(-1)}}
 @media(prefers-reduced-motion:reduce){#waiting{display:flex;flex-wrap:wrap;gap:12px;height:auto}#waiting[hidden]{display:none}#waiting figure{position:static}}
 .stars{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;margin-top:4px}.stars button.star{background:none;border:0;margin:0;padding:6px 4px;min-width:0;min-height:0;line-height:0;box-shadow:none}.stars .star svg{width:26px;height:26px}.why{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.why .pickb{padding:4px 10px}.extra{display:flex;align-items:center;gap:8px;margin-top:8px}.extra svg{width:44px;height:auto}
@@ -169,7 +170,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 
 <div class="sign more" id="try" hidden></div>
 <div id="needs" hidden><h2 class="sign"><span class="t"><span lang="zh-HK">要你理</span><span lang="en">Needs you</span></span></h2><div id="n-list"></div></div>
-<div id="stage"></div><div id="waiting" role="group" aria-label="等緊你請返 Waiting to be hired back" hidden></div></section>
+<div id="stage"></div></section>
 <section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">總結</span><span lang="en">Summary</span></span></h2></div><div class="pick" id="range" role="group" aria-label="時間範圍 Time range"><button class="pickb" type="button" data-days="1"><span class="t"><span lang="zh-HK">24 個鐘</span><span lang="en">24 hours</span></span></button><button class="pickb" type="button" data-days="7"><span class="t"><span lang="zh-HK">7 日</span><span lang="en">7 days</span></span></button><button class="pickb" type="button" data-days="30"><span class="t"><span lang="zh-HK">30 日</span><span lang="en">30 days</span></span></button></div><div class="card plain" id="overview" hidden></div><div class="card plain" id="ranking" hidden></div><div class="card plain" id="activity" hidden></div></section>
 <section class="band" id="chats"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude 對話</span><span lang="en">Claude chats</span></span></h2><p class="dim" id="k-note"><span class="t"><span lang="zh-HK">連接緊…</span><span lang="en">Connecting…</span></span></p></div><div class="list" id="k-list"></div></section>
 <section class="band" id="code"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude Code 工作</span><span lang="en">Claude Code sessions</span></span></h2><p class="dim" id="c-note"><span class="t"><span lang="zh-HK">連接緊你部機…</span><span lang="en">Connecting to your computer…</span></span></p></div><div class="pick" id="projects" role="group" aria-label="Project"></div><div class="list" id="c-list"></div>
@@ -224,7 +225,7 @@ footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
 .sand{background:var(--speck) 0 0/64px 48px,var(--sand);color:var(--ink)}
 </style>
 <footer>
-<div id="bed" aria-hidden="true"></div><div class="band sand"></div></footer>
+<div id="waiting" role="group" aria-label="等緊你請返 Waiting to be hired back" hidden></div><div id="bed" aria-hidden="true"></div><div class="band sand"></div></footer>
 
 <script>
 {
@@ -431,7 +432,7 @@ let pacing="";
 function drawWaiting(){
   const l=Object.entries(fired).filter(([,v])=>!v?.stopped).reverse().slice(0,innerWidth<=600?1:4),box=$("waiting"),key=JSON.stringify(l);
   box.hidden=!l.length;if(key===pacing)return;pacing=key;      // drawn only on a change, so nobody jumps back to the start
-  box.innerHTML=l.map(([id,v],i)=>`<figure style="--t:${36+i*8}s;--d:-${i*11}s">${sad(id,v)}<figcaption><b class="clamp one">${esc(firedName(v))}</b><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></figcaption></figure>`).join("")}
+  box.innerHTML=l.map(([id,v],i)=>`<figure style="--t:${36+i*8}s;--d:-${i*11}s"><figcaption><b class="clamp one">${esc(firedName(v))}</b><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></figcaption>${sad(id,v)}</figure>`).join("")}
 function drawFired(){
   drawWaiting();
   const l=Object.entries(fired).reverse();$("fired").hidden=!l.length;
