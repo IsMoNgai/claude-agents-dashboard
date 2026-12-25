@@ -234,19 +234,25 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 body.dragging{user-select:none;cursor:grabbing}
 #o-more{position:relative;z-index:2;margin:12px auto 0!important}
 @keyframes say{from{opacity:0;margin-top:9px}}@keyframes hop{50%{transform:translateY(-3px)}}
-/* The town has three floors, stacked like a building. The chosen one lies on top; the front edges of
-   the others look out below it, in the dark, and rise when they are picked. */
-#floors{margin-top:12px}#stack{position:relative;margin:12px calc(-1*var(--side)) 0;transition:height .4s steps(6)}
-.floor{position:absolute;inset-inline:0;pointer-events:none;transition:top .4s steps(6);z-index:calc(3 - var(--k))}
-.floor:not(.on){cursor:pointer}.floor:not(.on) .iso{filter:brightness(.62) saturate(.75)}.floor:not(.on):hover .iso{filter:brightness(.85)}.floor:not(.on) :is(.set path,.level){pointer-events:auto}
-.floor:not(.on) .iso *{animation:none!important}.floor:not(.on) .name,.floor.on .level{display:none}.level{position:absolute;left:var(--tip);bottom:4px;transform:translateX(-50%);padding:2px 10px;background:var(--panel);border-radius:2px;line-height:1.35;white-space:nowrap}
+/* The town has four floors, stacked like a building, and none of them ever moves. Pick one, and those
+   above it turn nearly invisible; those below look out from under it, in the dark. */
+#floors{margin-top:12px}#stack{position:relative;margin:12px calc(-1*var(--side)) 0}
+.floor{position:absolute;inset-inline:0;pointer-events:none;z-index:calc(4 - var(--k))}.floor .iso{transition:filter .6s steps(6)}.iso>*{transition:opacity .6s steps(6)}
+.floor.down{cursor:pointer}.floor.down .iso{filter:brightness(.62) saturate(.75)}.floor.down:hover .iso{filter:brightness(.85)}.floor.down .set path,.floor:not(.on) .level{pointer-events:auto;cursor:pointer}
+/* Only those on their way between that floor and the chosen one stay in full view up there. */
+.floor.up .iso>:not(.seen){opacity:.07}.floor.up:hover .iso>:not(.seen){opacity:.3}.floor.up.busy .iso>.stairs{opacity:.6}
+.floor:not(.on) .iso>*,.floor:not(.on) .iso>:not(.seen) *{animation:none!important}.floor:not(.on) .name:not(.seen),.floor.on .level{display:none}.level{position:absolute;left:var(--tip);bottom:4px;transform:translateX(-50%);padding:2px 10px;background:var(--panel);border-radius:2px;line-height:1.35;white-space:nowrap}
+.floor.up .level{bottom:auto;top:var(--sign)}
+/* Those who have finished walk about, chat and play. The little ones at home are only there for fun. */
+.iso .left>svg{scale:-1 1}#stack .step>svg{animation:hop .3s step-end infinite}.iso .kid,.iso .ball{width:calc(var(--u)*var(--n));pointer-events:none}
+.iso .mood{position:absolute;left:55%;bottom:calc(100% - var(--u)*9);width:calc(var(--u)*17);pointer-events:none;animation:say .2s steps(2)}.iso .mood.high{bottom:calc(100% + 1.35em + 6px - var(--u)*2)}
 #homes .who{--zz:#3b2a1c}#cave .who{--zz:light-dark(#1d4568,#ffffff)}#cave .who svg.rest{filter:saturate(.45) brightness(.9)}
-:root{--h-a:light-dark(#f7e2ae,#84704a);--h-b:light-dark(#efd699,#786540);--h-s:light-dark(#c0925a,#4a3a26);--i-a:light-dark(#e9f8fe,#6c9fc2);--i-b:light-dark(#d6f0fb,#6293b7);--i-s:light-dark(#86bfdb,#274f6e);--i-l:light-dark(#c9e9f6,#477ca0);--i-r:light-dark(#aedaee,#3a6c90)}
+:root{--c-a:light-dark(#f2fbf7,#7fa79c);--c-b:light-dark(#d5efe5,#6f978c);--c-s:light-dark(#8fc4b3,#2f5a50);--c-l:light-dark(#e3f5ee,#56867a);--c-r:light-dark(#cbe8dd,#487468);--h-a:light-dark(#f7e2ae,#84704a);--h-b:light-dark(#efd699,#786540);--h-s:light-dark(#c0925a,#4a3a26);--i-a:light-dark(#e9f8fe,#6c9fc2);--i-b:light-dark(#d6f0fb,#6293b7);--i-s:light-dark(#86bfdb,#274f6e);--i-l:light-dark(#c9e9f6,#477ca0);--i-r:light-dark(#aedaee,#3a6c90)}
 </style>
 <div data-view="office" hidden>
 <section class="band room" id="town"><div class="sign" id="o-head"></div>
 <div class="pick" id="floors" role="group" aria-label="樓層 Floor"></div>
-<div id="stack"><div class="floor" data-floor="office"><div class="iso" id="office"></div><b class="level"></b></div><div class="floor" data-floor="home"><div class="iso" id="homes"></div><b class="level"></b></div><div class="floor" data-floor="ice"><div class="iso" id="cave"></div><b class="level"></b></div></div>
+<div id="stack"><div class="floor" data-floor="ward"><div class="iso" id="ward"></div><b class="level"></b></div><div class="floor" data-floor="office"><div class="iso" id="office"></div><b class="level"></b></div><div class="floor" data-floor="home"><div class="iso" id="homes"></div><b class="level"></b></div><div class="floor" data-floor="ice"><div class="iso" id="cave"></div><b class="level"></b></div></div>
 <p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
 </div>
 <div data-view="doctor" hidden>
@@ -850,12 +856,12 @@ function example(){
     se("c",game,L("加最高分紀錄","Add a high score table"),{status:"done",last:now-900,text:L("做好，測試通過。","Done, and the tests pass."),tokens:tk(52000,80000),team:{tokens:52000,actions:49,files:4,agents:0},hours:hours([0,6],[3,25],[74,18]),health:well("watch",52000,[{code:"reread",weight:4,tokens:9000,times:5}])})];
   S.projects=[[shop,"web","a"],[essay,"writing","b"],[game,"code","c"]].map(([name,kind,id])=>({name,kind,report:null,sessions:["example-"+id]}));
   S.over={hours:days*24,now:{sessions:3,agents:2,hours:8,tokens:202000},before:{sessions:2,agents:4,hours:11,tokens:260000},usage:{now:150000,limit:0,most:210000}};
-  S.resting=[["d",essay,L("揀三本參考書","Pick three reference books"),3],["e",game,L("畫遊戲封面","Draw the cover of the game"),6],["f",L("示範：求職季","Example: job hunt"),L("寄暑期工申請","Apply for summer jobs"),93]].map(([id,project,title,d])=>({id:"example-"+id,project,title,cwd:"",last:now-d*DAY}));S.restingMore=0;
+  S.resting=[["d",essay,L("揀三本參考書","Pick three reference books"),3],["e",game,L("畫遊戲封面","Draw the cover of the game"),6],["f",L("示範：求職季","Example: job hunt"),L("寄暑期工申請","Apply for summer jobs"),93]].map(([id,project,title,d])=>({id:"example-"+id,project,title,cwd:"",last:now-d*DAY}));S.restingMore=0;where={"example-d":["office",3]};   // so that one goes home while you watch
   S.code.forEach(s=>s.wait=waiting(s))}
 function tryOut(on){
   only="";asking=null;
   if(on){kept={fired,picks,rates};fired={};picks={};rates={"example-b":{n:5,why:[]},"example-c":{n:4,why:[]},"example-a":{n:2,why:["cost"]}};S.demo=true;S.live=S.remote=S.canStop=false;example();note("c-note");$("hint").hidden=true}
-  else{({fired,picks,rates}=kept);S.demo=false;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
+  else{({fired,picks,rates}=kept);S.demo=false;where=null;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
   if(S.code)drawCode();drawDoctor();drawFired();drawPhone();hero()}
 function drawTry(){
   const box=$("try");box.hidden=!S.demo&&(!tried||!!S.code?.length||!!S.chats?.length);
@@ -888,8 +894,8 @@ const put=(cls,i,j,z,html,deep,at)=>{const[x,y]=iso(i,j,z);return`<div class="${
 // again. Being awake is only a pose: they hold no tool, because they are not at work.
 const AWAKE=600e3,stir=id=>room.awake.set(id,Date.now()+AWAKE);
 setInterval(()=>{room.awake.forEach((t,id)=>{if(t<=Date.now())room.awake.delete(id)});drawOffice()},10000);
-const room={floor:"office",awake:new Map(),here:new Map(),pick:"",card:""};
-const floors=Object.fromEntries([["office","office"],["home","homes"],["ice","cave"]].map(([k,id])=>[k,{box:$(id),el:$(id).parentElement,size:0,key:"",seats:[],people:new Map(),at:{x:0,y:0}}]));
+const room={floor:"office",awake:new Map(),pick:"",card:""};
+const floors=Object.fromEntries([["ward","ward"],["office","office"],["home","homes"],["ice","cave"]].map(([k,id])=>[k,{box:$(id),el:$(id).parentElement,size:0,key:"",seats:[],people:new Map(),at:{x:0,y:0}}]));
 // The room starts with six offices, 2 by 3, and gets a whole new side when there are more bosses, so
 // nobody has to move. SPOTS lists the offices in that order.
 const ROOMS=[[2,3],[3,3],[3,4],[4,4],[4,5]],SPOTS=[];
@@ -905,19 +911,23 @@ const house=(a,b,c,lit)=>{const H=30,pane=lit?"#ffe9a0":"#2c4a66",[l,r]=lit?["#f
 const BED=block(0,0,0,4,24,18,...wood)+block(4,0,0,32,24,7,...wood)+block(4,2,7,30,20,4,"#ffffff","#b9c6cf","#dbe5ea")+block(6,5,11,8,14,3,"#ffffff","#b9c6cf","#dbe5ea");
 const QUILT=c=>block(0,0,0,20,24,8,shade(c,.2),shade(c,-.25),c)+block(0,0,8,4,24,1,"#ffffff","#dbe5ea","#dbe5ea","");
 const KELP3=[[0,0,20],[6,4,28],[0,8,14]].map(([i,j,h])=>block(i,j,0,4,4,h,"#6fd394","#256b45","#3f9d6b")).join("")+block(4,2,12,6,2,4,"#6fd394","#2c7a4f","#3f9d6b");
+// In the hospital each project has a bed, a screen that shows its health, and its doctor next to them.
+const wardAt=n=>{const{bay}=plan(),[x,y]=SPOTS[n];return[x*bay[0]+Math.round(bay[0]*.36/2)*2,y*bay[1]+Math.round(bay[1]*.7/2)*2,0]};
+const clean=["#ffffff","#9fc4ba","#cfe6de"],COT=c=>block(0,0,0,4,18,16,...clean)+block(4,0,4,34,18,6,...clean)+block(5,2,10,8,14,3,"#ffffff","#b9c6cf","#dbe5ea")+block(14,0,10,24,18,3,shade(c,.3),shade(c,-.2),c)+block(38,0,0,3,18,12,...clean);
+const PULSE=h=>{const c=h>3?"#4fd08a":h>2?"#f3b52c":h?"#ff6a5d":"#7f93a8";let d="";(h?[0,0,5,-3,0,0]:[0,0,0,0,0,0]).forEach((up,k)=>{const j=2+k*2;d+=`M${2-j} ${(4+j)/2-21-up}h2v2h-2z`});return block(0,4,0,4,6,14,...clean)+block(0,0,14,4,16,14,...dark)+fill(c,d)};
 const frost=["#f4fcff","#7fb6d2","#a9d6ea"],ICEROCK=block(0,0,0,16,12,12,...frost)+block(2,2,12,8,6,8,...frost);
 const DEN=(a,b)=>block(0,0,0,a,b,0,"#2a5a80","","")+block(2,2,0,a-4,b-4,0,"#1d4568","","","")+block(0,0,0,4,b,10,...frost)+block(4,0,0,a-4,4,10,...frost);
 const SNOW=(a,b)=>block(0,0,0,a,b,6,"#ffffff","#a9d6ea","#cfeaf6")+block(4,2,6,a-10,b-6,4,"#ffffff","#a9d6ea","#cfeaf6","");
 // Each number is how far one icicle hangs down.
 const DRIPS=[4,6,9,14,8,5,3,4,7,11,16,9,5,3,5,8,6,4];
-const FLOOR={office:["var(--o-a)","var(--o-b)","var(--o-s)","var(--o-l)","var(--o-r)"],home:["var(--h-a)","var(--h-b)","var(--h-s)"],ice:["var(--i-a)","var(--i-b)","var(--i-s)","var(--i-l)","var(--i-r)"]};
+const FLOOR={office:["var(--o-a)","var(--o-b)","var(--o-s)","var(--o-l)","var(--o-r)"],home:["var(--h-a)","var(--h-b)","var(--h-s)"],ward:["var(--c-a)","var(--c-b)","var(--c-s)","var(--c-l)","var(--c-r)"],ice:["var(--i-a)","var(--i-b)","var(--i-s)","var(--i-l)","var(--i-r)"]};
 // info: how many desks each office needs, or whether each house or den has someone in it.
 function buildRoom(kind,cols,rows,info){
   const f=floors[kind],[one,two,edge,left,right]=FLOOR[kind],BAY=plan().bay,I=cols*BAY[0]+16,J=rows*BAY[1]+16,at=f.at={x:J+4,y:WALL+8},spots=SPOTS.slice(0,cols*rows);
   let a="",b="";for(let i=0;i<I;i+=16)for(let j=0;j<J;j+=16){const[X,Y]=iso(i,j);let d="";for(let s=-16;s<16;s+=2){const up=(s<0?-s-2:s)/2;d+=`M${X+s} ${Y+up}h2v${15-2*up}h-2z`}if((i+j)/16%2)b+=d;else a+=d}
-  f.tip=I+4;   // where its front corner is
+  Object.assign(f,{I,J,cols,rows,tip:I+4,back:J+4});   // tip and back: where its front and back corners are
   let set=block(0,0,-8,I,J,8,one,edge,edge)+fill(one,a)+fill(two,b);
-  if(kind==="office")for(const[a,b]of spots){const x=a*BAY[0],y=b*BAY[1],c=RUGS[(a+2*b)%RUGS.length];set+=block(x+6,y+8,0,BAY[0]-8,BAY[1]-14,0,shade(c,-.18),"","","")+block(x+10,y+12,0,BAY[0]-16,BAY[1]-22,0,c,"","","")}
+  if(kind==="office"||kind==="ward")for(const[a,b]of spots){const x=a*BAY[0],y=b*BAY[1],c=kind==="ward"?"#8fd0bb":RUGS[(a+2*b)%RUGS.length];set+=block(x+6,y+8,0,BAY[0]-8,BAY[1]-14,0,shade(c,-.18),"","","")+block(x+10,y+12,0,BAY[0]-16,BAY[1]-22,0,c,"","","")}
   if(left)for(const[side,len,c]of[["j",J,left],["i",I,right]]){
     set+=panel(side,0,len,0,WALL,c)+panel(side,0,len,0,4,edge)+panel(side,0,len,WALL,WALL+3,edge);
     if(kind==="ice")for(let s=0;s<len;s+=2)set+=panel(side,s,2,WALL-DRIPS[s/2%DRIPS.length],WALL,"#ffffff");
@@ -926,26 +936,47 @@ function buildRoom(kind,cols,rows,info){
   spots.forEach(([a,b],n)=>{const x=a*BAY[0]+8,y=b*BAY[1]+8;
     if(kind==="office")for(let k=-1;k<info[n];k++){const[i,j]=seatAt(n,k),boss=k<0,w=boss?28:18;
       out.push(put("set",i-6,j-6,0,CHAIR,i+j-2,at),put("set",i+16,j-w/2,0,DESK(w,boss),i+j+22,at))}
+    else if(kind==="ward"){const w=x+2,c=HOUSES[(a+3*b)%HOUSES.length];out.push(put("set",w,y,0,PULSE(info[n]?info[n]-1:0),w+y,at),put("set",w+10,y+2,0,COT(info[n]?c:"#c8d8d2"),w+y+24,at))}
     else if(kind==="home"){const[i,j]=bedAt(n,0),c=HOUSES[(a+2*b)%HOUSES.length];
-      out.push(put("set",x,y,0,house(BAY[0]-14,BAY[1]-14,c,info[n]),x+y,at),put("set",i-14,j-12,2,BED,i+j-4,at),put("set",i+4,j-12,9,QUILT(c),i+j+12,at))}
+      out.push(put("set",x,y,0,house(BAY[0]-14,BAY[1]-14,c,info[n]),x+y,at),put("set",i-14,j-12,2,BED,i+j-4,at),put("set",i+4,j-12,9,QUILT(c),i+j+12,at));
+      for(let k=0;k<info[n];k++){const[a,b,z]=nestAt(n,k);out.push(put("set",a-6,b-5,z-3,NEST(c),a+b-2,at))}}
     else{const[i,j]=bedAt(n,0),w=Math.min(56,BAY[0]-16),d=Math.min(40,BAY[1]-14);
       out.push(put("set",i-20,j-d/2,0,DEN(w,d),i+j-20,at),put("set",i+2,j-d/2+6,0,SNOW(w-24,d-8),i+j+14,at))}});
   const far=[[I-16,2],[2,J-16]];
   if(kind==="office"){out.push(put("set",I-14,2,0,PLANT,I-8,at),put("set",2,J-14,0,PLANT,J-8,at),put("set",2,BAY[1]-4,0,COOLER,BAY[1]+10,at));if(BAY[1]>=80)out.push(put("set",0,J-46,0,SHELF(26),J-32,at))}
-  else far.forEach(([i,j])=>out.push(put("set",i,j,0,kind==="home"?KELP3:ICEROCK,i+j+6,at)));
-  f.box.innerHTML=out.join("");f.box.style.setProperty("--w0",I+J+8);f.box.style.setProperty("--h0",(I+J)/2+WALL+20);f.people.clear()}
-// Every floor fits the width of the page, so nobody has to scroll sideways. The chosen one is on top.
+  else far.forEach(([i,j])=>out.push(put("set",i,j,0,kind==="ice"?ICEROCK:kind==="ward"?PLANT:KELP3,i+j+6,at)));
+  f.people.forEach(vanish);f.box.innerHTML=out.join("");f.box.style.setProperty("--w0",I+J+8);f.box.style.setProperty("--h0",(I+J)/2+WALL+20);f.people.clear()}
+// Every floor fits the width of the page, so nobody has to scroll sideways, and each lies at its own
+// height whichever is chosen. The signs of those above stand in the open, over the back corner.
 function stackUp(){
   const wide=$("stack").clientWidth;if(!wide)return;
-  const order=[room.floor,...Object.keys(floors).filter(k=>k!==room.floor)],step=Math.max(58,Math.min(120,Math.round(wide*.11))),tall={};
-  for(const k of order){const o=floors[k].box.style,u=Math.min(3,wide/o.getPropertyValue("--w0"));o.setProperty("--u",u+"px");tall[k]=Math.round(u*o.getPropertyValue("--h0"))}
-  order.forEach((k,n)=>{const{el,box}=floors[k];el.style.setProperty("--k",n);el.style.setProperty("--tip",(wide-box.offsetWidth)/2+floors[k].tip*parseFloat(box.style.getPropertyValue("--u"))+"px");el.style.top=tall[room.floor]+n*step-tall[k]+"px";el.classList.toggle("on",!n);box.toggleAttribute("inert",!!n)});
-  $("stack").style.height=tall[room.floor]+2*step+"px"}
+  const order=Object.keys(floors),now=order.indexOf(room.floor),step=Math.max(58,Math.min(120,Math.round(wide*.11)));let base=0;
+  for(const k of order){const f=floors[k],o=f.box.style;f.u=Math.min(3,wide/o.getPropertyValue("--w0"));o.setProperty("--u",f.u+"px");f.tall=Math.round(f.u*o.getPropertyValue("--h0"));f.off=(wide-f.u*o.getPropertyValue("--w0"))/2;base=Math.max(base,f.tall)}
+  const on=floors[room.floor];
+  order.forEach((k,n)=>{const f=floors[k],{el}=f,up=n<now;f.foot=base+n*step;f.top=f.foot-f.tall;el.style.top=f.top+"px";el.style.setProperty("--k",n);
+    el.style.setProperty("--tip",(up?on.off+on.back*on.u:f.off+f.tip*f.u)+"px");el.style.setProperty("--sign",base-on.tall+n*step-f.top+"px");
+    el.classList.toggle("on",n===now);el.classList.toggle("up",up);el.classList.toggle("down",n>now);f.box.toggleAttribute("inert",n!==now)});
+  order.slice(1).forEach((k,n)=>stairs(floors[order[n]],floors[k],wide,step,n));
+  $("stack").style.height=base+(order.length-1)*step+"px"}
+// The stairs hang on the front edge of a floor and end on the one below it, on the side with more room.
+// top: where they start. foot: where they end, as a place on the floor below. down: a point on each tread.
+function stairs(a,b,wide,step,n){
+  const u=a.u,tipA=a.off+a.u*a.tip,tipB=b.off+b.u*b.tip,lean=(tipA-tipB)/2,left=lean?lean>0:!n,N=Math.max(4,Math.min(12,Math.round((step+Math.abs(lean))/u/7))),even=x=>Math.round(x/2)*2;
+  const from=Math.max(10,even(left?(wide*.16-a.off)/u-4:a.I+a.J+4-(wide*.84-a.off)/u)),end=from+N*6,X=a.off+u*(left?end-3:a.I+a.J+11-end);
+  const drop=(b.foot-22*b.u-Math.abs(tipB-X)/2-a.foot+12*u)/u-(end+7-(left?a.I:a.J))/2,z=k=>-Math.round(drop*(k+1)/N),x=(X-b.off)/b.u;
+  const key=[left,from,N,Math.round(drop),a.I,a.J].join();if(a.key2!==key||!a.box.contains(a.stairs)){
+    let art="";const c=[clean,wood,frost][n],at=(p,q,h,w,d,t,...o)=>left?block(p,a.J+q,h,w,d,t,...o):block(a.I+q,p,h,d,w,t,...o);
+    for(let k=0;k<N;k++)art+=at(from+k*6,0,z(k)-3,6,14,3,...c)+(k%2?"":at(from+k*6+2,12,z(k),2,2,11,...c));
+    a.stairs?.remove();a.box.insertAdjacentHTML("beforeend",put("set stairs",0,0,0,art,1,a.at));a.stairs=a.box.lastElementChild;a.key2=key}
+  const bi=even(x-15),bj=even(b.I+b.J-7-x);
+  a.way={top:left?{hub:[from+2,a.J-11]}:{hub:[a.I-11,from+2],col:a.I-11},foot:left?{hub:[bi,b.J-11]}:{hub:[b.I-11,bj],col:b.I-11},
+    down:[-1,...Array(N).keys()].map(k=>{const p=from+k*6+(k<0?8:3),h=k<0?0:z(k);return left?[p,a.J+7,h]:[a.I+7,p,h]})}}
 addEventListener("resize",()=>{if(inOffice())drawOffice()});
 // Where a boss is depends on how long ago it last said something: at a desk for a day, then at home,
 // and after two weeks under the ice. Any news brings it back to its desk at the next refresh.
 const DAY=86400,WINTER=14*DAY,idle=s=>Date.now()/1000-s.last,atDesk=s=>idle(s)<DAY;
-const FLOORS={office:[["辦公室","Office"],["撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。","Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the submarine."]],
+const FLOORS={ward:[["醫院","Hospital"],["每個 project 有自己嘅醫生蝦。佢哋會行樓梯落辦公室，同跟開嗰隊傾偈。","Every project has its own doctor shrimp. They take the stairs to the office to talk with their team."]],
+  office:[["辦公室","Office"],["撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。","Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the submarine."]],
   home:[["屋企","Homes"],["一日冇動靜就返屋企瞓。你喺嗰個對話講句嘢，佢就返工。","After a day without news they sleep at home. Write in their conversation and they come back to work."]],
   ice:[["冰底","Under the ice"],["兩個禮拜冇動靜就落嚟冬眠。你喺嗰個對話講句嘢，佢就返工。","After two weeks without news they sleep here. Write in their conversation and they come back to work."]]};
 // Puts a list of bosses on a floor: a place for each, which they keep for as long as they are here.
@@ -957,19 +988,29 @@ function settle(kind,all,info){
   const places=Array.from({length:cols*rows},(_,n)=>info(list.find(s=>s.id===f.seats[n]))),key=[plan().bay,cols,rows,places].join();
   if(f.key!==key){f.key=key;buildRoom(kind,cols,rows,places)}
   return list}
-// Draws whoever is on a floor, and touches only what changed.
+// Draws whoever is on a floor, and touches only what changed. free: whoever has nothing to do.
 function people(kind,here){
-  const f=floors[kind],on=room.floor===kind;
-  f.people.forEach((v,id)=>{if(!here.has(id)){v.el.remove();v.tag?.remove();f.people.delete(id)}});
+  const f=floors[kind];
+  f.people.forEach((v,id)=>{if(!here.has(id)){vanish(v);f.people.delete(id)}});
   here.forEach((p,id)=>{
-    let v=f.people.get(id);if(!v){v={el:document.createElement("button")};v.el.type="button";v.el.className="who";v.el.dataset.who=id;f.box.append(v.el);if(p.k<0){v.tag=document.createElement("div");v.tag.className="name";f.box.append(v.tag)}f.people.set(id,v)}
-    const picked=on&&room.pick===id;if(picked)stir(id);if(p.st==="rest"&&room.awake.get(id)>Date.now())p.st="";
-    const look=[p.st,p.job,p.role,JSON.stringify(cast)].join();
-    if(v.look!==look){v.look=look;v.el.innerHTML=p.off?offDuty(p.s,p.st):animal(p.k<0,p.role||p.s.id,p.st,p.job)}
-    const svg=v.el.firstElementChild.viewBox.baseVal,[i,j,z]=p.at,[x,y]=iso(i,j,z),X=x+f.at.x,Y=y+f.at.y,set=(el,o)=>Object.entries(o).forEach(([n,q])=>el.style.setProperty(n,q));
-    set(v.el,{"--n":svg.width,"--x":X-(svg.width-8)/2-1,"--y":Y+4-svg.height,"z-index":i+j+2});v.el.setAttribute("aria-label",p.name);v.el.title=p.name;v.el.setAttribute("aria-pressed",picked);v.el.classList.toggle("talk",picked);if(v.tag)v.tag.hidden=picked;
-    if(v.tag){const text=`<b class="clamp one">${esc(p.name)}${p.more>0?` +${p.more}`:""}</b>`;if(v.text!==text)v.tag.innerHTML=v.text=text;v.tag.classList.toggle("hot",!!p.hot);set(v.tag,{"--x":X,"--y":Y+2-svg.height})}});
-  if(on)room.here=here}
+    let v=f.people.get(id);if(!v){v={id,kind,host:kind,el:document.createElement("button"),kids:[],mood:"",tired:Date.now()+Math.random()*9e3};v.el.type="button";v.el.className="who";v.el.dataset.who=id;f.box.append(v.el);if(p.k<0){v.tag=document.createElement("div");v.tag.className="name";f.box.append(v.tag)}f.people.set(id,v)}
+    v.picked=room.pick===id;if(v.picked)stir(id);v.free=!!p.doc||p.st==="rest";v.p=p;v.st=v.free&&room.awake.get(id)>Date.now()?"":p.st;
+    if(v.todo&&!v.free&&!v.todo.moving)back(v);
+    v.el.setAttribute("aria-label",p.name);v.el.title=p.name;v.el.setAttribute("aria-pressed",v.picked);v.el.classList.toggle("talk",v.picked);
+    if(v.tag){const text=`<b class="clamp one">${esc(p.name)}${p.more>0?` +${p.more}`:""}</b>`;if(v.text!==text)v.tag.innerHTML=v.text=text;v.tag.classList.toggle("hot",!!p.hot)}
+    if(kind==="home")for(let k=v.kids.length;k<kidsOf(id);k++){const el=document.createElement("i");el.className="kid";el.setAttribute("aria-hidden","true");f.box.append(el);v.kids.push({el,nest:nestAt(p.n,k),now:nestAt(p.n,k)})}
+    stand(v);v.kids.forEach(c=>baby(v,c))});}
+const standing=id=>{for(const f of Object.values(floors)){const v=f.people.get(id);if(v)return v.host===room.floor?v.p:undefined}};
+const put2=(el,f,[i,j,z],w,o)=>{const[x,y]=iso(i,j,z);for(const[n,q]of Object.entries({"--n":w,"--x":x+f.at.x+o[0],"--y":y+f.at.y+o[1],"z-index":Math.round(i+j)+2}))el.style.setProperty(n,q)};
+const vanish=v=>{v.el.remove();v.tag?.remove();v.ball?.remove();v.kids.forEach(c=>c.el.remove())};
+// Puts one person where they are now: at their own place, or somewhere on their way.
+function stand(v){
+  const p=v.p,st=v.todo||v.heard&&v.free?"":v.st,look=[st,p.doc,p.job,p.role,v.mood,JSON.stringify(cast)].join(),f=floors[v.host];
+  if(v.look!==look){v.look=look;v.el.innerHTML=(p.doc?doctor(p.doc,st):p.off?offDuty(p.s,st):animal(p.k<0,p.role||p.s.id,st,p.job))+(v.mood?`<i class="mood${v.tag?" high":""}">${BUBBLE(v.mood)}</i>`:"")}
+  if(v.el.parentNode!==f.box)f.box.append(v.el,...v.tag?[v.tag]:[]);
+  const svg=v.el.firstElementChild.viewBox.baseVal,at=v.now||p.at;put2(v.el,f,at,svg.width,[-(svg.width-8)/2-1,4-svg.height]);
+  const seen=v.host!==room.floor&&!!v.todo&&(v.kind===room.floor||v.todo.some(t=>t.on===room.floor));v.el.classList.toggle("seen",seen);v.tag?.classList.toggle("seen",seen);v.el.classList.toggle("left",!!v.todo&&!!v.left);v.el.classList.toggle("step",!!v.todo&&!!v.todo[0]?.go&&!v.picked);
+  if(v.tag){v.tag.hidden=v.picked;put2(v.tag,f,at,1,[0,2-svg.height]);v.tag.style.removeProperty("z-index")}}
 function drawOffice(){
   if(!inOffice()){for(const f of Object.values(floors))f.size=0;room.floor="office";room.pick="";return}
   const live=s=>s.status==="running"||s.wait||s.needs?1:0,rest=away();
@@ -978,33 +1019,150 @@ function drawOffice(){
   // Six offices, houses and dens or more, whether or not anyone is in. A floor shrinks only once the page has been left.
   const teams=settle("office",all.office,s=>(s?.agents.length||0)>2?plan().seats.length:2),desk=new Map();
   teams.forEach(s=>{const bay=floors.office.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,plan().seats.length);
-    desk.set(s.id,{s,at:seatAt(bay,-1),k:-1,name:s.title,more:s.agents.length-crew.length,hot:!!need,st:need?"warn":s.wait?"run":pose(s.status),job:s.wait||s.task?"list":jobOf(s)});
-    s.agents.filter(a=>crew.includes(a)).forEach((a,k)=>desk.set(s.id+"/"+a.id,{s,a,at:seatAt(bay,k),k,name:a.task,st:pose(a.status),job:jobOf(a),role:roleOf(a)}))});
-  people("office",desk);const shown={office:teams.length};
-  for(const kind of["home","ice"]){const list=settle(kind,all[kind],s=>s?1:0);shown[kind]=list.length;
-    people(kind,new Map(list.map(s=>[s.id,{s,off:1,at:bedAt(floors[kind].seats.indexOf(s.id),kind==="home"?12:4),k:-1,name:s.title,st:"rest"}])))}
+    desk.set(s.id,{s,n:bay,at:seatAt(bay,-1),k:-1,name:s.title,more:s.agents.length-crew.length,hot:!!need,st:need?"warn":s.wait?"run":pose(s.status),job:s.wait||s.task?"list":jobOf(s)});
+    s.agents.filter(a=>crew.includes(a)).forEach((a,k)=>desk.set(s.id+"/"+a.id,{s,a,n:bay,at:seatAt(bay,k),k,name:a.task,st:pose(a.status),job:jobOf(a),role:roleOf(a)}))});
+  people("office",desk);
+  const docs=(S.projects||[]).filter(p=>p.sessions.length||p.report).map(p=>({id:"doc:"+p.name,title:p.name,task:1,p,...keyPoint(p)})),duty=settle("ward",docs,d=>d?d.health+1:0),shown={office:teams.length,ward:duty.length};
+  people("ward",new Map(duty.map(s=>{const n=floors.ward.seats.indexOf(s.id);return[s.id,{s,n,doc:s.p.kind||"general",ids:s.p.sessions,health:s.health,at:wardAt(n),k:-1,name:s.title,st:s.verdict==="none"&&!s.p.report?"":"run"}]})));
+  for(const kind of["home","ice"]){const list=settle(kind,all[kind],s=>s?kind==="home"?kidsOf(s.id):1:0);shown[kind]=list.length;
+    people(kind,new Map(list.map(s=>{const n=floors[kind].seats.indexOf(s.id);return[s.id,{s,off:1,n,at:bedAt(n,kind==="home"?12:4),k:-1,name:s.title,st:"rest"}]})))}
   // The signs: how many are on each floor, and what the chosen one is.
-  const total={office:all.office.length,home:all.home.length,ice:all.ice.length+(S.restingMore||0)},now=room.floor,[title,text]=FLOORS[now];
+  const total={ward:docs.length,office:all.office.length,home:all.home.length,ice:all.ice.length+(S.restingMore||0)},now=room.floor,[title,text]=FLOORS[now];
   const say=(el,html)=>{if(el.said!==html)el.innerHTML=el.said=html};
   say($("o-head"),`<h2>${T(...title)}</h2><p class="dim">${T(...text)}</p>`);
   if(!$("floors").children.length)$("floors").innerHTML=Object.keys(FLOORS).map(k=>`<button class="pickb" type="button" data-floor="${k}"></button>`).join("");
   for(const b of $("floors").children){const k=b.dataset.floor;b.setAttribute("aria-pressed",k===now);say(b,T(`${FLOORS[k][0][0]} ${total[k]}`,`${FLOORS[k][0][1]} ${total[k]}`,1));say(floors[k].el.lastElementChild,T(...FLOORS[k][0],1))}
-  stackUp();
+  stackUp();moved();
   const extra=total[now]-shown[now];$("o-more").hidden=!extra;
-  if(extra)say($("o-more"),now==="office"?T(`仲有 ${extra} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(extra,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1):T(`仲有 ${extra} 隻瞓緊`,`${extra} more asleep`,1));
+  if(extra)say($("o-more"),now==="office"?T(`仲有 ${extra} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(extra,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1):now==="ward"?T(`仲有 ${extra} 個醫生，<a href="#doctor">喺醫生頁睇晒</a>`,`${count(extra,"more doctor")}, <a href="#doctor">all on the Doctor page</a>`,1):T(`仲有 ${extra} 隻瞓緊`,`${extra} more asleep`,1));
   drawCard()}
 // What whoever was picked says, in a box over their head.
 function drawCard(){
-  const p=room.here.get(room.pick),card=$("o-card");card.hidden=!p;if(!p){room.pick="";room.card=card.innerHTML="";return}
+  const p=standing(room.pick),card=$("o-card");card.hidden=!p;if(!p){room.pick="";room.card=card.innerHTML="";return}
   const x=p.a||p.s,text=x.text?" "+esc(x.text):"",ask=!p.a&&Object.hasOwn(SAYS,p.s.needs)&&SAYS[p.s.needs],close=`<button class="quiet" type="button" data-more="">${T("閂咗佢","Close",1)}</button>`,details=`<button class="quiet" type="button" data-more="${esc(p.s.id)}">${T("詳情","Details",1)}</button>`;
   let html;
-  if(p.off){const s=p.s,again=resume(s),past=span(idle(s)),known=[...(S.code||[]),...(S.chats||[])].some(x=>x.id===s.id);
+  if(p.doc){const d=DOCTORS[p.doc]||DOCTORS.general,m=p.s.point;
+    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${T(d[0][0]+" · "+d[1][0],d[0][1]+" · "+d[1][1],1)}</p>${hearts(p.health)}<p class="clamp says">${T(esc(m.zh),esc(m.en),1)}</p><div class="line">${details}${close}</div>`}
+  else if(p.off){const s=p.s,again=resume(s),past=span(idle(s)),known=[...(S.code||[]),...(S.chats||[])].some(x=>x.id===s.id);
     html=`<h3 class="clamp">${esc(s.title)}</h3><p class="dim">${s.project||s.cwd?esc(nameOf(s))+" · ":""}${T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1)}</p><p class="says">${room.floor==="ice"?T("好凍呀… 喺嗰個對話講句嘢，我就起身返工。","Brrr… Write in our conversation and I'll get up and come to work.",1):T("我喺屋企抖緊。喺嗰個對話講句嘢，我就返工。","I'm resting at home. Write in our conversation and I'll come to work.",1)}</p>${again?`<details data-k="again"${open.has("again")?" open":""}><summary>${T("喺 terminal 繼續","Carry on in a terminal",1)}</summary>${again}</details>`:""}<div class="line">${known?details:""}${fireButton(s.id,s.title)}${close}</div>`}
   else{const says=ask?T(...ask,1):!p.a&&p.s.wait?T("我等緊班 agents 做完。","I'm waiting for my agents.",1):x.status==="running"?(x.current?T("我而家","Right now:",1)+" "+act(x.current):T("等陣，我諗緊下一步…","One moment, I'm thinking…",1)):x.status==="quiet"?T("我好耐冇更新喇，可能卡住咗。","I've been quiet for a while. I may be stuck.",1):x.status==="stopped"?T("我停咗手喇。","I've stopped.",1)+text:T("我瞓醒喇！份工做完咗。","I'm awake! The job is done.",1)+text;
     html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p><p class="clamp says">${says}</p><div class="line">${p.s.task?"":details+fireButton(room.pick,p.name,p.a?p.role:"",x.status==="running")}${close}</div>`}
   if(room.card!==html)card.innerHTML=room.card=html;placeCard()}
-// Another floor comes up. Nobody stays picked.
-function ride(kind){if(!floors[kind]||kind===room.floor)return;room.floor=kind;room.pick="";asking=null;drawOffice()}
+// Looks at another floor. Nobody stays picked, and whoever was out on the old one is back in place.
+function ride(kind){if(!floors[kind]||kind===room.floor)return;floors[room.floor].people.forEach(v=>{if(!v.todo?.moving)rest(v)});room.floor=kind;room.pick="";asking=null;drawOffice()}
+// Life in the town. Whoever has finished gets up now and then, to walk, chat or play. Those at work, and
+// those who need the owner, stay where they are, so that nobody is missed. Under the ice all sleep.
+// Along i and j run free lanes: one before each row of rooms, and one between two columns.
+const column=(f,c)=>c*plan().bay[0]+(c===f.cols?5:2);
+const nestAt=(n,k)=>{const[i,j]=bedAt(n,0);return[i+32,j+(k?-14:6),5]},NEST=c=>block(0,0,0,12,10,3,"#fff6df",shade(c,-.25),c);
+const kidsOf=id=>[...id].reduce((n,c)=>n*31+c.charCodeAt()>>>0,7)%3?1:2;
+const BABY=["....kkkkkk..|..kkbbbbbbk.|.kbbbbeebbbk|kbbbbbehebbk|kbbbbbeeebbk|kdbbbbbbppk.|.kdbbbbbbk..|.kdblblkk...|kkdbbkd.d...|kdkddk......|.kk.kk......","....kkkkkk..|..kkbbbbbbk.|.kbbbbbbbbbk|kbbbbbbbbbbk|kbbbbbkkkbbk|kdbbbbbbppk.|.kdbbbbbbk..|.kdblblkk...|kkdbbkd.d...|kdkddk......|.kk.kk......"];
+const kidArt=(s,awake)=>{const c=cast.boss!=="chain"?(pets[cast.boss]||past[cast.boss]||chain.krill).c:s.chat?chatKrill:(pets.krill||chain.krill).c;return scene(BABY[awake?0:1],{k:"var(--k)",b:shade(c,.25),d:shade(c,-.15),l:shade(c,.75),e:"#1b1016",h:"#ffffff",p:"#f0708c"})};
+const SIGNAL={dots:".....|.....|n.n.n|.....|.....",heart:".r.r.|rrrrr|rrrrr|.rrr.|..r..",note:"..nnn|..n.n|..n..|nnn..|nnn..",fish:".bb.b|bnbbb|bbbbb|.bb.b|.....",drop:"..b..|..b..|.bbb.|bbbbb|.bbb.",warn:"..r..|..r..|..r..|.....|..r..",pill:"...rr|..rrr|.nrr.|nnn..|nn...",sun:"y.y.y|.yyy.|yyyyy|.yyy.|y.y.y"};
+const BUBBLE=icon=>{const g=["..kkkkkkkkkkk..",".kwwwwwwwwwwwk.",...Array(7).fill("kwwwwwwwwwwwwwk"),".kwwwwwwwwwwwk.","..kkkwwkkkkkk..","....kwk........",".....k........."].map(r=>[...r]);SIGNAL[icon].split("|").forEach((r,y)=>[...r].forEach((v,x)=>{if(v!==".")g[y+3][x+5]=v}));return scene(g.map(r=>r.join("")).join("|"),{k:INK,w:"#ffffff",n:INK,r:"#e0243c",b:"#3f8fd0",y:"#e09a1c"})};
+const BALL=scene("..kkkk..|.krrwwk.|krrrwwwk|krrrwwwk|kwwwrrrk|kwwwrrrk|.kwwrrk.|..kkkk..",{k:INK,r:"#e8505b",w:"#ffffff"});
+// A place: at is where they sit or lie, via the way out of it, and hub the nearest spot on a lane.
+function placeOf(kind,n,k=-1){
+  const r=SPOTS[n][1],b=plan().bay[1],f=floors[kind],row=q=>q*b+(q&&q<f.rows?1:5);
+  if(kind==="office"){const at=seatAt(n,k);return{at,via:[],hub:[at[0],row(at[1]-r*b<b/2?r:r+1)]}}
+  if(kind==="ward"){const at=wardAt(n);return{at,via:[],hub:[at[0],row(r+1)]}}
+  const at=bedAt(n,kind==="home"?12:4);return{at,via:[[at[0],r*b+Math.round((8+(b-14)*.85)/2)*2,2]],hub:[at[0],row(r+1)]}}
+const out=p=>[...p.via,[...p.hub,0]],into=p=>[[...p.hub,0],...[...p.via].reverse(),p.at];
+// The way from one hub to another: along a lane, and through one column if they are in different rows.
+function route(kind,a,b){
+  const f=floors[kind],c=a.col??b.col??column(f,Math.max(1,Math.min(f.cols,Math.round(a.hub[0]/plan().bay[0]))));
+  return[[...a.hub,0],...a.hub[1]===b.hub[1]&&!a.col&&!b.col?[]:[[c,a.hub[1],0],[c,b.hub[1],0]],[...b.hub,0]]}
+const lively=()=>inOffice()&&!document.hidden&&!drag&&!matchMedia("(prefers-reduced-motion:reduce)").matches,any=l=>l[Math.floor(Math.random()*l.length)];
+const go=(on,path)=>({go:path.map(p=>[...p]),on}),be=(n,say,left)=>({be:n,say,left});
+const homeOf=v=>placeOf(v.kind,v.p.n,v.p.k),spot=(i,j)=>({at:[i,j,0],via:[],hub:[i,j]});
+// Where a visitor stands: at the desk, on the lane behind it, or else on the lane in front.
+const beside=you=>spot(you.hub[0]+(you.at[1]>you.hub[1]?Math.round(plan().bay[0]*.15)*2:0),you.hub[1]);
+function rest(v){hush(v);v.todo=v.now=null;v.play=0;v.mood="";v.host=v.kind;v.tired=Date.now()+15e3+Math.random()*25e3;v.ball?.remove();v.ball=null;stand(v);v.kids.forEach(c=>{if(v.kind!==room.floor||!lively())c.now=c.nest;baby(v,c)})}
+// Someone is needed at work: straight back to the desk.
+function back(v){const p=homeOf(v),[i,j]=v.now||p.at,b=plan().bay[1],r=Math.max(0,Math.min(floors[v.kind].rows,Math.round(j/b)));v.mood="";v.todo=[go(v.kind,[...route(v.kind,{hub:[i,r*b+(r&&r<floors[v.kind].rows?1:5)]},p),...into(p)])];v.todo.moving=true}
+// One more gets up. What they do depends on the floor, and on who else has time.
+function liven(){
+  const kind=room.floor,f=floors[kind];if(!lively()||kind==="ice"||!f.u)return;
+  const l=[...f.people.values()],free=l.filter(v=>v.free&&!v.todo&&!v.play&&!v.picked&&!v.heard),v=any(free.filter(v=>v.tired<Date.now()));
+  if(!v||l.filter(v=>v.todo||v.play).length>=(innerWidth<=600?3:6))return;
+  const me=homeOf(v),b=plan().bay,trip=(to,...then)=>{v.now=[...me.at];v.trail=[];v.todo=[go(kind,[...out(me),...route(kind,me,to),...into(to)]),...then,go(kind,[...out(to),...route(kind,to,me),...into(me)])]};
+  const others=free.filter(o=>o!==v&&o.p.s.id!==v.p.s.id),near=any(others),what=any(kind==="ward"?["walk",...near?["chat"]:[]]:kind==="home"?["ball","ball","kids","walk",...near?["chat","chat"]:[]]:["drink","walk",...near?["chat","chat","chat"]:[]]);
+  if(what==="kids")v.play=60;
+  else if(what==="ball"){v.now=[...me.at];v.trail=[];v.todo=[go(kind,me.via),{...be(96,n=>n>82||n<8?"heart":"",false),ball:true},go(kind,[me.at])]}
+  else if(what==="drink")trip(spot(24,b[1]+1),be(30,n=>n<22&&n>4?"drop":"",true));
+  else if(what==="walk"){const r=1+Math.floor(Math.random()*f.rows);trip(spot(Math.floor(Math.random()*f.cols)*b[0]+Math.round(b[0]/4)*2,r*b[1]+(r<f.rows?1:5)),be(24,n=>n>6&&n<20?v.id.length%2?"note":"sun":"",Math.random()<.5))}
+  else{   // a visit. At home the other one gets up too; elsewhere they stay where they are.
+    const you=homeOf(near),talk=k=>n=>Math.floor(n/14)%2===k&&n%14>2?SMALL[(Math.floor(n/14)+k+v.id.length)%SMALL.length]:"",side=you.hub[0]>40?-1:1;
+    if(kind!=="home")trip(kind==="ward"?spot(you.hub[0]+30*side,you.hub[1]):beside(you),chat(near,84,talk,kind==="ward"?side>0:you.at[1]>you.hub[1]));
+    else{const i=you.at[0]+30,j=you.via[0][1];trip({at:[i,j,2],via:[],hub:[i,you.hub[1]]},{run(){if(!near.free||near.todo||near.play||near.picked||f.people.get(near.id)!==near||kind!==room.floor)return;
+      near.now=[...you.at];near.trail=[];near.todo=[go(kind,you.via),be(84,talk(0),false),go(kind,[you.at])];v.todo.splice(1,0,be(14,()=>"",true),be(84,talk(1),true))}})}}
+  stand(v)}
+// v talks with someone who stays in place. A sleeper wakes up to listen; whoever is at work goes on working.
+const chat=(o,n,talk,left)=>({be:n,left,with:o,say(k){if(floors[o.kind].people.get(o.id)!==o||o.todo)return"";o.heard=k>1;o.mood=k>1?talk(0)(k):"";stand(o);return talk(1)(k)}});
+const hush=v=>{const o=v.todo?.[0]?.with;if(o){o.heard=false;o.mood="";stand(o)}};
+const SMALL=["dots","fish","dots","heart","note"];
+// Everything that walks goes on by two steps, ten times a second.
+function tick(){
+  if(!lively())return;const busy=new Set();
+  for(const[kind,f]of Object.entries(floors))f.people.forEach(v=>{
+    if(v.todo&&!v.picked){for(let n=v.todo.moving?2:1;n--&&v.todo;)onward(v);stand(v)}
+    if(v.todo?.moving){busy.add(v.host);v.todo.forEach(t=>t.on&&busy.add(t.on))}
+    if(kind==="home"&&kind===room.floor&&v.host===kind)children(v)});
+  for(const[k,f]of Object.entries(floors))f.el.classList.toggle("busy",busy.has(k))}
+function onward(v){
+  const t=v.todo[0];if(!t)return rest(v);
+  if(t.go){
+    if(v.host!==t.on||!v.now){v.host=t.on;v.now=[...t.go[0]]}
+    const to=t.go[0];if(!to){v.todo.shift();return}
+    const[i,j]=v.now,a=Math.max(-2,Math.min(2,to[0]-i)),b=Math.max(-2,Math.min(2,to[1]-j));if(a!==b)v.left=a<b;
+    v.now=[i+a,j+b,to[2]];v.trail?.push(v.now);if(v.now[0]===to[0]&&v.now[1]===to[1])t.go.shift();if(!t.go.length)v.todo.shift()}
+  else if(t.run){v.todo.shift();t.run()}
+  else{if(t.left!==undefined)v.left=t.left;v.mood=t.say?.(t.be)||"";if(--t.be<0){v.mood="";v.todo.shift()}}
+  if(!v.todo.length)rest(v)}
+// The little ones follow in a line, run about on their own while the parent sleeps, or play ball.
+const LEAP=[0,5,9,11,12,11,9,5];
+function children(v){
+  const[[x,y]]=placeOf("home",v.p.n).via,t=v.todo?.[0],ball=t?.ball&&!v.picked,step=(a,b)=>a+Math.max(-2,Math.min(2,b-a));if(v.play)v.play--;
+  if(v.play===1)rest(v);
+  v.kids.forEach((c,k)=>{let to=c.nest;
+    if(v.play)to=[x+(Math.floor(v.play/12)%2^k?26:-12),y-(k?8:0),2];
+    else if(ball)to=[x+30,y-(k?10:0),2];
+    else if(v.todo&&v.trail){const n=v.trail.length-1-9*(k+1);if(n>0)to=[...v.trail[n]]}
+    const[i,j]=c.now;if(i===to[0]&&j===to[1]&&c.now[2]===to[2]){if(c.on!==!!(v.play||v.todo)){c.on=!!(v.play||v.todo);c.go=false;baby(v,c)}else if(c.go){c.go=false;baby(v,c)}return}
+    c.left=to[0]-i<to[1]-j;c.now=[step(i,to[0]),step(j,to[1]),to[2]>5?0:to[2]];c.on=c.go=true;baby(v,c)});
+  if(ball){if(!v.ball){v.ball=document.createElement("i");v.ball.className="ball";v.ball.innerHTML=BALL;floors.home.box.append(v.ball)}
+    const n=t.be%32,q=n<16?n:32-n;put2(v.ball,floors.home,[x+6+q,y,2+LEAP[t.be%8]],8,[-4,-7])}
+  else if(v.ball){v.ball.remove();v.ball=null}}
+function baby(v,c){
+  const look=[!!c.on,cast.boss].join();if(c.look!==look){c.look=look;c.el.innerHTML=kidArt(v.p.s,c.on)}
+  put2(c.el,floors.home,c.now,12,[-6,-9]);c.el.classList.toggle("left",!!c.left&&!!c.on);c.el.classList.toggle("step",!!c.go)}
+setInterval(tick,100);setInterval(liven,1500);
+// A doctor takes the stairs to the office and talks with a boss of its own project, the worst health first.
+const MOOD=h=>h>3?["heart","sun","note"]:h?["warn","pill","heart"]:["dots","heart","dots"];
+function rounds(){
+  if(!lively()||!["ward","office"].includes(room.floor)||!floors.ward.way)return;
+  const docs=[...floors.ward.people.values()];if(docs.some(v=>v.todo?.moving))return;
+  const seen=v=>[...floors.office.people.values()].filter(o=>!o.p.a&&v.p.ids.includes(o.id)&&!o.todo&&!o.picked&&!o.heard),v=docs.filter(v=>!v.todo&&!v.picked&&!v.heard&&!(v.seen>Date.now())&&seen(v).length).sort((a,b)=>(a.p.health||9)-(b.p.health||9))[0];if(!v)return;
+  const o=any(seen(v)),me=homeOf(v),you=homeOf(o),spot=beside(you),icons=MOOD(v.p.health),talk=k=>n=>Math.floor(n/14)%2===k&&n%14>2?k?icons[Math.floor(n/28)%3]:"dots":"",there=travel("ward",me,"office",spot),home=travel("office",spot,"ward",me);
+  v.seen=Date.now()+90e3;v.now=[...me.at];v.todo=[...there,chat(o,200,talk,you.at[1]>you.hub[1]),...home];v.todo.moving=true;stand(v)}
+setInterval(rounds,5000);
+// Who was on which floor when the page was last open. Whoever has moved since takes the stairs.
+let where=null;
+function moved(){
+  if(!where){where={};try{const w=JSON.parse(localStorage.getItem("where")||"{}");if(plain(w))where=w}catch{}}
+  const order=Object.keys(floors),now={};let late=0;
+  for(const kind of order)floors[kind].people.forEach((v,id)=>{if(v.p.a||v.p.s.task)return;now[id]=[kind,v.p.n];const old=Array.isArray(where[id])&&where[id][0];
+    if(old&&old!==kind&&floors[old]&&late<5&&lively()&&!v.todo)climb(v,old,where[id][1],late++*12)});
+  const next={...where,...now},keys=Object.keys(next);keys.slice(0,Math.max(0,keys.length-120)).forEach(k=>delete next[k]);
+  const text=JSON.stringify(next);if(text!==JSON.stringify(where)){where=next;if(!S.demo)try{localStorage.setItem("where",text)}catch{}}}
+// The way from a place on one floor to a place on the next one, up or down.
+function travel(from,a,to,b){
+  const order=Object.keys(floors),down=order.indexOf(to)>order.indexOf(from),way=floors[down?from:to].way,s=down?way.top:way.foot,e=down?way.foot:way.top,steps=down?way.down:[...way.down].reverse();
+  return[go(from,[...a?[...out(a),...route(from,a,s)]:[[...s.hub,0]],...down?steps:[]]),go(to,[...down?[]:steps,...route(to,e,b),...into(b)])]}
+function climb(v,old,n,wait){
+  const order=Object.keys(floors),b=order.indexOf(v.kind),down=b>order.indexOf(old),from=order[down?b-1:b+1],f=floors[from];if(!floors[down?from:v.kind].way)return;
+  const seat=from===old&&Number.isInteger(n)&&n>=0&&n<f.cols*f.rows?placeOf(old,n):null,path=travel(from,seat,v.kind,homeOf(v));
+  v.host=from;v.now=[...(seat?.at||path[0].go[0])];v.todo=[be(wait),...path];v.todo.moving=true;stand(v)}
 $("floors").onclick=e=>{const b=e.target.closest("[data-floor]");if(b)ride(b.dataset.floor)};
 // Everyone who is not at a desk. The computer sends them all, whatever period is chosen; chats come from their check-ins.
 function away(){
@@ -1015,7 +1173,7 @@ const offDuty=(s,st)=>cast.boss==="chain"?pet("krill",0,s.chat?chatKrill:"",st):
 const SAYS={answer:["我有嘢問你，等緊你答呀！","I have a question for you!"],allow:["可能要你批准，我先繼續到。","I probably need your permission to go on."],limit:["撞到用量上限，要等陣先。","I hit the usage limit and have to wait."]};
 // The box follows the head of whoever talks, and stays on the screen.
 function placeCard(){
-  const card=$("o-card"),f=floors[room.floor],el=f.people.get(room.pick)?.el;if(card.hidden||!el)return;
+  const card=$("o-card"),f=floors[room.floor],el=f.box.querySelector(".talk");if(card.hidden||!el)return;
   const home=card.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect(),u=parseFloat(f.box.style.getPropertyValue("--u")),mid=r.left+12*u,w=card.offsetWidth,left=Math.max(12,Math.min(mid-34,document.documentElement.clientWidth-w-12));
   card.style.left=left-home.left+"px";card.style.top=Math.max(r.top-home.top-12,card.offsetHeight+8-home.top-scrollY)+"px";card.style.setProperty("--tip",Math.max(16,Math.min(w-22,mid-left))+"px")}
 // The shark and the submarine, drawn by rule because they are round.
@@ -1094,8 +1252,8 @@ const SHOUT=[["救命呀！","Help!"],["放低我呀！","Put me down!"],["唔�
 const over=(x,y)=>["shark","sub"].find(id=>{const r=$(id).getBoundingClientRect();return x>r.left-14&&x<r.right+14&&y>r.top-24&&y<r.bottom+14});
 // In a full room people overlap, so a finger gets whoever's middle is nearest.
 function hit(e){const el=e.target.closest("[data-who]"),far=x=>{const r=x.getBoundingClientRect();return Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY)};
-  return!el||!e.clientX&&!e.clientY?el:[...floors[room.floor].people.values()].map(v=>v.el).reduce((a,b)=>far(b)<far(a)?b:a,el)}
-$("stack").addEventListener("pointerdown",e=>{const el=hit(e),p=el&&room.here.get(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
+  return!el||!e.clientX&&!e.clientY?el:[...floors[room.floor].box.querySelectorAll(".who")].reduce((a,b)=>far(b)<far(a)?b:a,el)}
+$("stack").addEventListener("pointerdown",e=>{const el=hit(e),p=el&&standing(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
 addEventListener("pointermove",e=>{
   if(!drag||e.pointerId!==drag.pointer)return;
   if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
@@ -1107,7 +1265,7 @@ addEventListener("pointermove",e=>{
   const craft=$("sub").firstChild;if(!craft.classList.contains("busy"))craft.classList.toggle("open",at==="sub")});   // the door opens for whoever is held next to it
 function letGo(){const d=drag;drag=null;if(!d?.ghost)return null;d.ghost.remove();d.el.classList.remove("held");document.body.classList.remove("dragging");["shark","sub"].forEach(id=>$(id).classList.remove("over"));$("shark").classList.remove("open");const craft=$("sub").firstChild;if(!craft.classList.contains("busy"))craft.classList.remove("open");sendPals(400);return d}
 addEventListener("pointerup",e=>{if(e.pointerId!==drag?.pointer)return;const d=letGo();if(!d)return;room.dragged=true;setTimeout(()=>room.dragged=false,50);
-  const at=over(e.clientX,e.clientY),p=room.here.get(d.id);if(!at||!p)return;const who={name:p.name,role:p.role||""};
+  const at=over(e.clientX,e.clientY),p=standing(d.id);if(!at||!p)return;const who={name:p.name,role:p.role||""};
   if(at==="sub")return fire(who,d.id);
   // Finished work has nothing to stop. For anything else the shark asks first: a stop cannot be undone.
   const x=p.a||p.s;if(p.off||["done","stopped"].includes(x.status)&&(p.a||!p.s.wait))return fire(who,d.id,"eaten");
@@ -1125,7 +1283,7 @@ $("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(
   if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
 addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
 $("stack").onclick=e=>{if(room.dragged){room.dragged=false;return}const other=e.target.closest(".floor:not(.on)");if(other)return ride(other.dataset.floor);const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;open.delete("again");const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<20)scrollBy(0,c.getBoundingClientRect().top-20)}};
-$("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;location.hash="#dashboard";setTimeout(()=>see(id),60)};
+$("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;if(id.startsWith("doc:"))return void(location.hash="#doctor");location.hash="#dashboard";setTimeout(()=>see(id),60)};
 function hero(){
   drawTry();drawOffice();
   const run=[],rest=[];
@@ -1153,7 +1311,7 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.10.0",NEWS=[["屋企同冰底變咗立體樓層，疊喺辦公室下面。揀邊層，邊層就升上嚟。","Homes and the ice are now floors below the office. Pick one and it comes up."],["一日冇動靜嘅老細會返屋企瞓，兩個禮拜就去冰底冬眠。喺嗰個對話講句嘢，佢就返工。","Bosses go home after a day without news, and under the ice after two weeks. Write in their conversation and they come back to work."]];
+const VERSION="0.11.0",NEWS=[["樓層企定唔郁。揀下面嗰層，上面嘅就變到幾乎透明。","The floors stay where they are. Pick a lower one, and those above it turn nearly invisible."],["收咗工嘅蝦會行樓梯返屋企，行下、玩下、傾下偈，仲會同 BB 蝦玩波。做緊嘢嘅留喺位。","Bosses who are done take the stairs home, walk, chat, and play ball with their little ones. Those at work stay at their desks."],["新醫院層：每個 project 嘅醫生蝦會落辦公室探班。","A new hospital floor. The doctor of each project visits its team in the office."]];
 $("mark").textContent="Krilltown "+VERSION;
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/krilltown/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[

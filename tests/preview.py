@@ -92,7 +92,10 @@ def check_local(browser, out):
         home.wait_for(state="attached")
         with (root / "sample-album" / "album.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(sample.user(1, "Now the holiday photos", "sample-album")) + "\n")
-        page.wait_for_timeout(2500)
+        try:  # they take the stairs
+            page.locator("#office [data-who=album]:not(.step)").wait_for(state="attached", timeout=20000)
+        except Error:
+            pass
         if home.count() or not desk.count():
             problems.append("local: whoever gets a new message should leave home and be at a desk")
         page.goto(f"http://127.0.0.1:{port}/#doctor")
@@ -304,24 +307,34 @@ def check_markup(browser, agents):
     return problems
 
 
+# Nobody gets up by themselves while the pages are checked one by one. check_life() looks at that.
+CALM = """{const every=setInterval;window.setInterval=(run,...rest)=>["liven","rounds"].includes(run.name)?0:every(run,...rest)}"""
+
+
 def check_floors(page, name, out):
-    """Those who stopped a while ago are at home or under the ice: floors that come up when they are picked."""
+    """The floors never move. Picking one makes those above it nearly invisible."""
     problems = []
+    tops = lambda: page.locator(".floor").evaluate_all("l=>l.map(e=>e.style.top).join()")
+    faint = """([k,most])=>[...document.querySelectorAll(".floor.up .iso>.set:not(.stairs)")].every(e=>getComputedStyle(e).opacity<=most)
+        &&[...document.querySelectorAll(".floor")].findIndex(e=>e.dataset.floor===k)===document.querySelectorAll(".floor.up").length"""
+    stay = tops()
     on = lambda: page.locator(".floor.on").evaluate_all("l=>l.map(e=>e.dataset.floor).join()")
     if on() != "office":
-        problems.append(f"{name}: the office should be the floor on top at first")
+        problems.append(f"{name}: the office should be the chosen floor at first")
     for box, who in (("#homes", "album"), ("#cave", "camp")):
         if page.locator(f"{box} [data-who={who}] svg.rest").count() != 1 or page.locator(f"#office [data-who={who}]").count():
             problems.append(f"{name}: {who} should be asleep in {box} and nowhere else")
-    for floor, who in (("home", "album"), ("ice", "camp")):
+    for floor, who in (("ward", "doc:sample-game"), ("home", "album"), ("ice", "camp")):
         page.keyboard.press("Escape")               # an open box may cover the buttons
         level = page.locator(f".floor[data-floor={floor}] .level")
         level.click() if floor == "home" else page.locator(f"#floors [data-floor={floor}]").click()
-        page.wait_for_timeout(600)
-        if on() != floor or level.is_visible():
-            problems.append(f"{name}: {floor} should come up when it is picked")
+        page.wait_for_timeout(800)
+        if on() != floor or level.is_visible() or page.locator(".floor .level:visible").count() != 3:
+            problems.append(f"{name}: {floor} should be in view when it is picked, with signs to the other floors")
+        if tops() != stay or not page.evaluate(faint, [floor, .1]):
+            problems.append(f"{name}: with {floor} chosen, the floors above it should turn nearly invisible and none should move")
         page.screenshot(path=str(out / f"{name}-{floor}.png"), full_page=True)
-        page.locator(f".floor.on [data-who={who}]").click()
+        page.locator(f".floor.on [data-who='{who}']").click()
         page.wait_for_timeout(400)
         if not page.evaluate("""()=>{const c=document.getElementById("o-card").getBoundingClientRect(),b=document.querySelector(".floor.on .talk");
                 return c.height&&c.top>=0&&c.left>=0&&c.right<=innerWidth&&b&&c.bottom<=b.getBoundingClientRect().bottom&&!b.querySelector(".rest")}"""):
@@ -349,8 +362,71 @@ def check_floors(page, name, out):
     page.evaluate("location.hash='#office'")
     page.wait_for_timeout(600)
     if on() != "office":
-        problems.append(f"{name}: the office should be on top again after leaving the page")
+        problems.append(f"{name}: the office should be the chosen floor again after leaving the page")
     page.evaluate("scrollTo(0,0)")
+    return problems
+
+
+def check_life(browser, agents, out):
+    """Those who are free walk, play and take the stairs. Those at work, or asleep under the ice, stay where they are."""
+    problems, online = [], '{type:"data",result:{payload:%s}}' % json.dumps(agents)
+    where = """()=>Object.fromEntries([...document.querySelectorAll(".iso .who,.iso .kid")].map((e,n)=>[e.dataset.who||"kid"+n,[e.parentNode.id,e.style.getPropertyValue("--x"),e.style.getPropertyValue("--y")].join()]))"""
+
+    def visit(name, width, still="no-preference"):
+        page = browser.new_context(viewport={"width": width, "height": 1000}, locale="en-US", reduced_motion=still).new_page()
+        page.set_default_timeout(30000)
+        page.on("pageerror", lambda error: problems.append(f"life, {name}: {error}"))
+        page.add_init_script(FAKE % ("[]", "[]", online))
+        page.add_init_script("Math.random=()=>0")  # they choose by chance: always the first, after the shortest rest
+        page.add_init_script("""if(!localStorage.getItem("where"))localStorage.setItem("where",'{"album":["office",5]}')""")
+        page.goto((ROOT / "index.html").as_uri() + "#office")
+        return page
+
+    def wait(page, what, test):
+        try:
+            page.wait_for_function(test)
+        except Error:
+            problems.append(f"life: {what}")
+    pages = {name: visit(name, width) for name, width in (("computer", 1100), ("phone", 390))}
+    for name, page in pages.items():
+        page.locator("#office [data-who=album]").wait_for()
+        page.wait_for_timeout(2500)
+        page.locator("#town").screenshot(path=str(out / f"life-{name}-stairs.png"))
+    page = pages["computer"]
+    busy = page.locator("#office .who:has(svg.run,svg.warn)").evaluate_all("l=>l.map(e=>e.dataset.who)")
+    before = page.evaluate(where)
+    wait(page, "a doctor should come down to the office", """()=>document.querySelector("#office [data-who^='doc:']")""")
+    wait(page, "a doctor should talk with its team", """()=>document.querySelector("#office [data-who^='doc:'] .mood")""")
+    page.locator("#town").screenshot(path=str(out / "life-computer-visit.png"))
+    page.locator("#office [data-who^='doc:']").first.click()
+    if "Details" not in page.locator("#o-card").inner_text():
+        problems.append("life: a doctor on a visit should talk when it is picked")
+    page.keyboard.press("Escape")
+    wait(page, "whoever stopped long ago should walk home", """()=>document.querySelector("#homes [data-who=album]:not(.step) svg.rest")""")
+    after = page.evaluate(where)
+    if not busy or any(before[who] != after[who] for who in busy):
+        problems.append("life: those at work, or waiting for the owner, should stay at their desks")
+    for page in pages.values():
+        page.locator("#floors [data-floor=home]").click()
+    for name, page in pages.items():
+        wait(page, f"someone at home should get up on the {name}", """()=>document.querySelector("#homes .who.step")""")
+        wait(page, f"the little ones should play on the {name}", """()=>document.querySelector("#homes .kid.step")""")
+        page.locator("#town").screenshot(path=str(out / f"life-{name}-home.png"))
+        page.locator("#floors [data-floor=ice]").click()
+        before = page.evaluate(where)
+        page.wait_for_timeout(2000)
+        if any(before[who] != at for who, at in page.evaluate(where).items() if at.startswith("cave")):
+            problems.append(f"life, {name}: everyone under the ice should stay asleep")
+        if name == "phone":
+            problems += [f"life, {name}: {wrong}" for wrong in page.evaluate(PHONE)]
+        page.context.close()
+    page = visit("still", 1100, "reduce")
+    page.locator("#homes [data-who=album] svg.rest").wait_for(state="attached")
+    before = page.evaluate(where)
+    page.wait_for_timeout(6000)
+    if before != page.evaluate(where):
+        problems.append("life: nobody should move for those who asked for less movement")
+    page.context.close()
     return problems
 
 
@@ -362,6 +438,7 @@ def check_look(look, online, drawn, out):
         page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
         page.set_default_timeout(8000)
         page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
+        page.add_init_script(CALM)
         page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
         for view in ("dashboard", "office", "doctor", "characters", "help"):
             page.goto((ROOT / "index.html").as_uri() + "#" + view)
@@ -553,7 +630,8 @@ def main():
     with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time
         jobs = {look[0]: pool.submit(check_look, look, online, drawn, out) for look in LOOKS}
         jobs.update(local=pool.submit(check_live, check_local, out), sync=pool.submit(check_live, check_sync),
-                    crowd=pool.submit(check_live, check_crowd, agents, out), markup=pool.submit(check_live, check_markup, agents))
+                    crowd=pool.submit(check_live, check_crowd, agents, out), markup=pool.submit(check_live, check_markup, agents),
+                    life=pool.submit(check_live, check_life, agents, out))
         for name, job in jobs.items():
             try:
                 problems += job.result()

@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English. It was called Claude agents dashboard until version 0.8.0.*
 
-**Latest version: 0.10.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.11.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -48,9 +48,16 @@ There are six small offices, and more are added when you have more bosses, up to
 
 The **Fire** button on the dashboard does the same as these two.
 
-![The floor with the homes, above the office and the ice, with sample data](town.png)
+![The floor with the homes, seen through the office and the hospital, with sample data](town.png)
 
-Below the office lie two more floors. A boss without news for a day goes **home** to sleep, and after two weeks it sleeps **under the ice**. Pick a floor and it comes up to the top. Pick someone there to see what they were working on and when. Write in its conversation, and it comes back to its desk by itself.
+The office is one of four floors, joined by stairs. Pick a floor, and those above it turn nearly invisible, so that you look down into it.
+
+- **Hospital**, on top: a bed and a screen with the health of each project, and its doctor. Doctors take the stairs to the office to talk with their team. Pick one to read its advice.
+- **Office**: today's work. Bosses and agents who have finished walk about and chat. Those at work, or waiting for you, stay at their desks.
+- **Homes**: a boss without news for a day walks home. It sleeps there, and plays with its little ones. They are only there for fun and stand for nothing.
+- **Under the ice**: after two weeks without news a boss sleeps here.
+
+Pick someone at home or under the ice to see what they were working on and when. Write in their conversation, and they walk back to work by themselves.
 
 This goes by the last message in a conversation, whatever period you chose. Claude Code deletes old conversations that were started in a terminal, after 30 days unless you change its [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference) setting. Those bosses leave the ice for good. Conversations from the desktop app are kept.
 

@@ -2,6 +2,16 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.11.0 (2026-12-25)
+
+### Added
+- A hospital, on top of the office. Every project has a bed there, a screen that shows its health, and its own doctor shrimp. Now and then a doctor takes the stairs down to the office and talks with a boss of its project, those with the worst health first. Pick a doctor to read its advice.
+- Stairs between the floors. Whoever has not been heard from for a day walks home, also if that happened while the page was closed. Write in its conversation and it walks back up to work.
+- Life in the town. Those who have finished get up now and then to walk about, fetch water or chat. At home they also play ball with their little ones. The little ones are only there for fun and stand for nothing. Those at work, and those who need you, stay at their desks, and everyone under the ice stays asleep. Nobody walks about if your system asks for less movement.
+
+### Changed
+- The floors no longer change places. Pick one, and those above it turn nearly invisible, so that you look down into it.
+
 ## 0.10.0 (2026-12-25)
 
 ### Changed
