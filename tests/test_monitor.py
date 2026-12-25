@@ -296,7 +296,8 @@ class MonitorTest(unittest.TestCase):
         item = self.follow([sample.assistant(50 * 3600, edit("a", "/w/old.py")), sample.user(50 * 3600, [result("a", False)]),
                             sample.assistant(9, edit("b", "/w/new.py")), sample.user(8, [result("b", False)]),
                             sample.assistant(7, edit("c", "/w/no.py")), sample.user(6, [result("c", True)])])
-        self.assertEqual((sum(item.did.values()), len(item.did), sorted(item.changed)), (3, 2, ["/w/new.py", "/w/old.py"]))
+        first = item.did[min(item.did)]                 # the last two may fall on either side of a full hour
+        self.assertEqual((first, sum(item.did.values()), sorted(item.changed)), (1, 3, ["/w/new.py", "/w/old.py"]))
 
     def test_report_lists_each_request_and_what_it_took(self):
         note = "<system-reminder>\nx\n</system-reminder>\n"
