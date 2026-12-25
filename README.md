@@ -149,3 +149,7 @@ The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by Ta
 - The token counts are the ones Claude Code records. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
 - The dashboard cannot find chats that have not checked in, or the agents spawned inside a scheduled task.
 - Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.
+
+## Licence
+
+[MIT](LICENSE). You may use, change and share it, also commercially, as long as you keep the copyright and licence notice.

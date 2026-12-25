@@ -93,5 +93,4 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 - Stopping work was tried once on a real session on Windows, and it stopped before its next command. Stopping a single agent has not been tried.
 - The doctor has only been tried on made-up records. Compare it with `/usage` or `/context` in a real session.
 - `setup.bat` and the live connection have not been tried on a real Windows computer.
-- There is no licence, so others may not have the right to reuse the code. The owner decides.
 - The dashboard cannot see chats that have not checked in, or agents inside a scheduled task.
