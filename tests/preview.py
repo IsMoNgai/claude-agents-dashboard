@@ -108,7 +108,7 @@ def check_look(look, online, drawn, out):
         page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
         page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
         page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
-        for view in ("dashboard", "doctor", "characters", "help"):
+        for view in ("dashboard", "office", "doctor", "characters", "help"):
             page.goto((ROOT / "index.html").as_uri() + "#" + view)
             page.wait_for_timeout(900)
             if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
@@ -120,6 +120,58 @@ def check_look(look, online, drawn, out):
                 page.locator("#say-en").click()
                 page.screenshot(path=str(ROOT / "screenshot.png"))
                 page.locator("#say-zh").click()
+            if view == "office" and connected:
+                people = page.locator("#office .who")
+                if people.count() < 3 or not page.locator("#office .name").count():
+                    problems.append(f"{name}: the office is missing its people")
+                who = people.last.get_attribute("data-who")
+                seat = page.locator(f"#office [data-who='{who}']")
+                seat.click()
+                page.wait_for_timeout(500)
+                if not page.evaluate("""()=>{const c=document.getElementById("o-card"),r=c.getBoundingClientRect();
+                        const seat=document.querySelector("#office .talk").getBoundingClientRect();
+                        return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=seat.top+8&&!document.querySelector("#office .talk .rest")
+                          &&[.1,.5,.9].every(x=>[.1,.5,.9].every(y=>c.contains(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y))))}"""):
+                    problems.append(f"{name}: whoever is picked should wake up and talk in a box that nothing covers")
+                page.screenshot(path=str(out / f"{name}-office-card.png"))
+                page.locator("#o-card [data-fire]").click()
+                if seat.count() or page.locator("#waiting figure:visible").count() != 1:
+                    problems.append(f"{name}: someone fired should leave the office and walk outside")
+                page.locator("#waiting [data-hire]").evaluate("b=>b.click()")
+                if not seat.count():
+                    problems.append(f"{name}: someone hired back should return to their desk")
+            if view == "office" and connected:
+                def carry(status, place):
+                    pose = {"running": ".run", "done": ".rest"}[status]
+                    who = page.locator(f"#office [data-who*='/']:not([data-who^=chat]):has(svg{pose})").first.get_attribute("data-who")
+                    seat = page.locator(f"#office [data-who='{who}']")
+                    seat.scroll_into_view_if_needed()
+                    box = seat.bounding_box()
+                    page.mouse.move(box["x"] + 20, box["y"] + 20)
+                    page.mouse.down()
+                    page.mouse.move(box["x"] + 50, box["y"] + 50, steps=3)
+                    end = page.locator(place).bounding_box()
+                    page.mouse.move(end["x"] + end["width"] / 2, end["y"] + 25, steps=3)
+                    page.screenshot(path=str(out / f"{name}-office-carry.png"))
+                    page.mouse.up()
+                    return who, seat
+                page.evaluate("window.stopWork=async id=>{window.stopped=id;return true}")
+                who, seat = carry("running", "#shark")
+                if page.evaluate("window.stopped") or not seat.count() or not page.locator("#bite").is_visible():
+                    problems.append(f"{name}: the shark must ask before it stops work that is going on")
+                page.locator("[data-bite=eat]").click()
+                page.wait_for_timeout(100)
+                if page.evaluate("window.stopped") != who or seat.count() or page.locator("#waiting figure").count():
+                    problems.append(f"{name}: the shark should stop the work and leave nobody behind")
+                page.evaluate("window.stopped=''")
+                who, seat = carry("done", "#shark")
+                if seat.count() or page.evaluate("window.stopped") or page.locator("#waiting figure").count():
+                    problems.append(f"{name}: finished work should be eaten without a stop")
+                who, seat = carry("done", "#boat")
+                if seat.count() or page.locator("#waiting figure").count() != 1:
+                    problems.append(f"{name}: someone exiled should walk outside")
+                page.evaluate("localStorage.removeItem('fired')")
+                page.reload()
             if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
                 problems.append(f"{name}: every project should have its own doctor")
             if view == "dashboard" and connected:
@@ -196,7 +248,7 @@ def main():
         sample.write_other(root)
         sample.write_needs(root)
         sample.write_report(root, sample.report())
-        agents = json.dumps(agent_monitor.Monitor(root).snapshot(24))
+        agents = json.dumps({**agent_monitor.Monitor(root).snapshot(24), "canStop": True})
     online = '{type:"data",result:{payload:%s}}' % agents
     problems, drawn = check_sprites()
     with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time

@@ -20,6 +20,7 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 ## Pages
 
 - **Dashboard:** what your agents are doing right now, and your scheduled tasks.
+- **Office:** the same work as a cartoon. Bosses sit at their desks with their team around them, and those who were exiled walk outside. Pick anyone and they wake up and tell you what they are doing. Drag them to the shark to [stop their work](#really-stop-work), or to the boat to hide them.
 - **Doctor:** every project has its own doctor shrimp, and its breed follows the work: coding, web pages, data, writing, research or general. Hearts show the project's health, a bar shows how long the conversation is, and one line gives a suggestion. Accept it to copy it for Claude Code, or skip it to see the next. Details holds the token counts, the evidence and the sources.
 - **Characters:** pick who plays the bosses and the agents, and whether the sea is in day or night.
 - **Help:** how to connect everything, what the characters mean, and fixes for common problems.
@@ -46,7 +47,7 @@ On the live page, **Start** opens a new conversation in the Claude desktop app, 
 
 Every agent has a job, judged from its type, task and tools: checker, planner, researcher, data analyst, writer or builder. The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
-**Fire** hides a boss or an agent from the screen. It paces along the seabed at the foot of the page with its box until you press **Hire back**. It does not stop the work unless you [allow that](#really-stop-work).
+**Fire** hides a boss or an agent from the screen. It paces along the seabed at the foot of the page, outside the office, with its box until you press **Hire back**. It does not stop the work unless you [allow that](#really-stop-work).
 
 ## Files
 

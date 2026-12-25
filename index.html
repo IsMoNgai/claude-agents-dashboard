@@ -161,7 +161,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #nav a[aria-current]{background:#a00f24;color:#fff;border-color:transparent}
 [data-view][hidden]{display:none}
 </style>
-<header class="band" id="nav"><nav aria-label="頁面 Pages"><a href="#dashboard"><span class="t"><span lang="zh-HK">主頁</span><span lang="en">Dashboard</span></span></a><a href="#doctor"><span class="t"><span lang="zh-HK">醫生蝦</span><span lang="en">Doctor</span></span></a><a href="#characters"><span class="t"><span lang="zh-HK">角色</span><span lang="en">Characters</span></span></a><a href="#help"><span class="t"><span lang="zh-HK">接駁說明</span><span lang="en">Help</span></span></a></nav>
+<header class="band" id="nav"><nav aria-label="頁面 Pages"><a href="#dashboard"><span class="t"><span lang="zh-HK">主頁</span><span lang="en">Dashboard</span></span></a><a href="#office"><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></a><a href="#doctor"><span class="t"><span lang="zh-HK">醫生蝦</span><span lang="en">Doctor</span></span></a><a href="#characters"><span class="t"><span lang="zh-HK">角色</span><span lang="en">Characters</span></span></a><a href="#help"><span class="t"><span lang="zh-HK">接駁說明</span><span lang="en">Help</span></span></a></nav>
 <div class="pick" id="say" role="group" aria-label="語言 Language"><button class="pickb" type="button" id="say-zh" data-say="zh">中文</button><button class="pickb" type="button" id="say-en" data-say="en">English</button></div></header>
 <main>
 <div data-view="dashboard">
@@ -196,6 +196,47 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 .src{margin:4px 0 0;padding-left:1.4em}
 @media(max-width:600px){#clinic{grid-template-columns:minmax(0,1fr)}#clinic>svg{max-width:190px}}
 </style>
+<style>
+/* The office: a room of pixel blocks seen from a corner, as in an old role-playing game. --u is the
+   size of one drawn pixel. Everything inside is placed in those units. */
+:root{--o-a:light-dark(#f0d3a2,#8d744f);--o-b:light-dark(#e6c48d,#806844);--o-l:light-dark(#dff1e4,#476a70);--o-r:light-dark(#c4e2d2,#395a61);--o-s:light-dark(#8a6240,#4c3826)}
+.band.room{padding-bottom:84px}.room>#o-scroll{max-width:none;overflow-x:auto;margin:12px calc(-1*max(5vw,16px)) 0}
+#office{position:relative;isolation:isolate;margin:auto;width:calc(var(--u)*var(--w0));height:calc(var(--u)*var(--h0))}
+#office>*{position:absolute;left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y))}
+#office svg{display:block;width:100%;height:auto;overflow:visible}#office>.set{width:calc(var(--u)*var(--n));pointer-events:none}
+#office .who{width:calc(var(--u)*var(--n));min-height:0;margin:0;padding:0;background:none;border:0;border-radius:2px;--zz:light-dark(#050d14,#eaf8ff)}
+#office .who:hover,#office .who[aria-pressed=true]{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 -3px 0 #fff)}
+#office .name{transform:translate(-50%,-100%);max-width:clamp(150px,calc(var(--u)*84),190px);width:max-content;padding:2px 8px;background:var(--panel);border-radius:2px;line-height:1.35;pointer-events:none;z-index:2000}
+#office .name b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#office .name.hot{background:#a00f24;color:#fff}
+/* What someone says, in a box over their head. It lies outside the room, so nothing in there covers it. */
+.room{position:relative}#o-card{position:absolute;z-index:8;width:min(320px,calc(100vw - 24px));transform:translateY(-100%);padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px;animation:say .3s steps(3)}
+#o-card::before,#o-card::after{content:"";position:absolute;left:calc(var(--tip) - 9px);top:100%;width:18px;height:6px;background:var(--panel);border:solid var(--ink);border-width:0 3px;margin-top:0}
+#o-card::after{left:calc(var(--tip) - 6px);width:12px;margin-top:6px;border-width:0 3px 3px}
+#o-card .line{justify-content:flex-start}#o-card .says{margin-top:4px;-webkit-line-clamp:4}#office .talk svg{animation:hop .5s step-end 4}
+/* Pick someone up and drop them: the shark on the left stops the work, the boat on the right hides it. */
+#office .who{touch-action:none;cursor:grab;user-select:none}#office .held{opacity:.2}
+#ghost{position:fixed;left:0;top:0;z-index:30;pointer-events:none;text-align:center}#ghost svg{display:block;width:100%;height:auto;transform-origin:50% 30%;animation:panic .32s step-end infinite;overflow:visible}
+#ghost b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#a00f24;color:#fff;padding:2px 8px;border-radius:2px}
+@keyframes panic{0%{transform:rotate(-16deg)}25%{transform:translate(3px,-3px) rotate(8deg)}50%{transform:rotate(18deg)}75%{transform:translate(-3px,-3px) rotate(-6deg)}}
+.pal{--p:3px;position:absolute;bottom:14px;z-index:3;width:calc(var(--p)*50);text-align:center}#shark{left:max(2vw,8px)}#boat{right:max(2vw,8px)}
+.pal>svg{display:block;width:100%;height:auto;animation:sway2 2.4s step-end infinite}.pal .sign{margin:4px auto 0;padding:3px 8px;line-height:1.35;width:max-content;max-width:100%}
+#shark .wide,#shark.open .grin{display:none}#shark.open .wide{display:block}
+#shark.chomp .wide{display:block;animation:cursor .3s step-end infinite}#shark.chomp .grin{display:block;animation:cursor .3s step-end -.15s infinite}
+.pal.over>svg{animation:none;transform:translateY(-6px)}.pal.over .sign{background:#a00f24;color:#fff}
+.near .pal{position:fixed;bottom:12px;z-index:20}
+#boat .rider{position:absolute;left:24%;bottom:calc(100% - var(--p)*9);width:52%;animation:none}#boat .rider svg{display:block;width:100%;height:auto}#boat .rider .pack{animation:none}
+#boat{isolation:isolate}#boat .rider{z-index:-1}#boat.sail{animation:sail 3.4s steps(48) both}
+#bite{position:absolute;left:0;bottom:calc(100% + 10px);width:min(320px,calc(100vw - 24px));text-align:left;padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px}#bite .line{justify-content:flex-start}#bite button{margin:0}
+@keyframes sway2{50%{transform:translateY(3px)}}@keyframes sail{30%{transform:none}to{transform:translateX(70vw)}}
+body.dragging{user-select:none;cursor:grabbing}
+@media(max-width:600px){.pal{--p:2.6px}.band.room{padding-bottom:170px}}#o-more{position:relative;z-index:4;margin:12px auto 0!important}
+@keyframes say{from{opacity:0;margin-top:9px}}@keyframes hop{50%{transform:translateY(-3px)}}
+</style>
+<div data-view="office" hidden>
+<section class="band room"><div class="sign" id="o-head"><h2><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。</span><span lang="en">Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the boat.</span></span></p></div>
+<div id="o-scroll"><div id="office"></div></div><p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="boat"></div></section>
+</div>
 <div data-view="doctor" hidden>
 <section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">心心越多越健康。建議由你決定接受定跳過。</span><span lang="en">More hearts, better health. Accept or skip each suggestion.</span></span></p><p id="d-note"></p></div></div>
 <div class="list" id="d-list"></div>
@@ -429,17 +470,19 @@ function leave(id,v){
   f.dataset.id=id;f.style.setProperty("--n",box.children.length);f.innerHTML=`${sad(id,v)}<figcaption><b class="clamp one">${esc(firedName(v))}</b>${T("執緊嘢走…","Packing up…")}</figcaption>`;
   box.append(f);setTimeout(()=>f.remove(),8000)}
 let pacing="";
+const inOffice=()=>location.hash==="#office";
 function drawWaiting(){
-  const l=Object.entries(fired).filter(([,v])=>!v?.stopped).reverse().slice(0,innerWidth<=600?1:4),box=$("waiting"),key=JSON.stringify(l);
+  const l=Object.entries(fired).filter(([,v])=>!v?.stopped&&!v?.eaten).reverse().slice(0,innerWidth<=600?1:4),box=$("waiting"),key=JSON.stringify(l);
   box.hidden=!l.length;if(key===pacing)return;pacing=key;      // drawn only on a change, so nobody jumps back to the start
   box.innerHTML=l.map(([id,v],i)=>`<figure style="--t:${36+i*8}s;--d:-${i*11}s"><figcaption><b class="clamp one">${esc(firedName(v))}</b><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></figcaption>${sad(id,v)}</figure>`).join("")}
 function drawFired(){
   drawWaiting();
   const l=Object.entries(fired).reverse();$("fired").hidden=!l.length;
-  $("fired").innerHTML=`<details data-k="fired"${open.has("fired")?" open":""}><summary>${T(`已炒 ${l.length} 個`,`${l.length} fired`,1)}</summary><p>${T("冇寫「叫咗停工」嘅只係收起，工作會繼續。要停佢，喺 Claude Code 嗰個對話撳 Esc。","Those not marked as told to stop are only hidden, and their work goes on. To stop one, press Esc in its Claude Code conversation.")}</p>${l.map(([id,name])=>`<div class="line"><span class="gone">${sad(id,name)}<span class="clamp">${esc(firedName(name))}${name?.stopped?" · "+T("叫咗停工","told to stop",1):""}</span></span><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></div>`).join("")}</details>`}
+  $("fired").innerHTML=`<details data-k="fired"${open.has("fired")?" open":""}><summary>${T(`已炒 ${l.length} 個`,`${l.length} fired`,1)}</summary><p>${T("冇寫「叫咗停工」嘅只係收起，工作會繼續。要停佢，喺 Claude Code 嗰個對話撳 Esc。","Those not marked as told to stop are only hidden, and their work goes on. To stop one, press Esc in its Claude Code conversation.")}</p>${l.map(([id,name])=>`<div class="line"><span class="gone">${sad(id,name)}<span class="clamp">${esc(firedName(name))}${name?.stopped?" · "+T("叫咗停工","told to stop",1):name?.eaten?" · "+T("俾鯊魚食咗","eaten by the shark",1):""}</span></span><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></div>`).join("")}</details>`}
 const redraw=()=>{drawFired();if(S.code){drawCode();drawDoctor()}drawChats();hero()};
 const saveChoices=()=>{if(S.demo)return redraw();choicesAt=Date.now();try{localStorage.setItem("fired",JSON.stringify(fired));localStorage.setItem("picks",JSON.stringify(picks));localStorage.setItem("rates",JSON.stringify(rates));localStorage.setItem("choicesAt",choicesAt)}catch{}redraw();shareChoices();share()};
-function fire(d,id,stopped){const v={name:d.name.slice(0,120),role:d.role};if(stopped)v.stopped=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];leave(id,v);asking=null;saveChoices()}
+// how: true when the work was told to stop, "eaten" when there was nothing left to stop.
+function fire(d,id,how){const v={name:d.name.slice(0,120),role:d.role};if(how===true)v.stopped=true;if(how==="eaten")v.eaten=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];!inOffice()?leave(id,v):how?chomp():sail(id,v);asking=null;saveChoices()}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-fire],[data-hire],[data-end]");if(!b)return;const d=b.dataset;
   if(d.hire){delete fired[d.hire];[...$("leave").children].filter(f=>f.dataset.id===d.hire).forEach(f=>f.remove());return saveChoices()}
   if(d.fire){if("busy"in d){asking={id:d.fire};return redraw()}return fire(d,d.fire)}
@@ -518,8 +561,9 @@ function drawNeeds(){
   const l=needList();$("needs").hidden=!l.length;
   $("n-list").innerHTML=l.slice(0,6).map(([id,title,why])=>`<article class="card">${id==="usage"?doctor("general"):pet("krill",1,"","warn","#f3b52c")}<div><h3>${T(...why)}</h3>${title?`<p class="clamp">${esc(title)}</p>`:""}</div>${id==="usage"?"":`<button class="quiet" type="button" data-see="${esc(id)}">${T("去睇","Show",1)}</button>`}</article>`).join("");
   alertNew(l)}
-$("n-list").onclick=e=>{const id=e.target.closest("[data-see]")?.dataset.see;if(!id)return;only="";open.add("more"+id);drawCode();
-  const card=[...document.querySelectorAll("#c-list article")].find(x=>x.dataset.id===id);card?.scrollIntoView({block:"center"});card?.querySelector("summary")?.focus({preventScroll:true})};
+$("n-list").onclick=e=>{const id=e.target.closest("[data-see]")?.dataset.see;if(id)see(id)};
+function see(id){only="";open.add("more"+id);if(S.code)drawCode();drawChats();
+  const card=[...document.querySelectorAll("#c-list article,#k-list article")].find(x=>x.dataset.id===id),fold=card?.closest(".old");if(fold)fold.open=true;card?.scrollIntoView({block:"center"});card?.querySelector("summary")?.focus({preventScroll:true})}
 // Pop-ups, on the local page only: claude.ai does not let a page send them.
 let alerts=false;try{alerts=localStorage.getItem("alerts")==="on"}catch{}
 const canAlert=()=>window.LIVE&&"Notification"in window,say1=x=>x[document.documentElement.dataset.show==="zh"?0:1];
@@ -684,7 +728,7 @@ function shareChoices(){if(phone.on&&phone.choices)phone.choices.set({at:choices
 function takeChoices(d){
   const at=num(d?.at);if(S.demo||!phone.on||at===choicesAt)return;if(at<choicesAt)return shareChoices();
   try{const f=JSON.parse(d.fired),p=JSON.parse(d.picks),plain=x=>x&&typeof x==="object"&&!Array.isArray(x);if(!plain(f)||!plain(p))return;
-    fired=Object.fromEntries(Object.entries(f).slice(-200).map(([k,v])=>[k,{name:cut(firedName(v),120),role:cut(v?.role,20),...(v?.stopped===true?{stopped:true}:{})}]));
+    fired=Object.fromEntries(Object.entries(f).slice(-200).map(([k,v])=>[k,{name:cut(firedName(v),120),role:cut(v?.role,20),...(v?.stopped===true?{stopped:true}:{}),...(v?.eaten===true?{eaten:true}:{})}]));
     picks=Object.fromEntries(Object.entries(p).slice(-200).filter(([,x])=>x?.v==="yes"||x?.v==="no").map(([k,x])=>[k,{v:x.v,...pair(x)}]));
     if(d.rates)rates=cleanRates(JSON.parse(d.rates))}catch{return}
   choicesAt=at;try{localStorage.setItem("fired",JSON.stringify(fired));localStorage.setItem("picks",JSON.stringify(picks));localStorage.setItem("rates",JSON.stringify(rates));localStorage.setItem("choicesAt",at)}catch{}redraw()}
@@ -731,8 +775,141 @@ function drawTry(){
   const next=S.demo?`<div class="line"><b>${T("示範：全部都係作出嚟","Example: all of this is made up")}</b><button class="quiet" type="button" data-try="">${T("離開示範","Leave the example",1)}</button></div>`:`<div class="line"><span>${T("未有嘢睇？睇下佢開工嘅樣。","Nothing here yet? See how it looks at work.")}</span><button type="button" data-try="1">${T("睇示範","Show an example",1)}</button></div>`;
   if(box.innerHTML!==next)box.innerHTML=next}
 $("try").onclick=e=>{const b=e.target.closest("[data-try]");if(b)tryOut(!!b.dataset.try)};
+// The office. World places are (i, j, z): i runs down to the right, j down to the left, z is height.
+// Two steps across are one step down, so every edge is a clean pixel stair.
+const INK="#2b1720",iso=(i,j,z=0)=>[i-j,(i+j)/2-z],fill=(c,d)=>`<path fill="${c}" d="${d}"/>`;
+function block(i,j,z,a,b,h,top,left,right,line=INK){
+  const[X,Y]=iso(i,j,z+h);let t="",l="",r="",o="";
+  for(let s=-b;s<a;s+=2){const up=Y+(s<0?-s-2:s)/2,low=Y+(s<a-b?s+2*b:2*a-s-2)/2,x=X+s;
+    t+=`M${x} ${up}h2v${low-up}h-2z`;if(h)s<a-b?l+=`M${x} ${low}h2v${h}h-2z`:r+=`M${x} ${low}h2v${h}h-2z`;if(line)o+=`M${x} ${up-1}h2v1h-2zM${x} ${low+h}h2v1h-2z`}
+  if(line)o+=`M${X-b-1} ${Y+b/2-1}h1v${h+1}h-1zM${X+a} ${Y+a/2-1}h1v${h+1}h-1z`;
+  return fill(top,t)+(h?fill(left,l)+fill(right,r):"")+(line?fill(line,o):"")}
+// A flat piece on a back wall: side "j" is the left wall and "i" the right one.
+function panel(side,from,len,z0,z1,c){let d="";for(let s=from;s<from+len;s+=2)d+=`M${side==="j"?-s-2:s} ${s/2-z1}h2v${z1-z0}h-2z`;return fill(c,d)}
+const BAY=[112,80],WALL=46,SEATS=[[46,12],[46,44],[80,12],[80,44]],RUGS=["#7fb8d6","#e79aa6","#8cc9a0","#d9b45f","#b39ad6","#e0a070"];
+const wood=["#c98f56","#8a5a34","#a56f42"],dark=["#53648f","#26314f","#38466c"],screen=["#3b4252","#20242f","#2c3240"];
+const DESK=(b,lamp)=>block(0,0,0,4,b,12,...wood)+block(12,0,0,4,b,12,...wood)+block(-2,-2,12,20,b+4,3,"#e0ab72","#9c6a3e","#b98050")+block(8,6,15,4,2,2,...screen)+block(8,2,17,2,12,10,...screen)+(lamp?block(4,b-6,15,4,4,3,"#f3b52c","#b77f12","#d69a1c")+block(4,b-6,18,4,4,4,"#fff3b8","#e6c95e","#f7de82"):block(6,b-8,15,6,4,1,"#ffffff","#b9c6cf","#dbe5ea"));
+const CHAIR=block(4,4,0,4,4,5,...dark)+block(0,0,5,12,12,3,...dark)+block(-2,0,8,3+1,12,12,...dark);
+const PLANT=block(0,0,0,10,10,8,"#5b3a22","#a4532f","#c4683c")+block(2,2,8,6,6,8,"#4fb477","#256b45","#34875a")+block(0,4,14,4,4,8,"#6fd394","#2c7a4f","#3f9d6b")+block(6,0,15,4,4,6,"#6fd394","#2c7a4f","#3f9d6b");
+const COOLER=block(0,0,0,12,12,16,"#eef6fa","#a9bfca","#cfdfe7")+block(2,2,16,8,8,10,"#bfeaff","#5fb4dc","#8ad0ef");
+const SHELF=n=>block(0,0,0,10,n,30,...wood)+[4,13,22].map(z=>{let o="";for(let j=2;j<n-3;j+=4)o+=block(8,j,z,2,4,6,"#fff",["#e8505b","#f3b52c","#3f9d6b","#4a7fc1"][(j/2+z)%4],["#e8505b","#f3b52c","#3f9d6b","#4a7fc1"][(j/2+z)%4],"");return o}).join("");
+// A piece of furniture, or a person, stands in its own element, so that nearer ones cover those behind.
+const put=(cls,i,j,z,html,deep,at)=>{const[x,y]=iso(i,j,z);return`<div class="${cls}" style="--x:${x+at.x};--y:${y+at.y};--n:1;z-index:${Math.round(deep)}" aria-hidden="true"><svg viewBox="0 0 1 1" shape-rendering="crispEdges">${html}</svg></div>`};
+const room={key:"",seats:[],people:new Map(),at:{x:0,y:0},pick:""};
+const seatAt=(bay,k,cols)=>{const x=(bay%cols)*BAY[0],y=Math.floor(bay/cols)*BAY[1],[i,j]=k<0?[10,26]:SEATS[k];return[x+i,y+j]};
+function buildRoom(cols,rows,desks){
+  const I=cols*BAY[0]+16,J=rows*BAY[1]+16,at=room.at={x:J+4,y:WALL+8},box=$("office");
+  let a="",b="";for(let i=0;i<I;i+=16)for(let j=0;j<J;j+=16){const[X,Y]=iso(i,j);let d="";for(let s=-16;s<16;s+=2){const up=(s<0?-s-2:s)/2;d+=`M${X+s} ${Y+up}h2v${15-2*up}h-2z`}if((i+j)/16%2)b+=d;else a+=d}
+  let set=block(0,0,-8,I,J,8,"var(--o-a)","var(--o-s)","var(--o-s)")+fill("var(--o-a)",a)+fill("var(--o-b)",b);
+  for(let n=0;n<cols*rows;n++){const x=(n%cols)*BAY[0],y=Math.floor(n/cols)*BAY[1],c=RUGS[n%RUGS.length];set+=block(x+6,y+8,0,104,66,0,shade(c,-.18),"","","")+block(x+10,y+12,0,96,58,0,c,"","","")}
+  for(const[side,len,c]of[["j",J,"var(--o-l)"],["i",I,"var(--o-r)"]]){
+    set+=panel(side,0,len,0,WALL,c)+panel(side,0,len,0,4,"var(--o-s)")+panel(side,0,len,WALL,WALL+3,"var(--o-s)");
+    for(let s=20;s+40<=len;s+=64)set+=panel(side,s,40,14,38,INK)+panel(side,s+2,36,16,36,"var(--mid)")+panel(side,s+2,36,16,21,"var(--deep)")+panel(side,s+8,2,22,34,"var(--ray)")+panel(side,s+12,4,20,32,"var(--ray)")+panel(side,s+19,2,14,38,INK)}
+  const out=[put("set",0,0,0,set,0,at)];
+  for(let n=0;n<cols*rows;n++)for(let k=-1;k<desks[n];k++){const[i,j]=seatAt(n,k,cols),boss=k<0,w=boss?28:18;
+    out.push(put("set",i-6,j-6,0,CHAIR,i+j-2,at),put("set",i+16,j-w/2,0,DESK(w,boss),i+j+22,at))}
+  out.push(put("set",I-14,2,0,PLANT,I-8,at),put("set",2,J-14,0,PLANT,J-8,at),put("set",2,BAY[1]-4,0,COOLER,BAY[1]+10,at),put("set",0,J-46,0,SHELF(26),J-32,at));
+  box.innerHTML=out.join("");box.style.setProperty("--w0",I+J+8);box.style.setProperty("--h0",(I+J)/2+WALL+20);room.people.clear();fitRoom();
+  const u=parseFloat(box.style.getPropertyValue("--u")),wide=$("o-scroll");wide.scrollLeft=at.x*u-wide.clientWidth/2}
+// Whole and half steps keep the pixels even. A room that is nearly small enough shrinks a little to
+// fit, and a wider one scrolls sideways.
+function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),fit=($("o-scroll").clientWidth||0)/w;if(w)$("office").style.setProperty("--u",(fit>1.3&&fit<1.5?fit:Math.max(1.5,Math.min(3,Math.floor(fit*2)/2)))+"px")}
+addEventListener("resize",()=>{if(inOffice())drawOffice()});
+function drawOffice(){
+  if(!inOffice())return;
+  const live=s=>s.status==="running"||s.wait||s.needs?1:0,max=innerWidth<=600?4:6;
+  const jobs=(S.tasks||[]).filter(t=>taskState(t)[0]==="run").map(t=>({id:t.id,title:t.name,status:"running",agents:[],last:Date.now()/1000,task:1}));
+  const all=[...jobs,...staff(S.chats),...staff(S.code)].sort((a,b)=>live(b)-live(a)||b.last-a.last),teams=all.slice(0,max),ids=teams.map(s=>s.id);
+  // Everyone keeps a desk for as long as they are here.
+  room.seats=room.seats.map(id=>ids.includes(id)?id:null);ids.forEach(id=>{if(room.seats.includes(id))return;const n=room.seats.indexOf(null);n<0?room.seats.push(id):room.seats[n]=id});
+  while(room.seats.length&&room.seats.at(-1)===null)room.seats.pop();
+  const cols=innerWidth<=600?1:2,rows=Math.max(3-cols,Math.ceil(room.seats.length/cols)),desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?4:2),key=cols+"x"+rows+":"+desks;
+  if(room.key!==key){room.key=key;buildRoom(cols,rows,desks)}else fitRoom();
+  const here=new Map(),box=$("office");
+  teams.forEach(s=>{const bay=room.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,4);
+    here.set(s.id,{s,bay,k:-1,name:s.title,more:s.agents.length-crew.length,hot:!!need,st:need?"warn":s.wait?"run":pose(s.status),job:s.wait||s.task?"list":jobOf(s)});
+    s.agents.filter(a=>crew.includes(a)).forEach((a,k)=>here.set(s.id+"/"+a.id,{s,a,bay,k,name:a.task,st:pose(a.status),job:jobOf(a),role:roleOf(a)}))});
+  room.people.forEach((v,id)=>{if(!here.has(id)){v.el.remove();v.tag?.remove();room.people.delete(id)}});
+  here.forEach((p,id)=>{
+    let v=room.people.get(id);if(!v){v={el:document.createElement("button")};v.el.type="button";v.el.className="who";v.el.dataset.who=id;box.append(v.el);if(p.k<0){v.tag=document.createElement("div");v.tag.className="name";box.append(v.tag)}room.people.set(id,v)}
+    if(room.pick===id&&p.st==="rest")p.st="";   // whoever is picked wakes up to talk
+    const look=[p.st,p.job,p.role,JSON.stringify(cast)].join();
+    if(v.look!==look){v.look=look;v.el.innerHTML=animal(p.k<0,p.role||p.s.id,p.st,p.job)}
+    const svg=v.el.firstElementChild.viewBox.baseVal,[x,y]=iso(...seatAt(p.bay,p.k,cols),6),X=x+room.at.x,Y=y+room.at.y,set=(el,o)=>Object.entries(o).forEach(([n,q])=>el.style.setProperty(n,q)),[i,j]=seatAt(p.bay,p.k,cols);
+    set(v.el,{"--n":svg.width,"--x":X-(svg.width-8)/2-1,"--y":Y+4-svg.height,"z-index":i+j+2});v.el.setAttribute("aria-label",p.name);v.el.title=p.name;v.el.setAttribute("aria-pressed",room.pick===id);v.el.classList.toggle("talk",room.pick===id);if(v.tag)v.tag.hidden=room.pick===id;
+    if(v.tag){const text=`<b class="clamp one">${esc(p.name)}${p.more>0?` +${p.more}`:""}</b>`;if(v.text!==text)v.tag.innerHTML=v.text=text;v.tag.classList.toggle("hot",p.hot);set(v.tag,{"--x":X,"--y":Y+2-svg.height})}});
+  room.here=here;const rest=all.length-teams.length;$("o-more").hidden=!rest;if(rest)$("o-more").innerHTML=T(`仲有 ${rest} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(rest,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1);
+  const p=here.get(room.pick),card=$("o-card");card.hidden=!p;if(!p){room.pick="";room.card=card.innerHTML="";return}
+  const x=p.a||p.s,text=x.text?" "+esc(x.text):"",ask=!p.a&&Object.hasOwn(SAYS,p.s.needs)&&SAYS[p.s.needs];
+  const says=ask?T(...ask,1):!p.a&&p.s.wait?T("我等緊班 agents 做完。","I'm waiting for my agents.",1):x.status==="running"?(x.current?T("我而家","Right now:",1)+" "+act(x.current):T("等陣，我諗緊下一步…","One moment, I'm thinking…",1)):x.status==="quiet"?T("我好耐冇更新喇，可能卡住咗。","I've been quiet for a while. I may be stuck.",1):x.status==="stopped"?T("我停咗手喇。","I've stopped.",1)+text:T("我瞓醒喇！份工做完咗。","I'm awake! The job is done.",1)+text;
+  const html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p><p class="clamp says">${says}</p><div class="line">${p.s.task?"":`<button class="quiet" type="button" data-more="${esc(p.s.id)}">${T("詳情","Details",1)}</button>`+fireButton(room.pick,p.name,p.a?p.role:"",x.status==="running")}<button class="quiet" type="button" data-more="">${T("閂咗佢","Close",1)}</button></div>`;
+  if(room.card!==html)card.innerHTML=room.card=html;placeCard()}
+const SAYS={answer:["我有嘢問你，等緊你答呀！","I have a question for you!"],allow:["可能要你批准，我先繼續到。","I probably need your permission to go on."],limit:["撞到用量上限，要等陣先。","I hit the usage limit and have to wait."]};
+// The box follows the head of whoever talks, and stays on the screen.
+function placeCard(){
+  const card=$("o-card"),el=room.people.get(room.pick)?.el;if(card.hidden||!el)return;
+  const home=card.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect(),u=parseFloat($("office").style.getPropertyValue("--u")),mid=r.left+12*u,w=card.offsetWidth,left=Math.max(12,Math.min(mid-34,document.documentElement.clientWidth-w-12));
+  card.style.left=left-home.left+"px";card.style.top=r.top-home.top-12+"px";card.style.setProperty("--tip",Math.max(16,Math.min(w-22,mid-left))+"px")}
+$("o-scroll").addEventListener("scroll",placeCard);
+// The shark and the boat, drawn by rule because they are round.
+function shark(open){
+  const W=50,H=36,g=Array.from({length:H},()=>Array(W).fill(".")),far=(x,y)=>((x-29)/18)**2+((y-20)/13)**2;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const t=Math.abs(y-20),hh=(x-27)*.6,m=Math.abs(y-21);
+    if(x<14&&t<=(14-x)*.95&&t>=(6-x)*1.1)g[y][x]=y<20?"b":"d";
+    if(y<10&&x>=20&&x<=22+y*1.3)g[y][x]="d";
+    if(far(x,y)<=1){g[y][x]=y>24?"l":y<11?"d":"b";
+      if(open&&x>27&&m<=hh)g[y][x]=far(x,y)>.8&&m<hh-3?".":m>hh-3.4&&(x%4<2||m>hh-1.4)&&x>31?"w":"m";
+      if(!open&&x>30&&y>=21&&y<=26)g[y][x]=y===21||y===26?"k":(x%4<2?y<24:y>=24)?"w":"m"}}
+  [[21,17],[24,16]].forEach(([x,y])=>{for(let n=0;n<6;n++)g[y+n][x]="d"});
+  for(let y=12;y<16;y++)for(let x=34;x<39;x++)g[y][x]=x>35&&x<38&&y>12?"e":"w";
+  for(let n=0;n<9;n++)for(const q of[0,1])g[(open?6:8)+q+Math.floor(n*.6)][31+n]="k";
+  const c=g.map(r=>[...r]);c.forEach((r,y)=>r.forEach((v,x)=>{if(v==="."&&[[0,1],[1,0],[0,-1],[-1,0]].some(([a,b])=>!".k".includes(c[y+a]?.[x+b]??".")))g[y][x]="k"}));
+  return `<g class="${open?"wide":"grin"}">${cells(g,{k:INK,b:"#6f8fae",d:"#4b6884",l:"#e8f1f6",w:"#ffffff",m:"#7d1424",e:"#1b1016"})}</g>`}
+const HULL=Array.from({length:17},(_,y)=>{const n=y<3?0:Math.floor((y-3)*.8),r=y===0||y===16?"k":y<3?"t":(y-3)%5===4?"d":"w";return".".repeat(n)+"k"+r.repeat(48-2*n)+"k"+".".repeat(n)}).join("|");
+$("shark").innerHTML=`<svg viewBox="0 0 50 36" shape-rendering="crispEdges" aria-hidden="true">${shark(false)}${shark(true)}</svg><p class="sign" id="s-says"></p><div id="bite" role="alertdialog" hidden></div>`;
+$("boat").innerHTML=`<div class="rider"></div><svg viewBox="0 0 50 17" shape-rendering="crispEdges" aria-hidden="true">${cells(HULL.split("|"),{k:INK,t:"#e0ab72",w:"#b0703c",d:"#7d4b27"})}</svg><p class="sign">${T("流放：收起","Exile: hide")}</p>`;
+const sharkSays=(zh,en)=>$("s-says").innerHTML=T(zh,en);sharkSays("鯊魚：停工","Shark: stop");
+// Both come to the foot of the screen when their own place is out of sight.
+const callPals=()=>{const r=$("shark").getBoundingClientRect(),q=$("boat").getBoundingClientRect();if(r.top<0||Math.max(r.bottom,q.bottom)>innerHeight)document.body.classList.add("near")};
+let pals=0;const sendPals=ms=>{clearTimeout(pals);pals=setTimeout(()=>{if(!drag?.ghost&&!bite)document.body.classList.remove("near")},ms)};
+function chomp(){callPals();const s=$("shark");s.classList.remove("open");s.classList.add("chomp");sharkSays("嗒嗒嗒…","Munch, munch…");
+  setTimeout(()=>{s.classList.remove("chomp");sharkSays("嗝～","Burp!")},1500);setTimeout(()=>sharkSays("鯊魚：停工","Shark: stop"),3500);sendPals(3500)}
+function sail(id,v){callPals();const b=$("boat");b.classList.remove("sail");b.firstChild.innerHTML=sad(id,v);void b.offsetWidth;b.classList.add("sail");clearTimeout(b.wait);b.wait=setTimeout(()=>{b.classList.remove("sail");b.firstChild.innerHTML=""},3400);sendPals(3500)}
+let drag=null,bite=null;   // drag: who is held. bite: who the shark asks about before a real stop
+const SHOUT=[["救命呀！","Help!"],["放低我呀！","Put me down!"],["唔好呀！","Oh no!"]];
+const over=(x,y)=>["shark","boat"].find(id=>{const r=$(id).getBoundingClientRect();return x>r.left-14&&x<r.right+14&&y>r.top-24&&y<r.bottom+14});
+$("office").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-who]"),p=el&&room.here.get(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
+addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.pointer)return;
+  if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+    const{p,el}=drag,g=drag.ghost=document.createElement("div"),r=el.getBoundingClientRect();closeBite();room.pick="";asking=null;drawOffice();
+    g.id="ghost";g.setAttribute("aria-hidden","true");g.style.width=Math.max(r.width,64)+"px";g.innerHTML=`<b>${T(...SHOUT[Math.floor(Math.random()*3)],1)}</b>${animal(p.k<0,p.role||p.s.id,"warn",p.job)}`;
+    document.body.append(g);document.body.classList.add("dragging");el.classList.add("held");callPals();$("shark").classList.add("open")}
+  const w=drag.ghost.offsetWidth;drag.ghost.style.transform=`translate(${Math.round(e.clientX-w*.4)}px,${Math.round(e.clientY-w*.3)}px)`;
+  const at=over(e.clientX,e.clientY);["shark","boat"].forEach(id=>$(id).classList.toggle("over",id===at))});
+function letGo(){const d=drag;drag=null;if(!d?.ghost)return null;d.ghost.remove();d.el.classList.remove("held");document.body.classList.remove("dragging");["shark","boat"].forEach(id=>$(id).classList.remove("over"));$("shark").classList.remove("open");sendPals(400);return d}
+addEventListener("pointerup",e=>{if(e.pointerId!==drag?.pointer)return;const d=letGo();if(!d)return;room.dragged=true;setTimeout(()=>room.dragged=false,50);
+  const at=over(e.clientX,e.clientY),p=room.here.get(d.id);if(!at||!p)return;const who={name:p.name,role:p.role||""};
+  if(at==="boat")return fire(who,d.id);
+  // Finished work has nothing to stop. For anything else the shark asks first: a stop cannot be undone.
+  const x=p.a||p.s;if(["done","stopped"].includes(x.status)&&(p.a||!p.s.wait))return fire(who,d.id,"eaten");
+  bite={id:d.id,...who,no:!S.demo&&!(S.canStop&&window.stopWork&&!p.s.chat)&&"off"};drawBite()});
+addEventListener("pointercancel",letGo);
+function closeBite(){bite=null;$("bite").hidden=true;$("shark").classList.remove("open")}
+function drawBite(){
+  $("bite").hidden=false;$("shark").classList.add("open");callPals();
+  $("bite").innerHTML=`<h3 class="clamp">${esc(bite.name)}</h3><p>${bite.no==="off"?T("呢度停唔到佢。要喺自己部電腦嘅即時頁面，開啟「真係停工」先得。","I cannot stop this one here. It needs the live page on your computer, with real stop turned on."):bite.no?T("停唔到，佢可能已經停咗手。","Could not stop it. It may have stopped already."):T("真係食咗佢？佢仲未做完，做到一半嘅嘢唔會還原。","Really eat this one? The work is not finished, and half-done changes stay as they are.")}</p><div class="line">${bite.no?`<button type="button" data-bite="exile">${T("流放佢","Exile",1)}</button>`:`<button type="button" data-bite="eat">${T("食咗佢","Eat",1)}</button>`}<button class="quiet" type="button" data-bite="">${T("放返佢","Let go",1)}</button></div>`}
+$("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(!b||!one)return;
+  if(!b.dataset.bite){closeBite();return sendPals(100)}
+  if(b.dataset.bite==="exile"){closeBite();return fire(one,one.id)}
+  b.disabled=true;let ok=S.demo;if(!ok)try{ok=await window.stopWork(one.id)}catch{}
+  if(bite!==one)return ok?fire(one,one.id,true):undefined;
+  if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
+addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
+$("office").onclick=e=>{if(room.dragged){room.dragged=false;return}const b=e.target.closest("[data-who]");if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<8)scrollBy(0,c.getBoundingClientRect().top-8)}};
+$("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;location.hash="#dashboard";setTimeout(()=>see(id),60)};
 function hero(){
-  drawTry();
+  drawTry();drawOffice();
   const run=[],rest=[];
   (S.tasks||[]).forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,T("定時任務","Scheduled task")]);else if(t.enabled)rest.push([true,t.id,t.name,T(...((n)=>["下次 "+n[0],"Next "+n[1]])(at(t.next_run_at)))])});
   [...staff(S.chats),...staff(S.code)].forEach(s=>{const w=s.agents.filter(a=>a.status==="running");
@@ -788,9 +965,9 @@ drawDoctor();drawFired();drawAlerts();
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy],[data-zh]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy||b.dataset[document.documentElement.dataset.show]);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});
 const link=(id,on)=>$(id).innerHTML=on?T("已連接","Connected"):T("未連接","Not connected");link("s-link",false);link("c-link",false);
-// Three pages in one file, chosen by the part of the address after #.
+// Five pages in one file, chosen by the part of the address after #.
 {const views=document.querySelectorAll("[data-view]"),tabs=document.querySelectorAll("#nav a"),show=first=>{const h=location.hash.slice(1),v=[...views].some(x=>x.dataset.view===h)?h:"dashboard";
-  views.forEach(x=>x.hidden=x.dataset.view!==v);tabs.forEach(x=>x.hash==="#"+v?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));if(!first)scrollTo(0,0)};
+  views.forEach(x=>x.hidden=x.dataset.view!==v);tabs.forEach(x=>x.hash==="#"+v?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));v==="office"?$("o-head").after($("try")):$("needs").before($("try"));$("o-card").hidden=true;letGo();closeBite();document.body.classList.remove("near");drawWaiting();drawOffice();if(!first)scrollTo(0,0)};
 addEventListener("hashchange",()=>show());show(true)}
 
 const read=ev=>{let p=ev.result.payload??ev.result.content?.find(c=>c.type==="text")?.text;return typeof p==="string"?JSON.parse(p):p};

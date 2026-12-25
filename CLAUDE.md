@@ -4,7 +4,7 @@ A pixel art ocean that shows what a person's Claude agents are doing. Other peop
 
 ## Files
 
-- `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has four pages: `#dashboard`, `#doctor`, `#characters`, `#help`.
+- `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has five pages: `#dashboard`, `#office`, `#doctor`, `#characters`, `#help`.
 - `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or, with no option, serves `index.html` itself and refreshes it every second.
 - `stop_hook.py`: run by Claude Code before each tool call, only if the owner allowed it. It stops work that was fired.
 - `start.bat`: opens the live page on Windows. `setup.bat` calls it with `--setup`.
@@ -43,6 +43,14 @@ python tests/check_private.py
 - `ROLES` gives every agent a real job, one of six, and an animal to match. `roleOf()` picks it from the agent's type, then its task, then the tools it used. Never show a vague label such as "other".
 - Bosses wear a suit; agents do not. Krill are the default bosses: pink for Claude Code, blue for scheduled tasks, green for Claude chats.
 - States: `run` working, `rest` asleep, `warn` no update for 10 minutes, `sad` fired: heavy eyelids, a tear, and `PACK` going into `BOX`. `leave()` plays it in `#leave`, outside the lists, because those are redrawn every second. `props` holds what a working character carries.
+
+## How the office works
+
+- `#office` shows the same data as a room seen from a corner. `block()` and `panel()` draw every wall and piece of furniture from pixel boxes; `iso()` turns a place `(i, j, z)` into the screen. Keep lengths even, so edges stay clean.
+- `drawOffice()` runs on every refresh but touches only what changed, so nobody's animation restarts. `room.seats` keeps each boss at the same desk. Six bosses fit, four on a phone, with up to four agents each; the rest are counted.
+- Picking someone wakes them and opens `#o-card`, a speech box over their head. `placeCard()` puts it outside `#office`, whose own layers would otherwise cover it. `SAYS` holds what a boss says when it needs the owner.
+- `#waiting` is the walk outside. It holds those who were exiled, never those the shark ate.
+- Dragging someone (`drag`, `letGo()`) to `#shark` stops the work, and to `#boat` hides it. The shark must ask (`drawBite()`) before stopping work that is not finished, since a slip of the hand cannot be undone. Finished work is only marked `eaten`. Both stay in the fired list on the dashboard. Every drag also has a button in the speech box.
 
 ## How the doctor works
 
