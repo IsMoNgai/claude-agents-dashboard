@@ -150,9 +150,9 @@ class MonitorTest(unittest.TestCase):
         found = {f["code"]: f for f in health["findings"]}
         self.assertEqual(set(found), {"context", "reread", "output"})
         self.assertEqual(found["reread"]["times"], 5)
-        self.assertEqual(found["reread"]["tokens"], 10000)
-        self.assertEqual(health["saved"], 10000 + 12500)
+        self.assertEqual(found["reread"]["tokens"], 5 * 30000 // 4)
         self.assertEqual(health["verdict"], "heavy")
+        self.assertAlmostEqual(100 * health["waste"] / health["load"], sum(f["percent"] for f in found.values()), delta=2)
 
     def test_doctor_leaves_good_work_alone(self):
         read = lambda key: {**sample.tool("Read", file_path="/a.py"), "id": key}
@@ -170,8 +170,60 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(self.codes(self.follow(fails)), {"failed", "command"})
         cold = [sample.assistant(9, sample.text("a"), usage=(0, 30000, 5000, 10)) for _ in range(12)]
         self.assertEqual(self.codes(self.follow(cold)), {"cache"})
+        once = [row for n in range(6) for row in (
+            sample.assistant(9, {**sample.tool("Bash", command="cd /work && " + "x" * 200 + f" && make {n}"), "id": str(n)}),
+            sample.result(8, str(n), "no", True))]
+        self.assertEqual(self.codes(self.follow(once)), {"failed"})      # they only start alike
+        waits = [row for n in range(9) for row in (
+            sample.assistant(9, {**sample.tool("Bash", command="sleep 55"), "id": str(n)}), sample.result(8, str(n)))]
+        self.assertEqual(self.codes(self.follow(waits)), set())
         costly = [sample.assistant(9, sample.text("a"), "end_turn", (0, 60000, 0, 9), model="claude-opus-5-6")]
         self.assertEqual(self.codes(self.follow(costly), "Explore"), {"small", "model"})
+
+    def test_usage_is_weighed_by_the_official_prices(self):
+        usage = {"input_tokens": 1000, "output_tokens": 10000, "cache_read_input_tokens": 1000000,
+                 "cache_creation_input_tokens": 100000, "cache_creation": {"ephemeral_1h_input_tokens": 100000}}
+        row = sample.assistant(9, sample.text("a"), model="claude-opus-5-6")
+        row["message"]["usage"] = usage
+        self.assertAlmostEqual(self.follow([row]).tokens()["load"] / 1e6, .004 + .2 + .2 + .8)
+        agent = sample.assistant(9, sample.text("a"), usage=(1000, 40000, 500000, 2000), model="claude-haiku-5-5")
+        self.assertAlmostEqual(self.follow([agent]).tokens()["load"] / 1e6, .0001 + .005 + .005 + .001)
+        self.assertEqual(agent_monitor.price("some-new-model"), agent_monitor.NEW_MODEL)
+
+    def test_doctor_counts_what_a_long_conversation_costs(self):
+        step = lambda size, wrote=1000: sample.assistant(9, sample.text("a"), usage=(0, wrote, size - wrote, 100))
+        grow = lambda first: [step(n * 5000, 5000) for n in range(first, 32)]
+        short = grow(10)                                                # just past where it was called too long before
+        self.assertEqual(self.codes(self.follow(short)), set())
+        brief = short + [step(210000, 50000)]                           # shortening it now would cost more than it saves
+        self.assertEqual(self.codes(self.follow(brief)), set())
+        self.assertEqual(self.codes(self.follow(short + [step(300000) for _ in range(60)])), {"context"})
+        packed = {"type": "system", "subtype": "compact_boundary"}
+        rows = short + [packed] + [step(70000, 50000)] + grow(15) + [packed] + [step(70000, 50000)] + grow(15)
+        self.assertEqual(self.codes(self.follow(rows)), set())          # shortened in time, and that is no lost cache
+
+    def test_doctor_notices_a_cache_that_ran_out(self):
+        warm = lambda age, size: sample.assistant(age, sample.text("a"), usage=(0, 2000, size - 2000, 100))
+        start = sample.assistant(9100, sample.text("a"), usage=(0, 60000, 0, 100))
+        steps = [start] + [warm(9000 - n, 60000 + 7000 * n) for n in range(1, 20)]
+        back = lambda size: sample.assistant(20, sample.text("a"), usage=(0, size, 0, 100))
+        item = self.follow(steps + [back(200000), warm(10, 202000)])
+        self.assertEqual(self.codes(item), {"cache"})
+        self.assertEqual(item.lost, [(193000, 4 * 1.25 * (193000 - 60000))])        # a new conversation starts at 60000
+        self.assertEqual(self.codes(self.follow(steps[:3] + [back(75000)])), set())     # little more than starting afresh
+
+    def test_doctor_leaves_pictures_and_agents_alone(self):
+        look = lambda n, said: [sample.assistant(9, {**sample.tool("Read", file_path="/a.png"), "id": str(n)}), sample.result(8, str(n), said)]
+        picture = [{"type": "image", "source": {}}]
+        self.assertEqual(self.follow([r for n in range(9) for r in look(n, picture)]).repeats, {})
+        made = [r for n in range(9) for r in look(n, str(n) * 9000)]                # a command wrote it anew each time
+        self.assertEqual(self.follow(made).repeats, {})
+        packed = {"type": "system", "subtype": "compact_boundary"}
+        self.assertEqual(self.follow(look(1, "a" * 9000) + [packed] + look(2, "a" * 9000)).repeats, {})
+        self.assertEqual(self.follow(look(1, "a" * 9000) + look(2, "a" * 9000)).repeats, {"/a.png": 1})
+        long = [sample.assistant(9, {**sample.tool("WebFetch", url="https://example.com"), "id": "w"}), sample.result(8, "w", "y" * 300000)]
+        self.assertEqual(self.codes(self.follow(long)), {"output"})
+        self.assertEqual(self.codes(self.follow(long), "web-fetch"), set())         # reading it for its boss is its job
 
     def projects(self):
         return {p["name"]: p for p in agent_monitor.Monitor(self.root).snapshot(24)["projects"]}

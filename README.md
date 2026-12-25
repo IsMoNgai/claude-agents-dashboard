@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English. It was called Claude agents dashboard until version 0.8.0.*
 
-**Latest version: 0.11.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.11.1.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -35,7 +35,7 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 
 - **Needs you** comes first: work waiting for your answer or, probably, your permission, work that has gone quiet, and usage limits.
 - **Summary** counts sessions, agents, hours and new tokens for 24 hours, 7 days or 30 days, next to the period before. Claude Code does not record the real size of your usage limit, so treat that bar as a guide.
-- **Boss ranking** compares what each team did and the tokens it took. Open a boss's **report** to see each job and its result in one line, and give it 1 to 5 stars. Projects with low marks get more doctors and more reminders for a check-up.
+- **Boss ranking** compares what each team did and its share of the usage. Open a boss's **report** to see each job and its result in one line, and give it 1 to 5 stars. Projects with low marks get more doctors and more reminders for a check-up.
 - **Start**, on the live page, opens a new conversation in the Claude desktop app with the text already typed in. You press send.
 
 ### Office
@@ -187,7 +187,7 @@ The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by Ta
 
 ## Limits
 
-- The token counts are the ones Claude Code records. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
+- The token counts are the ones Claude Code records for each message. Work it does in the background, such as shortening a conversation, is not in them, so the real usage is a little higher. Shares of usage weigh each kind of token by the [official prices](https://platform.claude.com/docs/en/about-claude/pricing); Anthropic does not say exactly how it counts towards a plan's limit. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
 - The dashboard cannot find chats that have not checked in, or the agents spawned inside a scheduled task.
 - The checks run on Windows, Linux and Mac, but `setup.bat` and phone sync have had little use on real computers yet. Please [report a problem](https://github.com/IsMoNgai/krilltown/issues) if you meet one.
 - Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.

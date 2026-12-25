@@ -233,10 +233,11 @@ class Rules(unittest.TestCase):
             self.assertEqual(changed, [], "agent_monitor.py must never change Claude Code's records")
 
     def test_page_and_monitor_use_the_same_words(self):
-        codes = set(re.findall(r'\badd\(\d, "(\w+)"', MONITOR))
+        codes = set(re.findall(r'\b(?:add\(\d|measured\(.+), "(\w+)", who', MONITOR))
         self.assertTrue(codes)
         self.assertEqual(codes, keys("const RX="), "checkup() and RX must have the same checks")
         self.assertEqual(codes, keys("const GIST="), "checkup() and GIST must have the same checks")
+        self.assertIn(f"const LIMIT={agent_monitor.LONG_CONTEXT};", PAGE, "LIMIT and LONG_CONTEXT must be the same")
         self.assertEqual({*agent_monitor.WEIGHT, "general"}, keys("const DOCTORS="), "WEIGHT and DOCTORS must have the same kinds")
         needs = re.search(r"def needs\(.*?(?=\n    def )", MONITOR, re.S)[0]
         self.assertEqual(set(re.findall(r'(?:return|else) "(\w+)"', needs)), keys("const NEED="), "needs() and NEED must have the same reasons")

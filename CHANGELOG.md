@@ -2,6 +2,21 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.11.1 (2026-12-25)
+
+### Changed
+- The doctor was checked against real records for the first time, and most of its warnings did not hold up. It now mentions a habit only if doing it differently would have saved at least 5% of the usage, and says how much.
+- Usage is shown as a share, in the ranking, on the Doctor page and in the bar for the last five hours. It weighs every kind of token by the official prices, because a long conversation re-reads far more than it adds. The same sum gives the cost that Claude Code itself notes down.
+- A long conversation is only called too long if shortening it at about 200K tokens would have paid off. Shortening has a price too, so doing it early often saves nothing.
+
+### Added
+- The doctor notices when a long break made the cache run out, so that the whole conversation had to be saved again.
+
+### Fixed
+- Pictures and files that a command made anew no longer count as read again without a change.
+- Commands that only start alike no longer count as the same one, and only those that keep failing are mentioned.
+- An agent is no longer blamed for reading something long, since that spares its boss from it.
+
 ## 0.11.0 (2026-12-25)
 
 ### Added

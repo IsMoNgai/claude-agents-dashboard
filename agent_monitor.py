@@ -40,16 +40,29 @@ STALE_AFTER = 600    # unfinished but silent this many seconds: "quiet"
 SETTLE_AFTER = 30    # last entry is plain text and silent this long: "done"
 
 # The doctor shrimp's rules of thumb. Token counts are exact; these limits are judgement calls.
-LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
+LONG_CONTEXT = 200_000   # tokens in a conversation from which shortening it can pay off
+SHORTENED = 70_000       # about what is left of it afterwards, instructions and tools included
+SUMMARY = 5_000          # about what Claude writes to shorten it
+LOST = 20_000            # fewer new tokens than this are a trifle
+WORTH = 5                # percent of the usage; whatever would save less is not worth a mention
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
 WAITED = 45              # a quick tool silent this long is probably waiting for permission
 READ_FOR = 2             # seconds spent on old records in one go, so a long history cannot block the page
+# Dollars for a million tokens of input, and the share of it for reading them back from the cache, from
+# https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-25. They only weigh one kind of
+# token against another, since a long conversation re-reads far more than it adds. Nobody sees a price.
+PRICES = [(re.compile(name), price, reread) for name, price, reread in (
+    ("haiku-5", .1, .1), ("haiku", 1, .1), ("sonnet-5-[5-9]", 2, .05), ("sonnet-5", 2, .1), ("sonnet", 3, .1),
+    ("opus-5-[5-9]", 4, .05), ("opus", 5, .1), ("(fable|mythos)-5-[2-9]", 8, .025),
+    ("(fable|mythos)-5-1", 10, .025), ("fable|mythos", 10, .1))]
+NEW_MODEL = (4, .05)     # for a model that is not in the list
+OUTPUT, KEPT, KEPT_LONG = 5, 1.25, 2    # writing, and saving to the cache for 5 minutes or an hour, against input
 MAX_CHOICES = 800    # who was fired, stars and so on, kept in one small file
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 REST_AFTER = 24      # hours without news before a boss leaves the office and goes home
@@ -159,6 +172,10 @@ def clean_report(data):
             "next": both(data.get("next"), 160), "tips": tips[:5]}
 
 
+def price(model):
+    return next(((cost, reread) for name, cost, reread in PRICES if name.search(model)), NEW_MODEL)
+
+
 def parse_time(value):
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
@@ -206,6 +223,7 @@ class Transcript:
         self.marks = {}      # kind of work -> how often it was seen
         self.hours = {}      # hour since 1970 -> steps taken in it
         self.spent = {}      # hour since 1970 -> new tokens used in it
+        self.load = {}       # hour since 1970 -> all tokens used in it, weighed by price
         self.did = {}        # hour since 1970 -> tools used in it
         self.edits = {}      # tool call -> the file it is changing
         self.changed = {}    # file -> the last hour it was changed in
@@ -217,10 +235,15 @@ class Transcript:
         self.tools = 0
         self.usage = {}      # message id -> token counts; one message can fill several lines
         self.context = self.peak = 0
-        self.calls = {}      # tool call id -> (tool, detail, is a repeated read)
-        self.reads = {}      # file -> parts read since it last changed
-        self.repeats = {}    # file -> times read again without a change
-        self.commands = {}   # command -> times run
+        self.cost = NEW_MODEL[0]
+        self.steps = []      # for each message: (size of the conversation, was it just shortened, price, re-read share)
+        self.packed = False  # shortened since the last message
+        self.spoke = None    # when the last message came
+        self.lost = []       # (tokens saved to the cache again, what of that could be avoided, weighed)
+        self.calls = {}      # tool call id -> (tool, detail, part of a file that is read, command)
+        self.reads = {}      # file -> {part: what it said} since it last changed
+        self.repeats = {}    # file -> times read again although it said the same
+        self.commands = {}   # command -> times it failed
         self.wasted = 0      # characters returned by repeated reads
         self.big = []        # (characters, tool, detail)
         self.failed = 0
@@ -255,6 +278,9 @@ class Transcript:
         title = entry.get("customTitle") or entry.get("aiTitle")
         if isinstance(title, str) and title.strip():
             self.title = clip(title, 120)
+        if entry.get("subtype") == "compact_boundary":
+            self.packed = True
+            self.reads.clear()          # Claude no longer knows what they said
         kind = entry.get("type")
         message = entry.get("message")
         if kind not in ("user", "assistant") or not isinstance(message, dict):
@@ -286,7 +312,7 @@ class Transcript:
             self.hours[int(stamp // 3600)] = self.hours.get(int(stamp // 3600), 0) + 1
         if message.get("model") != "<synthetic>":
             self.model = message.get("model") or self.model
-            self.count(message, int((stamp or 0) // 3600))
+            self.count(message, int((stamp or 0) // 3600), stamp)
         for block in blocks:
             if block.get("type") == "tool_use":
                 action = describe(block.get("name"), block.get("input"))
@@ -314,27 +340,48 @@ class Transcript:
                                 resets if isinstance(resets, (int, float)) else None))
             self.end = "stopped"
 
-    def count(self, message, hour):
+    def count(self, message, hour, stamp):
         usage = message.get("usage")
         if not isinstance(usage, dict):
             return
         number = lambda key: usage[key] if isinstance(usage.get(key), int) else 0
         new, written, reused = (number(k) for k in (
             "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
-        key = message.get("id") or len(self.usage)
+        key, size = message.get("id") or len(self.usage), new + written + reused
         fresh, old = new + written + number("output_tokens"), self.usage.get(key)
         fresh -= old[0] + old[1] + old[3] if old else 0
         self.spent[hour] = self.spent.get(hour, 0) + fresh
         if self.jobs:
             self.jobs[-1]["tokens"] += fresh
-        self.usage[key] = (new, written, reused, number("output_tokens"))
-        self.context = new + written + reused
-        self.peak = max(self.peak, self.context)
+        self.cost, reread = price(str(message.get("model") or ""))
+        if usage.get("speed") == "fast":
+            self.cost *= 2
+        kept = usage.get("cache_creation")
+        longer = kept.get("ephemeral_1h_input_tokens") if isinstance(kept, dict) else 0
+        longer = min(longer, written) if isinstance(longer, int) else 0
+        saving = KEPT * (written - longer) + KEPT_LONG * longer
+        load = self.cost * (new + saving + reread * reused + OUTPUT * number("output_tokens"))
+        self.load[hour] = self.load.get(hour, 0) + load - (old[4] if old else 0)
+        self.usage[key] = (new, written, reused, number("output_tokens"), load)
+        if old:
+            self.steps[-1] = (size, *self.steps[-1][1:])
+        else:
+            again = min(written, self.context - reused)
+            if self.steps and not self.packed and size >= self.context * .9 and again > LOST:
+                # After a break, a new conversation would have had to save its own start as well.
+                pause = (stamp or 0) - (self.spoke or 0) > 300
+                needless = max(0, again - self.steps[0][0]) if pause else again
+                self.lost.append((again, self.cost * needless * saving / written))
+            self.steps.append((size, self.packed, self.cost, reread))
+            self.packed = False
+        self.spoke = stamp or self.spoke
+        self.context = size
+        self.peak = max(self.peak, size)
 
     def call(self, block, detail):
         name, given = block.get("name"), block.get("input")
         given = given if isinstance(given, dict) else {}
-        path, again = str(given.get("file_path") or ""), False
+        path, part, command = str(given.get("file_path") or ""), None, ""
         if name in ("Edit", "Write", "NotebookEdit"):
             self.edits[block.get("id")] = folder_key(path or given.get("notebook_path"))
         kinds = endings(path or given.get("command") or given.get("notebook_path"))
@@ -343,21 +390,15 @@ class Transcript:
         for kind in kinds:
             self.marks[kind] = self.marks.get(kind, 0) + (3 if name in ("Edit", "Write") else 1)
         if name == "Read" and path:
-            part = (given.get("offset"), given.get("limit"))
-            seen = self.reads.setdefault(path, set())
-            again = part in seen
-            seen.add(part)
-            if again:
-                self.repeats[path] = self.repeats.get(path, 0) + 1
+            part = (path, given.get("offset"), given.get("limit"))
         elif name in ("Edit", "Write") and path:
             self.reads.pop(path, None)
         elif name in ("Bash", "PowerShell") and given.get("command"):
-            command = clip(given["command"], 120)
-            self.commands[command] = self.commands.get(command, 0) + 1
-        self.calls[block.get("id")] = (name, detail, again)
+            command = str(given["command"])
+        self.calls[block.get("id")] = (name, detail, part, command)
 
     def result(self, block):
-        name, detail, again = self.calls.pop(block.get("tool_use_id"), ("", "", False))
+        name, detail, part, command = self.calls.pop(block.get("tool_use_id"), ("", "", None, ""))
         path = self.edits.pop(block.get("tool_use_id"), "")
         if path and not block.get("is_error"):
             self.changed[path] = int((self.last or 0) // 3600)
@@ -365,18 +406,26 @@ class Transcript:
                 self.jobs[-1]["files"].add(path)
         content = block.get("content")
         parts = content if isinstance(content, list) else [{"text": content}]
-        size = sum(len(p["text"]) for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str))
+        texts = [p["text"] for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str)]
+        size, again = sum(map(len, texts)), False
+        if part and size > 500:         # not a picture, nor the short note that nothing changed
+            seen, said = self.reads.setdefault(part[0], {}), hash("".join(texts))
+            again, seen[part[1:]] = seen.get(part[1:]) == said, said
         if again:
+            self.repeats[part[0]] = self.repeats.get(part[0], 0) + 1
             self.wasted += size
         elif size > BIG_RESULT:
             self.big = sorted(self.big + [(size, name, detail)], key=lambda x: -x[0])[:20]
         if block.get("is_error"):
             self.failed += 1
+            if command:
+                self.commands[command] = self.commands.get(command, 0) + 1
 
     def tokens(self):
         new, written, reused, output = (sum(u[i] for u in self.usage.values()) for i in range(4))
         return {"fresh": new + written + output, "reused": reused, "output": output,
-                "turns": len(self.usage), "context": self.context, "peak": self.peak}
+                "turns": len(self.usage), "context": self.context, "peak": self.peak,
+                "load": round(sum(u[4] for u in self.usage.values()))}
 
     def needs(self, now):
         """What a person has to do before this can go on, or None."""
@@ -399,44 +448,67 @@ class Transcript:
         return "quiet" if idle > STALE_AFTER else "running"
 
 
+def too_long(steps):
+    """What shortening a conversation at LONG_CONTEXT would have saved, weighed by price.
+
+    Shortening has a price of its own, so a conversation is only too long if this comes out above it.
+    """
+    size = before = saved = 0
+    work = KEPT_LONG * SHORTENED + OUTPUT * SUMMARY
+    for now, packed, cost, reread in steps:
+        if packed:
+            saved += cost * work        # it was shortened here, later than it could have been
+        else:
+            size += now - before
+        before = now
+        if size > LONG_CONTEXT:
+            size = SHORTENED
+            saved -= cost * work
+        saved += cost * reread * (now - size)
+    return max(0, saved)
+
+
 def checkup(patients):
     """Look for avoidable token use. patients: [(who, agent type or None, Transcript)].
 
     Returns totals, a verdict, and findings that the dashboard puts into words.
     """
-    found, total, saved = [], {"fresh": 0, "reused": 0, "output": 0, "turns": 0}, 0
+    found, total, waste = [], {"fresh": 0, "reused": 0, "output": 0, "turns": 0, "load": 0}, 0
 
     def add(weight, code, who, **facts):
         found.append({"weight": weight, "code": code, "who": who, **facts})
 
-    for who, kind, item in patients:
+    def measured(amount, code, who, **facts):
+        """Something that can be weighed against all that was used. Trifles are left out."""
+        nonlocal waste
+        percent = 100 * amount / (total["load"] or 1)
+        if percent >= WORTH and amount >= LOST * NEW_MODEL[0]:
+            waste += amount
+            add(min(5, int(percent // 5)), code, who, percent=round(percent), **facts)
+
+    for _, _, item in patients:
         own = item.tokens()
         for key in total:
             total[key] += own[key]
+    for who, kind, item in patients:
+        own, stored = item.tokens(), item.cost * KEPT_LONG / CHARS_PER_TOKEN
         if own["peak"] > LONG_CONTEXT:
-            add(3, "context", who, tokens=own["peak"])
-        repeats = sum(item.repeats.values())
-        if repeats >= 3:
-            path, times = max(item.repeats.items(), key=lambda x: x[1])
-            waste = item.wasted // CHARS_PER_TOKEN
-            saved += waste
-            add(2, "reread", who, times=repeats, tokens=waste,
-                detail="/".join(path.replace("\\", "/").split("/")[-2:]))
-        if item.big:
+            measured(too_long(item.steps), "context", who, tokens=own["peak"])
+        measured(sum(x[1] for x in item.lost), "cache", who, times=len(item.lost), tokens=sum(x[0] for x in item.lost))
+        if item.repeats:
+            path, _ = max(item.repeats.items(), key=lambda x: x[1])
+            measured(item.wasted * stored, "reread", who, times=sum(item.repeats.values()),
+                     tokens=item.wasted // CHARS_PER_TOKEN, detail="/".join(path.replace("\\", "/").split("/")[-2:]))
+        if item.big and not kind:       # an agent that reads something long spares its boss from it
             size, name, detail = item.big[0]
-            waste = sum(b[0] - BIG_RESULT for b in item.big) // CHARS_PER_TOKEN
-            saved += waste
-            add(2, "output", who, times=len(item.big), tokens=size // CHARS_PER_TOKEN,
-                detail=clip(f"{name}: {detail}", 120))
+            measured(sum(b[0] - BIG_RESULT for b in item.big) * stored, "output", who, times=len(item.big),
+                     tokens=size // CHARS_PER_TOKEN, detail=clip(f"{name}: {detail}", 120))
         if item.commands:
             command, times = max(item.commands.items(), key=lambda x: x[1])
-            if times >= 5:
-                add(1, "command", who, times=times, detail=command)
+            if times >= 3:
+                add(1, "command", who, times=times, detail=clip(command, 120))
         if item.failed >= 5 and item.failed * 5 >= item.tools:
             add(2, "failed", who, times=item.failed, of=item.tools)
-        everything = own["fresh"] + own["reused"]
-        if own["turns"] >= 10 and own["fresh"] > 100_000 and own["reused"] * 2 < everything:
-            add(2, "cache", who, percent=round(100 * own["reused"] / everything))
         if kind and own["fresh"] > 20_000 and item.tools <= 2 and item.end == "done":
             add(1, "small", who, tokens=own["fresh"], times=item.tools)
         if kind == "Explore" and own["fresh"] > 50_000 and any(
@@ -445,7 +517,7 @@ def checkup(patients):
     found.sort(key=lambda f: -f["weight"])
     score = sum(f["weight"] for f in found)
     verdict = "none" if not total["turns"] else "fine" if not score else "watch" if score < 5 else "heavy"
-    return {**total, "verdict": verdict, "saved": saved, "findings": found[:8], "more": max(0, len(found) - 8)}
+    return {**total, "verdict": verdict, "waste": round(waste), "findings": found[:8], "more": max(0, len(found) - 8)}
 
 
 class Monitor:
@@ -674,8 +746,8 @@ class Monitor:
 
         spent = {}
         for item, _ in files:
-            for hour, tokens in item.spent.items():
-                spent[hour] = spent.get(hour, 0) + tokens
+            for hour, load in item.load.items():
+                spent[hour] = spent.get(hour, 0) + load
         window = lambda end, first=0: sum(
             spent.get(h, 0) for h in range(max(first, end - LIMIT_WINDOW + 1), end + 1))
         hits = sorted(hit for item, _ in files for hit in item.limits)
@@ -685,11 +757,12 @@ class Monitor:
         current = window(this, int(resets // 3600) if resets <= now else 0)     # a reset starts afresh
         if most > known * 1.05 or (resets <= now and current > known * 1.05):
             known = 0                   # more was used since without a stop, so that was not the limit
-        usage = {"now": current, "hit": hits[-1][0] if hits else None,
+        usage = {"now": round(current), "hit": hits[-1][0] if hits else None,
                  "resets": hits[-1][2] if hits else None,
                  # The size of the limit is not in the records. The best guide is what was used
                  # when it was last hit, or failing that, the busiest five hours so far.
-                 "limit": known, "most": most}
+                 # All three are weighed by price, so they only mean something next to each other.
+                 "limit": round(known), "most": round(most)}
         result = {"hours": hours, "now": total(this - hours, this),
                   "before": total(this - 2 * hours, this - hours), "usage": usage, "partial": partial}
         self.totals[hours] = (now, result)
@@ -751,7 +824,8 @@ class Monitor:
                     steps[hour] = steps.get(hour, 0) + times
         # What the boss and its agents used and did in the chosen period, for the ranking.
         inside = lambda table: sum(n for hour, n in table.items() if hour > first)
-        team = {"tokens": sum(inside(m.spent) for m in members), "actions": sum(inside(m.did) for m in members),
+        team = {"tokens": sum(inside(m.spent) for m in members),
+                "load": round(sum(inside(m.load) for m in members)), "actions": sum(inside(m.did) for m in members),
                 "files": len({p for m in members for p, hour in m.changed.items() if hour > first}),
                 "agents": sum(1 for m in members[1:] if inside(m.hours))}
         for path in paths:

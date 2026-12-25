@@ -93,7 +93,9 @@ Results on GitHub can be read without signing in, 60 times an hour: `https://api
 
 - `checkup()` in `agent_monitor.py` finds wasteful habits and returns codes and numbers, never sentences. `RX` in `index.html` turns each code into a problem and a remedy in both languages. Add a new check in both places, with a test.
 - Count tokens once per message id: Claude Code writes one message over several lines and repeats its usage on each.
-- Keep facts and judgement apart. Token counts are exact; the limits at the top of `agent_monitor.py` are rules of thumb, and savings are estimates marked with `~`.
+- Keep facts and judgement apart. Token counts are what the messages say, which leaves out Claude Code's background work; the limits at the top of `agent_monitor.py` are rules of thumb, and savings are estimates marked with `~`.
+- `load` weighs tokens by `PRICES`, because re-reading is often most of the usage while new tokens hardly show it. Show it only as a share, never as money. Check `PRICES` against the official page when a model comes out. Claude Code notes its own cost in `cost-state` lines, now and then: compare with those.
+- `measured()` leaves out whatever would save less than `WORTH` percent. `too_long()` replays a conversation as if it had been shortened at `LONG_CONTEXT`, with the price of shortening, so it can find that nothing would have been saved.
 - Suggest only what the records show. Good work must come out as `fine`.
 - The doctor shrimp (`doctor` in `chain`) always wears its white coat, so it has no suit version.
 - Each project has one doctor. `breed()` in `agent_monitor.py` picks its kind from the files and tools used; `DOCTORS` in `index.html` holds that kind's name, colours and prop. Add a kind in both.
@@ -109,7 +111,7 @@ Results on GitHub can be read without signing in, 60 times an hour: `https://api
 
 ## Ranking, ratings and Start
 
-- `team` in a session is what the boss and its agents did in the chosen period: `tokens`, `actions`, `files`, `agents`. It holds counts only, so it may be synced.
+- `team` in a session is what the boss and its agents did in the chosen period: `tokens`, `load`, `actions`, `files`, `agents`. It holds counts only, so it may be synced.
 - `jobs` is the boss's report: one entry per request with its first line, `gist()` of the last answer, tokens, actions, files and agents. It comes from the records, so it costs no tokens. It holds requests and replies, so it must never be synced. Marks for a job are kept as `session|job` and average into the boss.
 - `rates` holds the owner's stars and `WHY` codes by session, saved and synced in the `book`. `care()` turns a project's average into the number of doctors and how often a check-up is due. The page only reminds: it never starts a check-up.
 - `start()` makes `claude://code/new?q=…&folder=…` links, on the local page only. They fill in a new conversation in the desktop app and never send it. Keep it that way.
@@ -138,6 +140,6 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 ## Not done yet
 
 - Stopping work was tried once on a real session on Windows, and it stopped before its next command. Stopping a single agent has not been tried.
-- The doctor has only been tried on made-up records. Compare it with `/usage` or `/context` in a real session.
+- The doctor was checked against the real records of one person, mostly with Opus 5.6. Its counts and weights held up. Nobody has yet followed its advice and measured what it saved, and `failed`, `small` and `model` never came up.
 - `setup.bat` and the live connection have not been tried on a real Windows computer.
 - The dashboard cannot see chats that have not checked in, or agents inside a scheduled task.

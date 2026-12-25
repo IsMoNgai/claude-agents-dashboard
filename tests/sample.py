@@ -43,10 +43,12 @@ def wasteful():
     rows = [user(300, "Refactor the auth module and add tests")]
     for turn in range(6):       # the same unchanged file, read six times
         call = {**tool("Read", file_path="/projects/sample-app/src/auth.py"), "id": f"read-{turn}"}
-        rows += [assistant(290 - turn, call, usage=(300, 6000, 160000, 500)), result(289 - turn, f"read-{turn}", "x" * 8000)]
+        rows += [assistant(290 - turn, call, usage=(300, 6000, 270000, 500)), result(289 - turn, f"read-{turn}", "x" * 30000)]
+    for turn in range(30):      # a long conversation, so every small step re-reads a lot
+        rows.append(assistant(280 - turn, text("Looking further."), usage=(300, 1000, 290000, 200)))
     log = {**tool("Bash", command="cat build.log"), "id": "log"}
-    return rows + [assistant(200, log, usage=(300, 9000, 170000, 300)), result(199, "log", "y" * 90000),
-                   assistant(2, text("Now writing the tests."), usage=(300, 26000, 175000, 900))]
+    return rows + [assistant(200, log, usage=(300, 9000, 300000, 300)), result(199, "log", "y" * 200000),
+                   assistant(2, text("Now writing the tests."), usage=(300, 26000, 305000, 900))]
 
 
 AGENTS = {
