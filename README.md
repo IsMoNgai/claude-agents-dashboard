@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English.*
 
-**Latest version: 0.6.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.7.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -40,7 +40,7 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 
 ### Office
 
-There are six small offices. Bosses sit with up to four of their agents (two on a phone), and anyone who does not fit is counted.
+There are six small offices, and more are added when you have more bosses, up to 20 on a computer and 12 on a phone. Bosses sit with up to four of their agents (two on a phone), and anyone who does not fit is counted.
 
 - **Pick anyone** and they wake up and tell you what they are doing. They stay awake for ten minutes.
 - **Drag them to the submarine** to hide them. It puts them out on the seabed, where they walk with their box until you press **Hire back**. Their work goes on and still uses tokens.

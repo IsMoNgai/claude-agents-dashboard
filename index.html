@@ -201,7 +201,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #office svg{display:block;width:100%;height:auto;overflow:visible}#office>.set{width:calc(var(--u)*var(--n));pointer-events:none}
 #office .who{width:calc(var(--u)*var(--n));min-height:0;margin:0;padding:0;background:none;border:0;border-radius:2px;--zz:light-dark(#050d14,#eaf8ff)}
 #office .who:hover,#office .who[aria-pressed=true]{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 -3px 0 #fff)}
-#office .name{transform:translate(-50%,-100%);max-width:clamp(150px,calc(var(--u)*84),190px);width:max-content;padding:2px 8px;background:var(--panel);border-radius:2px;line-height:1.35;pointer-events:none;z-index:2000}
+#office .name{transform:translate(-50%,-100%);max-width:clamp(84px,calc(var(--u)*120),190px);width:max-content;padding:2px 8px;background:var(--panel);border-radius:2px;line-height:1.35;pointer-events:none;z-index:2000}
 #office .name b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #office .name.hot{background:#a00f24;color:#fff}
 /* What someone says, in a box over their head. It lies outside the room, so nothing in there covers it. */
@@ -294,7 +294,7 @@ button,a.go,summary{min-height:38px}button{padding:5px 14px}.pickb{min-height:38
 .tier,#top{gap:10px 8px;grid-template-columns:repeat(3,minmax(0,1fr))}.tier svg{max-width:64px}.tier figcaption{padding:3px 6px;margin-top:4px}.feeds{margin:10px 0;gap:8px}
 #signs{grid-template-columns:minmax(0,1fr);gap:6px}#signs figure{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:6px 10px}#signs figcaption{margin:0}.ask-me{padding-block:2px}.card.plain li{margin:6px 0}
 /* The whole office fits the width. The names are small, and the box over someone's head has the rest. */
-#office .name{max-width:98px;padding:0 5px;font-size:12px}#office .who::after{content:"";position:absolute;inset:-5px}
+#office .name{max-width:calc(var(--u)*90);padding:0 4px;font-size:12px}#office .who::after{content:"";position:absolute;inset:-5px}
 .pal{--p:2px}.pal .sign{font-size:12px;padding:2px 6px}.band.room{padding-bottom:122px}
 footer{margin-top:12px}footer>.sand{padding-block:14px calc(14px + var(--bar))}
 }
@@ -860,8 +860,8 @@ function block(i,j,z,a,b,h,top,left,right,line=INK){
   return fill(top,t)+(h?fill(left,l)+fill(right,r):"")+(line?fill(line,o):"")}
 // A flat piece on a back wall: side "j" is the left wall and "i" the right one.
 function panel(side,from,len,z0,z1,c){let d="";for(let s=from;s<from+len;s+=2)d+=`M${side==="j"?-s-2:s} ${s/2-z1}h2v${z1-z0}h-2z`;return fill(c,d)}
-// Two plans with six offices each: the size of one, where the boss sits, and where the agents sit.
-const PLANS={wide:{bay:[112,80],boss:[10,26],seats:[[46,12],[46,44],[80,12],[80,44]]},phone:{bay:[72,56],boss:[8,20],seats:[[40,8],[40,36]]}},plan=()=>PLANS[innerWidth<=600?"phone":"wide"];
+// Two plans: the size of one office, where the boss sits, where the agents sit, and how many ROOMS it may use.
+const PLANS={wide:{bay:[112,80],boss:[10,26],seats:[[46,12],[46,44],[80,12],[80,44]],most:5},phone:{bay:[72,56],boss:[8,20],seats:[[40,8],[40,36]],most:3}},plan=()=>PLANS[innerWidth<=600?"phone":"wide"];
 const WALL=46,RUGS=["#7fb8d6","#e79aa6","#8cc9a0","#d9b45f","#b39ad6","#e0a070"];
 const wood=["#c98f56","#8a5a34","#a56f42"],dark=["#53648f","#26314f","#38466c"],screen=["#3b4252","#20242f","#2c3240"];
 const DESK=(b,lamp)=>block(0,0,0,4,b,12,...wood)+block(12,0,0,4,b,12,...wood)+block(-2,-2,12,20,b+4,3,"#e0ab72","#9c6a3e","#b98050")+block(8,6,15,4,2,2,...screen)+block(8,2,17,2,12,10,...screen)+(lamp?block(4,b-6,15,4,4,3,"#f3b52c","#b77f12","#d69a1c")+block(4,b-6,18,4,4,4,"#fff3b8","#e6c95e","#f7de82"):block(6,b-8,15,6,4,1,"#ffffff","#b9c6cf","#dbe5ea"));
@@ -875,18 +875,22 @@ const put=(cls,i,j,z,html,deep,at)=>{const[x,y]=iso(i,j,z);return`<div class="${
 // again. Being awake is only a pose: they hold no tool, because they are not at work.
 const AWAKE=600e3,stir=id=>room.awake.set(id,Date.now()+AWAKE);
 setInterval(()=>{room.awake.forEach((t,id)=>{if(t<=Date.now())room.awake.delete(id)});drawOffice()},10000);
-const room={awake:new Map(),key:"",seats:[],people:new Map(),at:{x:0,y:0},pick:""};
-const seatAt=(n,k,cols)=>{const{bay,boss,seats}=plan(),x=(n%cols)*bay[0],y=Math.floor(n/cols)*bay[1],[i,j]=k<0?boss:seats[k];return[x+i,y+j]};
+const room={size:0,awake:new Map(),key:"",seats:[],people:new Map(),at:{x:0,y:0},pick:""};
+// The room starts with six offices, 2 by 3, and gets a whole new side when there are more bosses, so
+// nobody has to move. SPOTS lists the offices in that order.
+const ROOMS=[[2,3],[3,3],[3,4],[4,4],[4,5]],SPOTS=[];
+for(const[c,r]of ROOMS)for(let y=0;y<r;y++)for(let x=0;x<c;x++)if(!SPOTS.some(p=>p[0]===x&&p[1]===y))SPOTS.push([x,y]);
+const seatAt=(n,k)=>{const{bay,boss,seats}=plan(),[x,y]=SPOTS[n],[i,j]=k<0?boss:seats[k];return[x*bay[0]+i,y*bay[1]+j]};
 function buildRoom(cols,rows,desks){
   const BAY=plan().bay,I=cols*BAY[0]+16,J=rows*BAY[1]+16,at=room.at={x:J+4,y:WALL+8},box=$("office");
   let a="",b="";for(let i=0;i<I;i+=16)for(let j=0;j<J;j+=16){const[X,Y]=iso(i,j);let d="";for(let s=-16;s<16;s+=2){const up=(s<0?-s-2:s)/2;d+=`M${X+s} ${Y+up}h2v${15-2*up}h-2z`}if((i+j)/16%2)b+=d;else a+=d}
   let set=block(0,0,-8,I,J,8,"var(--o-a)","var(--o-s)","var(--o-s)")+fill("var(--o-a)",a)+fill("var(--o-b)",b);
-  for(let n=0;n<cols*rows;n++){const x=(n%cols)*BAY[0],y=Math.floor(n/cols)*BAY[1],c=RUGS[n%RUGS.length];set+=block(x+6,y+8,0,BAY[0]-8,BAY[1]-14,0,shade(c,-.18),"","","")+block(x+10,y+12,0,BAY[0]-16,BAY[1]-22,0,c,"","","")}
+  for(const[a,b]of SPOTS.slice(0,cols*rows)){const x=a*BAY[0],y=b*BAY[1],c=RUGS[(a+2*b)%RUGS.length];set+=block(x+6,y+8,0,BAY[0]-8,BAY[1]-14,0,shade(c,-.18),"","","")+block(x+10,y+12,0,BAY[0]-16,BAY[1]-22,0,c,"","","")}
   for(const[side,len,c]of[["j",J,"var(--o-l)"],["i",I,"var(--o-r)"]]){
     set+=panel(side,0,len,0,WALL,c)+panel(side,0,len,0,4,"var(--o-s)")+panel(side,0,len,WALL,WALL+3,"var(--o-s)");
     for(let s=20;s+40<=len;s+=64)set+=panel(side,s,40,14,38,INK)+panel(side,s+2,36,16,36,"var(--mid)")+panel(side,s+2,36,16,21,"var(--deep)")+panel(side,s+8,2,22,34,"var(--ray)")+panel(side,s+12,4,20,32,"var(--ray)")+panel(side,s+19,2,14,38,INK)}
   const out=[put("set",0,0,0,set,0,at)];
-  for(let n=0;n<cols*rows;n++)for(let k=-1;k<desks[n];k++){const[i,j]=seatAt(n,k,cols),boss=k<0,w=boss?28:18;
+  for(let n=0;n<cols*rows;n++)for(let k=-1;k<desks[n];k++){const[i,j]=seatAt(n,k),boss=k<0,w=boss?28:18;
     out.push(put("set",i-6,j-6,0,CHAIR,i+j-2,at),put("set",i+16,j-w/2,0,DESK(w,boss),i+j+22,at))}
   out.push(put("set",I-14,2,0,PLANT,I-8,at),put("set",2,J-14,0,PLANT,J-8,at),put("set",2,BAY[1]-4,0,COOLER,BAY[1]+10,at));if(BAY[1]>=80)out.push(put("set",0,J-46,0,SHELF(26),J-32,at));
   box.innerHTML=out.join("");box.style.setProperty("--w0",I+J+8);box.style.setProperty("--h0",(I+J)/2+WALL+20);room.people.clear();fitRoom()}
@@ -894,14 +898,17 @@ function buildRoom(cols,rows,desks){
 function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),wide=$("o-floor").clientWidth;if(w&&wide)$("office").style.setProperty("--u",Math.min(3,wide/w)+"px")}
 addEventListener("resize",()=>{if(inOffice())drawOffice()});
 function drawOffice(){
-  if(!inOffice())return;
-  const live=s=>s.status==="running"||s.wait||s.needs?1:0,cols=2,rows=3;   // six small offices, whether or not anyone is in
+  if(!inOffice()){room.size=0;return}
+  const live=s=>s.status==="running"||s.wait||s.needs?1:0;
   const jobs=(S.tasks||[]).filter(t=>taskState(t)[0]==="run").map(t=>({id:t.id,title:t.name,status:"running",agents:[],last:Date.now()/1000,task:1}));
-  const all=[...jobs,...staff(S.chats),...staff(S.code)].sort((a,b)=>live(b)-live(a)||b.last-a.last),teams=all.slice(0,cols*rows),ids=teams.map(s=>s.id);
+  const all=[...jobs,...staff(S.chats),...staff(S.code)].sort((a,b)=>live(b)-live(a)||b.last-a.last);
+  // Six offices or more, whether or not anyone is in. The room shrinks only once the page has been left.
+  const most=plan().most,need=ROOMS.slice(0,most).findIndex(([c,r])=>c*r>=all.length),[cols,rows]=ROOMS[room.size=Math.min(most-1,Math.max(room.size,need<0?most:need))];
+  const teams=all.slice(0,cols*rows),ids=teams.map(s=>s.id);
   // Everyone keeps a desk for as long as they are here.
-  room.seats=room.seats.map(id=>ids.includes(id)?id:null);ids.forEach(id=>{if(room.seats.includes(id))return;const n=room.seats.indexOf(null);n<0?room.seats.push(id):room.seats[n]=id});
+  room.seats=room.seats.slice(0,cols*rows).map(id=>ids.includes(id)?id:null);ids.forEach(id=>{if(room.seats.includes(id))return;const n=room.seats.indexOf(null);n<0?room.seats.push(id):room.seats[n]=id});
   while(room.seats.length&&room.seats.at(-1)===null)room.seats.pop();
-  const desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?plan().seats.length:2),key=[plan().bay,desks].join();
+  const desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?plan().seats.length:2),key=[plan().bay,cols,rows,desks].join();
   if(room.key!==key){room.key=key;buildRoom(cols,rows,desks)}else fitRoom();
   const here=new Map(),box=$("office");
   teams.forEach(s=>{const bay=room.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,plan().seats.length);
@@ -913,7 +920,7 @@ function drawOffice(){
     if(room.pick===id)stir(id);if(p.st==="rest"&&room.awake.get(id)>Date.now())p.st="";
     const look=[p.st,p.job,p.role,JSON.stringify(cast)].join();
     if(v.look!==look){v.look=look;v.el.innerHTML=animal(p.k<0,p.role||p.s.id,p.st,p.job)}
-    const svg=v.el.firstElementChild.viewBox.baseVal,[x,y]=iso(...seatAt(p.bay,p.k,cols),6),X=x+room.at.x,Y=y+room.at.y,set=(el,o)=>Object.entries(o).forEach(([n,q])=>el.style.setProperty(n,q)),[i,j]=seatAt(p.bay,p.k,cols);
+    const svg=v.el.firstElementChild.viewBox.baseVal,[x,y]=iso(...seatAt(p.bay,p.k),6),X=x+room.at.x,Y=y+room.at.y,set=(el,o)=>Object.entries(o).forEach(([n,q])=>el.style.setProperty(n,q)),[i,j]=seatAt(p.bay,p.k);
     set(v.el,{"--n":svg.width,"--x":X-(svg.width-8)/2-1,"--y":Y+4-svg.height,"z-index":i+j+2});v.el.setAttribute("aria-label",p.name);v.el.title=p.name;v.el.setAttribute("aria-pressed",room.pick===id);v.el.classList.toggle("talk",room.pick===id);if(v.tag)v.tag.hidden=room.pick===id;
     if(v.tag){const text=`<b class="clamp one">${esc(p.name)}${p.more>0?` +${p.more}`:""}</b>`;if(v.text!==text)v.tag.innerHTML=v.text=text;v.tag.classList.toggle("hot",p.hot);set(v.tag,{"--x":X,"--y":Y+2-svg.height})}});
   room.here=here;const rest=all.length-teams.length;$("o-more").hidden=!rest;if(rest)$("o-more").innerHTML=T(`仲有 ${rest} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(rest,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1);
@@ -1002,7 +1009,10 @@ async function trip(id,v){
 let drag=null,bite=null;   // drag: who is held. bite: who the shark asks about before a real stop
 const SHOUT=[["救命呀！","Help!"],["放低我呀！","Put me down!"],["唔好呀！","Oh no!"]];
 const over=(x,y)=>["shark","sub"].find(id=>{const r=$(id).getBoundingClientRect();return x>r.left-14&&x<r.right+14&&y>r.top-24&&y<r.bottom+14});
-$("office").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-who]"),p=el&&room.here.get(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
+// In a full room people overlap, so a finger gets whoever's middle is nearest.
+function hit(e){const el=e.target.closest("[data-who]"),far=x=>{const r=x.getBoundingClientRect();return Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY)};
+  return!el||!e.clientX&&!e.clientY?el:[...room.people.values()].map(v=>v.el).reduce((a,b)=>far(b)<far(a)?b:a,el)}
+$("office").addEventListener("pointerdown",e=>{const el=hit(e),p=el&&room.here.get(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
 addEventListener("pointermove",e=>{
   if(!drag||e.pointerId!==drag.pointer)return;
   if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
@@ -1031,7 +1041,7 @@ $("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(
   if(bite!==one)return ok?fire(one,one.id,true):undefined;
   if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
 addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
-$("office").onclick=e=>{if(room.dragged){room.dragged=false;return}const b=e.target.closest("[data-who]");if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<8)scrollBy(0,c.getBoundingClientRect().top-8)}};
+$("office").onclick=e=>{if(room.dragged){room.dragged=false;return}const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<8)scrollBy(0,c.getBoundingClientRect().top-8)}};
 $("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;location.hash="#dashboard";setTimeout(()=>see(id),60)};
 function hero(){
   drawTry();drawOffice();
@@ -1059,7 +1069,7 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.6.0",NEWS=[["手機版重新設計：選單喺底部，圖同卡片細咗，唔使碌咁耐。","A new layout for phones: tabs along the bottom, smaller pictures and cards, and less scrolling."],["手機上成間辦公室一個畫面睇晒，唔使左右碌。","On a phone the whole office fits the screen, with no scrolling sideways."],["修正：直接開辦公室嗰頁，唔會再跳過標題。","Fixed: opening the office page directly no longer jumps past its title."]];
+const VERSION="0.7.0",NEWS=[["老細多咗，辦公室會自動加多幾間，成間房縮細嚟遷就畫面。","The office grows with your team: more bosses, more small offices, and the room still fits."],["坐得逼嘅時候，撳邊隻就揀中邊隻，唔會捉錯隔籬。","In a full room, you pick up the one you point at, not a neighbour."]];
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
   [T("接駁定時任務","Connect scheduled tasks"),list([

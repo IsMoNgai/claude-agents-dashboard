@@ -2,6 +2,14 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/README.md#limits).
 
+## 0.7.0 (2026-12-25)
+
+### Added
+- The office grows with your team. It starts with six small offices, and gets more when there are more bosses, up to 20 on a computer and 12 on a phone. The room is drawn smaller so that it still fits, and nobody has to change desks.
+
+### Fixed
+- Where people sit close together, picking or dragging gets whoever is nearest to your finger, not a neighbour.
+
 ## 0.6.0 (2026-12-25)
 
 ### Changed

@@ -23,6 +23,7 @@ agent_monitor.stop_allowed = lambda: False      # whatever the owner of this com
 
 FAKE = """window.claude={use:async name=>name==="db"?{doc:()=>({onSnapshot(next){setTimeout(()=>next({exists:false,metadata:{fromCache:false},data:()=>undefined}),30)},set:async()=>{},delete:async()=>{}}),collection:()=>({onSnapshot(next){setTimeout(()=>next(
   {metadata:{fromCache:false},docs:%s.map(d=>({id:d.id,data:()=>d}))}),30)}})}:{watchTool(server,tool,input,handler){
+  if(tool==="get_agents")window.feed=payload=>handler({type:"data",result:{payload}});
   setTimeout(()=>handler(tool==="list_triggers"?{type:"data",result:{payload:%s}}:%s),30);return()=>{}}}}"""
 OFFLINE = '{type:"error",error:{code:"server_not_connected"}}'
 # name, width, language, theme, is the computer connected
@@ -172,6 +173,51 @@ def check_sync(browser):
     return problems
 
 
+def check_crowd(browser, agents, out):
+    """The office must grow with the bosses, keep everyone at their place, and stay easy to use."""
+    problems, own = [], agents["sessions"]
+
+    def crowd(count):
+        return {**agents, "sessions": [{**own[i % len(own)], "id": f"boss-{i}", "status": "running", "last": 9e9 - i} for i in range(count)]}
+    for name, width, most in (("computer", 1100, 20), ("phone", 390, 12)):
+        page = browser.new_page(viewport={"width": width, "height": 1000}, locale="en-US")
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error, name=name: problems.append(f"crowd, {name}: {error}"))
+        page.add_init_script(FAKE % ("[]", "[]", '{type:"data",result:{payload:%s}}' % json.dumps(crowd(5))))
+        page.goto((ROOT / "index.html").as_uri() + "#office")
+        page.locator("#office .name").nth(4).wait_for(state="attached")
+        rooms = """()=>document.getElementById("office").style.getPropertyValue("--w0")"""
+        apart = """()=>{const at=id=>{const s=document.querySelector(`#office [data-who='${id}']`).style;return[+s.getPropertyValue("--x"),+s.getPropertyValue("--y")]},a=at("boss-0"),b=at("boss-4");return[b[0]-a[0],b[1]-a[1]].join()}"""
+        small, place = page.evaluate(rooms), page.evaluate(apart)
+        for count in (9, 25):
+            page.evaluate("crowd=>feed(crowd)", crowd(count))
+            seen = page.locator("#office .name").count()
+            if seen != min(count, most):
+                problems.append(f"crowd, {name}: {count} bosses, but {seen} in the office")
+            if page.locator("#o-more").is_visible() != (count > most) or count > most and str(count - most) not in page.locator("#o-more").inner_text():
+                problems.append(f"crowd, {name}: those of {count} who do not fit are not counted")
+            if page.evaluate(apart) != place:
+                problems.append(f"crowd, {name}: people moved when the room grew")
+            if width <= 600:
+                problems += [f"crowd, {count} on a phone: {wrong}" for wrong in page.evaluate(PHONE)]
+            page.screenshot(path=str(out / f"crowd-{name}-{count}.png"))
+        for i in range(most):                       # a finger on someone's middle must get that one
+            box = page.locator(f"#office [data-who='boss-{i}']").bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            if page.locator("#office .who[aria-pressed=true]").get_attribute("data-who") != f"boss-{i}":
+                problems.append(f"crowd, {name}: picking boss {i} got someone else")
+            page.keyboard.press("Escape")
+        page.evaluate("crowd=>feed(crowd)", crowd(5))
+        page.evaluate("location.hash='dashboard'")
+        page.wait_for_timeout(200)
+        page.evaluate("location.hash='office'")
+        page.wait_for_timeout(200)
+        if page.evaluate(rooms) != small:
+            problems.append(f"crowd, {name}: the room should be small again when few are left")
+        page.close()
+    return problems
+
+
 def browser_in(play):
     try:
         return play.chromium.launch()
@@ -219,6 +265,7 @@ def check_look(look, online, drawn, out):
             if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "office"):
                 page.locator("#say-en").click()
                 page.locator("#office .who").nth(2).click()
+                page.evaluate("""()=>{for(const b of document.querySelectorAll("#office .name b"))if(b.textContent.includes("<"))b.textContent="Sort the photos"}""")   # a neater name than the odd one
                 page.wait_for_timeout(500)
                 page.locator(".room").screenshot(path=str(ROOT / "office.png"))
                 page.keyboard.press("Escape")
@@ -264,7 +311,7 @@ def check_look(look, online, drawn, out):
                     seat = page.locator(f"#office [data-who='{who}']")
                     seat.scroll_into_view_if_needed()
                     box = seat.bounding_box()
-                    page.mouse.move(box["x"] + 20, box["y"] + 20)
+                    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
                     page.mouse.down()
                     page.mouse.move(box["x"] + 50, box["y"] + 50, steps=3)
                     end = page.locator(place).bounding_box()
@@ -366,12 +413,12 @@ def main():
         sample.write_other(root)
         sample.write_needs(root)
         sample.write_report(root, sample.report())
-        agents = json.dumps({**agent_monitor.Monitor(root).snapshot(24), "canStop": True})
-    online = '{type:"data",result:{payload:%s}}' % agents
+        agents = {**agent_monitor.Monitor(root).snapshot(24), "canStop": True}
+    online = '{type:"data",result:{payload:%s}}' % json.dumps(agents)
     problems, drawn = check_sprites()
     with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time
         jobs = [pool.submit(check_look, look, online, drawn, out) for look in LOOKS] + [
-            pool.submit(check_live, check_local, out), pool.submit(check_live, check_sync)]
+            pool.submit(check_live, check_local, out), pool.submit(check_live, check_sync), pool.submit(check_live, check_crowd, agents, out)]
         for job in jobs:
             problems += job.result()
     print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")
