@@ -1,0 +1,23 @@
+# Opens every page in a browser on every push. It stands apart from checks.yml, whose Mac job can wait
+# 15 minutes for a computer and then be cancelled, so that this result comes at once and is about the page.
+name: Page
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python tests/preview.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: .preview
+          include-hidden-files: true

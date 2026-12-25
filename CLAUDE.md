@@ -23,20 +23,46 @@ python tests/preview.py
 python tests/check_private.py
 ```
 
-`preview.py` needs Playwright and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png` and `office.png`.
+`preview.py` needs Playwright and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png` and `office.png`. It takes one to two minutes and opens several browsers, so run it by itself: next to other heavy work a browser can crash.
+
+GitHub runs them on every push: `Checks` on Windows and Linux, and on a Mac for `main` only, and `Page` in a browser.
+
+## How to work here
+
+- **One job, one conversation:** when a job is finished, say so, and suggest `/clear` before unrelated work or `/compact` before more of the same.
+- **Errors or the last lines only:** the checks print only what is wrong. Cut other long output, such as `git log -5 --oneline` or `| tail -5`, and open only the pictures of what changed.
+- **Find the cause before running it again:** read the error and change something first. Then run only the part that failed, such as `python -m unittest tests.test_rules.Rules.test_pixel_art_only`, and everything once at the end.
+
+## Where things are
+
+Lines in `index.html` are very long. Search by name and cut the result, such as `grep -n "function drawRanking" index.html | cut -c1-300`. Its script runs in this order:
+
+- Drawing: `pets`, `chain`, `past`, `T()`, `EN`, `props`, `DOCTORS`, `pet()`, `scene()`.
+- Who and what: `cast`, `ROLES`, `roleOf()`, `S` (all data that was read), `taskState()`, `fired`.
+- Dashboard: `drawTasks()`, `drawFired()`, `drawActivity()`, `drawOverview()`, `drawRanking()`, `drawNeeds()`, `alertNew()`, `drawCode()`, `card()`.
+- Doctor: `RX`, `GIST`, `ideas()`, `choose()`, `start()`, `patient()`, `drawDoctor()`.
+- Sync and example: `share()`, `TIDY`, `jot()`, `merge()`, `drawPhone()`, `example()`, `drawTry()`.
+- Office: `block()`, `buildRoom()`, `drawOffice()`, `placeCard()`, `trip()`, `hit()`, `letGo()`, `drawBite()`.
+- The rest: `hero()`, the help page (`VERSION`, `NEWS`), `drawChats()`, the connectors.
+
+In `agent_monitor.py`: `Transcript` reads one record, `checkup()` is the doctor, `Monitor.snapshot()` is what the page gets, `make_handler()` serves the local page and `serve_mcp()` the Claude app.
+
+Pictures are `.preview/<look>-<page>.png`. The looks are `wide-zh-night`, `phone-zh-day`, `medium-en-night` (not connected) and `small-en-day`.
+
+Results on GitHub can be read without signing in, 60 times an hour: `https://api.github.com/repos/OWNER/REPO/commits/SHA/check-runs`. A Mac job that is cancelled after 15 minutes without a failed step never got a computer. Run it again; there is no bug to look for.
 
 ## Rules
 
+`tests/test_rules.py` and `preview.py` check these, and say what to do: both languages on every label, `esc()` on all data, readable writing on a sign, no gradients or smooth movement, the phone layout, what an artifact may load or call, `localStorage` in `try`, standard library only, records never changed, and names that must match between files. When you add a rule that a machine can check, add a test there and not a line here. The rest needs judgement:
+
 - **Privacy:** run `check_private.py` before every commit. The dashboard reads data live, so nothing personal belongs in these files.
-- **Read only:** `agent_monitor.py` never changes Claude Code's records. It uses the Python standard library only, and must work on Windows, Mac and Linux.
-- **Text:** every label needs Cantonese and English. In script use `T("中文", "English")`; in HTML copy the `<span class="t">` pattern. Write Cantonese as spoken in Hong Kong.
+- **Every system:** `agent_monitor.py` must work on Windows, Mac and Linux.
+- **Text:** in script use `T("中文", "English")`; in HTML copy the `<span class="t">` pattern. Write Cantonese as spoken in Hong Kong.
 - **Pictures first:** show it as a picture before using words: hearts for health, a bar for conversation length, a grid for working hours. A card adds a title, a state and one short line. Everything else goes behind Details.
-- **Data is not markup:** pass anything from connectors or records through `esc()` before it goes into HTML.
-- **Readable text:** near-black writing on a pale sign (`--panel`), never straight on the water. Check both day and night.
-- **Phone:** all rules for screens up to 600px are in one block after `#bed`, near the end of the styles. The pages become tabs along the bottom, `--bar` high; anything fixed to the bottom must add `--bar`. Nothing may stick out of the screen: `PHONE` in `tests/preview.py` checks it at 390 and 320px.
-- **Pixel art only:** use sprite grids, flat colours and dithering. No smooth gradients. Movement goes in steps.
+- **Signs:** near-black writing on a pale sign (`--panel`).
+- **Phone:** put rules for screens up to 600px in the block after `#bed`. The pages become tabs along the bottom, `--bar` high.
+- **Pixel art only:** use sprite grids, flat colours and dithering.
 - **Original characters only:** do not draw existing mascots, logos or characters.
-- **Artifact limits:** the page can load libraries and fonts from cdnjs or jsDelivr only, and has no `alert`, downloads or outside requests. Put `localStorage` in `try`/`catch`.
 
 ## How the characters work
 

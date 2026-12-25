@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 import threading
+import traceback
 from http.server import ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -236,6 +237,58 @@ if(signs.some((a,i)=>signs.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&
 return[...new Set(wrong)].slice(0,5)}"""
 
 
+# Writing must stand on a sign of its own, never straight on the water. It returns what does not.
+SIGNS = """()=>{const pen=document.createElement("canvas").getContext("2d",{willReadFrequently:true}),rgb=c=>{pen.clearRect(0,0,1,1);pen.fillStyle=c;pen.fillRect(0,0,1,1);return[...pen.getImageData(0,0,1,1).data]};
+const light=c=>{const[r,g,b]=c.map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return.2126*r+.7152*g+.0722*b},wrong=new Set(),walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(walk.nextNode()){const e=walk.currentNode.parentElement,words=walk.currentNode.data.trim();
+  if(!words||e.closest("script,style,svg,[aria-hidden=true]")||!e.checkVisibility({visibilityProperty:true}))continue;
+  let on=e;while(on!==document.body&&rgb(getComputedStyle(on).backgroundColor)[3]<255)on=on.parentElement;
+  if(on===document.body){wrong.add(`"${words.slice(0,30)}" is straight on the water`);continue}
+  const[a,b]=[rgb(getComputedStyle(e).color),rgb(getComputedStyle(on).backgroundColor)].map(light),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  if(ratio<4.5)wrong.add(`"${words.slice(0,30)}" is hard to read, ${ratio.toFixed(1)} to 1`)}
+return[...wrong].slice(0,5)}"""
+# Would become a picture, and run its script, if it were ever taken for markup.
+SLIP = """"'><img class="slipped" src="x" onerror="window.slipped=1">"""
+# Fields the page compares with fixed words. Without them there would be little to draw.
+FIXED = {"id", "status", "needs", "kind", "verdict", "code", "job", "proof", "updated", "started", "fired_at", "finished_at",
+         "next_run_at", "cron_expression", "folder"}
+
+
+def slip(value, keep):
+    """The same data with SLIP behind every text, except in the fields to keep."""
+    if isinstance(value, dict):
+        return {key: item if key in keep else slip(item, keep) for key, item in value.items()}
+    if isinstance(value, list):
+        return [slip(item, keep) for item in value]
+    return value + SLIP if isinstance(value, str) else value
+
+
+def check_markup(browser, agents):
+    """Whatever stands in a record, a check-in or a task must come out as text, never as part of the page."""
+    problems = []
+    for keep in (FIXED, set()):
+        data = [json.dumps(slip(x, keep)) for x in (sample.checkins(), sample.tasks(), agents)]
+        page = browser.new_page(viewport={"width": 1100, "height": 1000}, locale="en-US")
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: problems.append(f"markup: {error}"))
+        page.add_init_script(FAKE % (data[0], data[1], '{type:"data",result:{payload:%s}}' % data[2]))
+        seen = 0
+        for view in ("dashboard", "office", "doctor"):
+            page.goto((ROOT / "index.html").as_uri() + "#" + view)
+            page.wait_for_timeout(500)
+            if view == "office" and page.locator("#office .who").count():
+                page.locator("#office .who").first.click()
+            page.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+            page.wait_for_timeout(300)
+            seen += page.locator("[data-view]:visible").inner_text().count('class="slipped"')
+            if page.locator(".slipped").count() or page.evaluate("window.slipped"):
+                problems.append(f"markup: something on the {view} page is not passed through esc()")
+        if keep and seen < 20:
+            problems.append(f"markup: only {seen} marked texts were shown, so this check sees too little")
+        page.close()
+    return problems
+
+
 def check_look(look, online, drawn, out):
     name, width, language, theme, connected = look
     problems = []
@@ -250,6 +303,7 @@ def check_look(look, online, drawn, out):
             page.wait_for_timeout(900)
             if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
                 problems.append(f"{name}/{view}: wider than the screen")
+            problems += [f"{name}/{view}: {wrong}" for wrong in page.evaluate(SIGNS)]
             if width <= 600:
                 for size in (320, width):
                     page.set_viewport_size({"width": size, "height": 1000})
@@ -417,10 +471,15 @@ def main():
     online = '{type:"data",result:{payload:%s}}' % json.dumps(agents)
     problems, drawn = check_sprites()
     with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time
-        jobs = [pool.submit(check_look, look, online, drawn, out) for look in LOOKS] + [
-            pool.submit(check_live, check_local, out), pool.submit(check_live, check_sync), pool.submit(check_live, check_crowd, agents, out)]
-        for job in jobs:
-            problems += job.result()
+        jobs = {look[0]: pool.submit(check_look, look, online, drawn, out) for look in LOOKS}
+        jobs.update(local=pool.submit(check_live, check_local, out), sync=pool.submit(check_live, check_sync),
+                    crowd=pool.submit(check_live, check_crowd, agents, out), markup=pool.submit(check_live, check_markup, agents))
+        for name, job in jobs.items():
+            try:
+                problems += job.result()
+            except Error as error:              # one line, and the other parts still report
+                line = [step.lineno for step in traceback.extract_tb(error.__traceback__) if step.filename == __file__][-1]
+                problems.append(f"{name}: stopped at line {line} of preview.py: {str(error).splitlines()[0]}")
     print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")
     return 1 if problems else 0
 
