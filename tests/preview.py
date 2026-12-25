@@ -18,7 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import agent_monitor  # noqa: E402
 import sample  # noqa: E402
 
-FAKE = """window.claude={use:async name=>name==="db"?{collection:()=>({onSnapshot(next){setTimeout(()=>next(
+FAKE = """window.claude={use:async name=>name==="db"?{doc:()=>({onSnapshot(next){setTimeout(()=>next({exists:false,metadata:{fromCache:false},data:()=>undefined}),30)},set:async()=>{},delete:async()=>{}}),collection:()=>({onSnapshot(next){setTimeout(()=>next(
   {metadata:{fromCache:false},docs:%s.map(d=>({id:d.id,data:()=>d}))}),30)}})}:{watchTool(server,tool,input,handler){
   setTimeout(()=>handler(tool==="list_triggers"?{type:"data",result:{payload:%s}}:%s),30);return()=>{}}}}"""
 OFFLINE = '{type:"error",error:{code:"server_not_connected"}}'
@@ -76,6 +76,7 @@ def main():
         root = Path(temp) / "projects"
         sample.write(root)
         sample.write_other(root)
+        sample.write_report(root, sample.report())
         agents = json.dumps(agent_monitor.Monitor(root).snapshot(24))
     online = '{type:"data",result:{payload:%s}}' % agents
     problems, drawn = check_sprites()
@@ -97,6 +98,8 @@ def main():
                     page.locator("#say-en").click()
                     page.screenshot(path=str(ROOT / "screenshot.png"))
                     page.locator("#say-zh").click()
+                if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
+                    problems.append(f"{name}: every project should have its own doctor")
                 if view == "dashboard" and page.locator("#k-list article").count() != 3:
                     problems.append(f"{name}: a week should show 3 chats")
             names = page.locator("#pets figcaption [lang=en]").all_text_contents()

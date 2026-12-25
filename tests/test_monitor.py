@@ -34,9 +34,17 @@ class MonitorTest(unittest.TestCase):
         return {agent["id"]: agent["status"] for agent in session["agents"]}
 
     def test_status_of_each_agent(self):
+        agents = agent_monitor.Monitor(self.root).snapshot(24)["sessions"][0]["agents"]
+        self.assertEqual({a["id"]: a["work"] for a in agents}["silent"], "research")
         self.assertEqual(self.states(agent_monitor.Monitor(self.root)), {
             "reading": "running", "command": "running", "plan": "done",
             "silent": "quiet", "interrupted": "stopped"})
+
+    def test_working_hours(self):
+        session = agent_monitor.Monitor(self.root).snapshot(24)["sessions"][0]
+        self.assertGreater(sum(session["hours"].values()), 10)
+        old = self.follow([sample.assistant(50 * 3600, sample.text("a")), sample.assistant(5, sample.text("b"))])
+        self.assertEqual(len(old.hours), 2)
 
     def test_half_written_line_waits_for_the_rest(self):
         monitor = agent_monitor.Monitor(self.root)
@@ -128,6 +136,70 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(self.codes(self.follow(cold)), {"cache"})
         costly = [sample.assistant(9, sample.text("a"), "end_turn", (0, 60000, 0, 9), model="claude-opus-5-6")]
         self.assertEqual(self.codes(self.follow(costly), "Explore"), {"small", "model"})
+
+    def projects(self):
+        return {p["name"]: p for p in agent_monitor.Monitor(self.root).snapshot(24)["projects"]}
+
+    def test_each_project_gets_its_own_doctor(self):
+        sample.write_other(self.root)
+        sample.write_report(self.root, sample.report())
+        sample.write_report(self.root, {**sample.report("/projects/quiet"), "project": "quiet"}, "quiet")
+        found = self.projects()
+        self.assertEqual(set(found), {"sample-app", "sample-game", "sample-notes", "quiet"})
+        self.assertEqual(found["sample-app"]["kind"], "code")
+        self.assertEqual(found["sample-notes"]["kind"], "general")
+        self.assertIsNone(found["sample-game"]["report"])
+        self.assertEqual(found["quiet"]["sessions"], [])
+
+    def test_breed_follows_the_work(self):
+        breed = agent_monitor.breed
+        self.assertEqual(breed({}), "general")
+        self.assertEqual(breed({"code": 5, "writing": 8}), "code")
+        self.assertEqual(breed({"code": 1, "research": 30}), "research")
+        for name, given, kind in (("Edit", {"file_path": "/a/page.TSX"}, "web"), ("WebSearch", {"query": "x.py"}, "research"),
+                                  ("Bash", {"command": "python clean.py sales.csv"}, "data"),
+                                  ("mcp__claude-in-chrome__computer", {}, "research")):
+            item = self.follow([sample.assistant(1, {**sample.tool(name), "input": given})])
+            self.assertIn(kind, item.marks, name)
+
+    def test_reports_are_checked_before_use(self):
+        report = agent_monitor.clean_report(sample.report())
+        first, second = report["tips"]
+        self.assertEqual([s["url"] for s in first["sources"]], ["https://example.com/guide"])
+        self.assertEqual((first["proof"], second["proof"], second["done"]), ("measured", "guess", True))
+        for bad in (None, [], {}, {"folder": 3}):
+            self.assertIsNone(agent_monitor.clean_report(bad))
+        odd = agent_monitor.clean_report({"folder": "/x", "tips": [1, {"title": 5, "sources": [2, {"url": None}]}], "updated": 7})
+        self.assertEqual((len(odd["tips"]), odd["tips"][0]["sources"], odd["updated"]), (1, [], None))
+        sample.write_report(self.root, [], "broken")
+        (self.root.parent / "doctor" / "worse.json").write_text("{bad", encoding="utf-8")
+        self.assertIsNone(self.projects()["sample-app"]["report"])
+
+    def test_short_titles_and_throwaway_folders(self):
+        scratch = "C:\\Data\\scratch-workspaces\\a\\scratch-1"
+        first = {**sample.user(9, "A very long request"), "cwd": scratch}
+        title = {"type": "custom-title", "customTitle": "Short title"}
+        path = self.root / "scratch" / "s.jsonl"
+        path.parent.mkdir()
+        write = lambda rows: path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        write([first, title])
+        self.assertIn("Short title", self.projects())
+        write([first, title, sample.user(5, "Move", "real-app")])
+        self.assertIn("real-app", self.projects())
+
+    def test_skill_is_installed_and_kept_safe(self):
+        skills, null = Path(self.temp.name) / "skills", open(os.devnull, "w", encoding="utf-8")
+        before, sys.stdout = sys.stdout, null
+        try:
+            agent_monitor.install_skill(skills)
+            file = skills / "project-doctor" / "SKILL.md"
+            file.write_text("mine", encoding="utf-8")
+            agent_monitor.install_skill(skills)
+        finally:
+            sys.stdout = before
+            null.close()
+        self.assertIn("name: project-doctor", file.read_text(encoding="utf-8"))
+        self.assertEqual(file.with_name("SKILL.md.backup").read_text(encoding="utf-8"), "mine")
 
     def test_local_page_refuses_other_host_names(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), None)

@@ -13,6 +13,7 @@ Standard library only. Serves to this computer only.
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -31,6 +32,18 @@ BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
+
+# Which breed of doctor shrimp a project gets, judged from the files and tools it uses.
+KINDS = {
+    "web": "html css scss less jsx tsx vue svelte astro",
+    "code": "py js mjs ts java c cc cpp h hpp cs go rs rb php swift kt sh bat ps1 sql sv v ino toml lock",
+    "data": "csv tsv xls xlsx parquet ipynb feather sav",
+    "writing": "md txt doc docx pdf ppt pptx tex rtf",
+}
+KIND_OF = {ending: kind for kind, endings in KINDS.items() for ending in endings.split()}
+WEIGHT = {"code": 2, "web": 2, "data": 2, "writing": 1, "research": 1}   # most projects hold some notes
+MAX_REPORTS = 100
+MAX_REPORT_SIZE = 100_000
 
 ACTIONS = {
     "Read": ("讀緊", "file_path"), "Edit": ("改緊", "file_path"),
@@ -52,6 +65,55 @@ def project_name(folder):
     """The project a session belongs to. A worktree counts as its main project."""
     path = str(folder or "").replace("\\", "/").split("/.claude/worktrees/")[0].rstrip("/")
     return path.split("/")[-1] or path or "?"
+
+
+def is_scratch(folder):
+    """A throwaway folder the desktop app made, whose name says nothing about the work."""
+    return "/scratch-workspaces/" in str(folder or "").replace("\\", "/")
+
+
+def folder_key(folder):
+    """One spelling per project folder, so a doctor's report finds its project."""
+    return str(folder or "").replace("\\", "/").split("/.claude/worktrees/")[0].rstrip("/").lower()
+
+
+def endings(text):
+    return {KIND_OF[e] for e in re.findall(r"\.([a-z0-9]{1,7})\b", str(text or "").lower()) if e in KIND_OF}
+
+
+def breed(marks):
+    scores = {kind: marks.get(kind, 0) * weight for kind, weight in WEIGHT.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] else "general"
+
+
+def both(value, limit=300):
+    """Text in both languages. Plain text stands for both."""
+    value = value if isinstance(value, dict) else {"zh": value, "en": value}
+    zh, en = (value.get(k) if isinstance(value.get(k), str) else "" for k in ("zh", "en"))
+    return {"zh": clip(zh or en, limit), "en": clip(en or zh, limit)}
+
+
+def clean_report(data):
+    """Keep only the expected parts of a project doctor's report. None if it is not one."""
+    if not isinstance(data, dict) or not isinstance(data.get("folder"), str) or not data["folder"]:
+        return None
+    tips = []
+    for tip in data.get("tips") if isinstance(data.get("tips"), list) else []:
+        if not isinstance(tip, dict):
+            continue
+        links = tip.get("sources") if isinstance(tip.get("sources"), list) else []
+        tips.append({
+            **{key: both(tip.get(key)) for key in ("title", "why", "do", "gain")},
+            "proof": tip.get("proof") if tip.get("proof") in ("measured", "cited", "guess") else "guess",
+            "done": tip.get("done") is True,
+            "sources": [{"title": clip(x.get("title") or x["url"], 140), "url": x["url"][:500],
+                         "date": clip(x.get("date"), 20)}
+                        for x in links if isinstance(x, dict) and str(x.get("url")).startswith("https://")][:4]})
+    return {"folder": data["folder"], "project": clip(data.get("project") or project_name(data["folder"]), 80),
+            "kind": data.get("kind") if data.get("kind") in WEIGHT else None,
+            "updated": parse_time(data.get("updated")), "headline": both(data.get("headline"), 160),
+            "next": both(data.get("next"), 160), "tips": tips[:5]}
 
 
 def parse_time(value):
@@ -80,7 +142,9 @@ class Transcript:
     def reset(self):
         self.offset = 0
         self.started = self.last = None
-        self.prompt = self.cwd = self.model = self.text = ""
+        self.prompt = self.cwd = self.model = self.text = self.title = ""
+        self.marks = {}      # kind of work -> how often it was seen
+        self.hours = {}      # hour since 1970 -> steps taken in it
         self.pending = {}
         self.recent = []
         self.tools = 0
@@ -119,7 +183,11 @@ class Transcript:
         if stamp:
             self.started = self.started or stamp
             self.last = stamp
-        self.cwd = self.cwd or entry.get("cwd") or ""
+        if entry.get("cwd") and (not self.cwd or is_scratch(self.cwd)):
+            self.cwd = entry["cwd"]     # a session can move from a throwaway folder to a real one
+        title = entry.get("customTitle") or entry.get("aiTitle")
+        if isinstance(title, str) and title.strip():
+            self.title = clip(title, 120)
         kind = entry.get("type")
         message = entry.get("message")
         if kind not in ("user", "assistant") or not isinstance(message, dict):
@@ -141,6 +209,8 @@ class Transcript:
                     elif not self.prompt and not entry.get("isMeta") and not text.startswith("<"):
                         self.prompt = clip(text, 600)
             return
+        if stamp:
+            self.hours[int(stamp // 3600)] = self.hours.get(int(stamp // 3600), 0) + 1
         if message.get("model") != "<synthetic>":
             self.model = message.get("model") or self.model
             self.count(message)
@@ -174,6 +244,11 @@ class Transcript:
         name, given = block.get("name"), block.get("input")
         given = given if isinstance(given, dict) else {}
         path, again = str(given.get("file_path") or ""), False
+        kinds = endings(path or given.get("command") or given.get("notebook_path"))
+        if name in ("WebSearch", "WebFetch") or re.match(r"mcp__.*(chrome|browser)", str(name), re.I):
+            kinds = {"research"}
+        for kind in kinds:
+            self.marks[kind] = self.marks.get(kind, 0) + (3 if name in ("Edit", "Write") else 1)
         if name == "Read" and path:
             part = (given.get("offset"), given.get("limit"))
             seen = self.reads.setdefault(path, set())
@@ -292,8 +367,42 @@ class Monitor:
             "prompt": item.prompt, "status": status, "current": current,
             "text": item.text, "recent": item.recent[::-1], "tools": item.tools,
             "model": item.model, "started": item.started, "last": item.last,
-            "tokens": item.tokens(),
+            "tokens": item.tokens(), "work": breed(item.marks),
         }
+
+    def reports(self):
+        """What /project-doctor wrote, by project folder."""
+        found = {}
+        for root in self.roots:
+            for path in sorted((root.parent / "doctor").glob("*.json"))[:MAX_REPORTS]:
+                try:
+                    if path.stat().st_size > MAX_REPORT_SIZE:
+                        continue
+                    report = clean_report(json.loads(path.read_text(encoding="utf-8-sig")))
+                except (OSError, ValueError):
+                    continue
+                if report:
+                    found[folder_key(report["folder"])] = report
+        return found
+
+    def projects(self, sessions):
+        """One entry per project, each with its own breed of doctor and its latest report."""
+        reports, groups = self.reports(), {}
+        for session in sessions:
+            marks = session.pop("marks")
+            group = groups.setdefault(session["project"], {
+                "name": session["project"], "marks": {}, "sessions": [], "report": None})
+            group["sessions"].append(session["id"])
+            for kind, times in marks.items():
+                group["marks"][kind] = group["marks"].get(kind, 0) + times
+            group["report"] = reports.pop(folder_key(session["cwd"]), None) or group["report"]
+        for report in reports.values():     # checked before, but not used lately
+            groups.setdefault(report["project"], {
+                "name": report["project"], "marks": {}, "sessions": [], "report": report})
+        for group in groups.values():
+            guess = breed(group.pop("marks"))
+            group["kind"] = (group["report"] or {}).get("kind") or guess
+        return list(groups.values())
 
     def snapshot(self, hours):
         now = time.time()
@@ -312,7 +421,7 @@ class Monitor:
             while waiting and len(sessions) < MAX_SESSIONS:
                 newest, main, paths = waiting.pop(0)
                 try:
-                    session = self.session(main, paths, newest, now)
+                    session = self.session(main, paths, newest, now, hours)
                 except OSError:
                     continue
                 if session:
@@ -320,9 +429,10 @@ class Monitor:
         sessions.sort(key=lambda s: (
             not any(a["status"] == "running" for a in s["agents"]), -s["last"]))
         return {"now": now, "found": any(root.is_dir() for root in self.roots),
-                "root": ", ".join(map(str, self.roots)), "sessions": sessions, "more": len(waiting)}
+                "root": ", ".join(map(str, self.roots)), "projects": self.projects(sessions),
+                "sessions": sessions, "more": len(waiting)}
 
-    def session(self, main, paths, newest, now):
+    def session(self, main, paths, newest, now, hours=720):
         info = self.follow(main)
         if not info.prompt and not paths:
             return None                 # opened but never used
@@ -331,8 +441,18 @@ class Monitor:
             (a["task"], a["type"], self.files[p]) for a, p in zip(agents, paths)])
         order = {"running": 0, "quiet": 1, "stopped": 2, "done": 2}
         agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
-        return {"id": main.stem, "title": clip(info.prompt or "未命名 Untitled session", 120),
-                "cwd": info.cwd, "project": project_name(info.cwd), "last": newest, "agents": agents,
+        title = info.title or clip(info.prompt or "未命名 Untitled session", 120)
+        marks, steps, first = dict(info.marks), {}, now // 3600 - hours
+        for item in [info, *(self.files[path] for path in paths)]:
+            for hour, times in item.hours.items():
+                if hour >= first:
+                    steps[hour] = steps.get(hour, 0) + times
+        for path in paths:
+            for kind, times in self.files[path].marks.items():
+                marks[kind] = marks.get(kind, 0) + times
+        return {"id": main.stem, "title": title, "prompt": info.prompt, "marks": marks,
+                "cwd": info.cwd, "project": clip(title, 60) if is_scratch(info.cwd) else project_name(info.cwd),
+                "last": newest, "agents": agents, "hours": steps,
                 "health": health, "tokens": info.tokens(), "status": info.status(now),
                 "text": info.text, "started": info.started,
                 "current": list(info.pending.values())[-1] if info.pending else None}
@@ -394,7 +514,7 @@ def make_handler(monitor, port):
             self.end_headers()
             try:
                 self.wfile.write(body)
-            except (BrokenPipeError, ConnectionResetError):
+            except ConnectionError:      # the browser went away
                 pass
 
         def log_message(self, *args):
@@ -497,6 +617,20 @@ def setup(paths, roots):
     print("Keep this script where it is, then quit and reopen the Claude desktop app.")
 
 
+def install_skill(folder):
+    """Make /project-doctor available in every project."""
+    source = Path(__file__).resolve().parent / ".claude/skills/project-doctor/SKILL.md"
+    target = folder / "project-doctor" / "SKILL.md"
+    if not source.is_file():
+        return print("The /project-doctor skill was not found next to this script, so it was not added.")
+    text = source.read_bytes()
+    if target.exists() and target.read_bytes() != text:
+        shutil.copy2(target, target.with_name("SKILL.md.backup"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(text)
+    print(f"Added /project-doctor to {target.parent}")
+
+
 def main():
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     parser = argparse.ArgumentParser(description="Live view of Claude Code agents")
@@ -510,7 +644,8 @@ def main():
     args = parser.parse_args()
     roots = args.root or [config / "projects"]
     if args.setup:
-        return setup(desktop_configs(), roots)
+        setup(desktop_configs(), roots)
+        return install_skill(config / "skills")
     if args.mcp:
         return serve_mcp(Monitor(*roots))
     server = ThreadingHTTPServer(

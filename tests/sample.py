@@ -64,6 +64,27 @@ AGENTS = {
 }
 
 
+def report(folder="/projects/sample-app"):
+    """What /project-doctor would have written about a project."""
+    both = lambda zh, en: {"zh": zh, "en": en}
+    return {"folder": folder, "project": "sample-app", "kind": "code", "updated": stamp(86400),
+            "headline": both("測試要行 40 秒，拖慢每一步。", "Tests take 40 seconds and slow every step."),
+            "next": both("將測試分開同時行。", "Run the tests in parallel."),
+            "tips": [{"title": both("同時行測試", "Run tests in parallel"),
+                      "why": both("每次改完都要等。", "Every change waits for them."),
+                      "do": both("加 -n auto。", "Add -n auto."), "gain": both("40 秒變 9 秒。", "40 seconds became 9."),
+                      "proof": "measured", "done": False,
+                      "sources": [{"title": "Made-up guide", "url": "https://example.com/guide", "date": "2026-01"},
+                                  {"title": "Bad link", "url": "javascript:alert(1)"}]},
+                     {"title": both("加 lint <b>規則</b>", "Add a lint <b>rule</b>"), "proof": "sure", "done": True}]}
+
+
+def write_report(root, data, name="sample-app"):
+    folder = Path(root).parent / "doctor"
+    folder.mkdir(exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+
+
 def write(root):
     """Write one session with five agents under root, and return the agents' folder."""
     folder = Path(root) / "sample-app" / "session" / "subagents"
