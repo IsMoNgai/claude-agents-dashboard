@@ -12,6 +12,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -391,10 +392,10 @@ class MonitorTest(unittest.TestCase):
         self.addCleanup(server.shutdown)
         own = {"Origin": f"http://127.0.0.1:{port}", "Content-Type": "application/json"}
 
-        def post(headers, body=b'{"target": "x"}'):
+        def post(headers, body=b'{"target": "x"}', path="stop"):
             try:
                 return urllib.request.urlopen(urllib.request.Request(
-                    f"http://127.0.0.1:{port}/api/stop", body, headers)).status
+                    f"http://127.0.0.1:{port}/api/{path}", body, headers)).status
             except urllib.error.HTTPError as error:
                 error.close()
                 return error.code
@@ -403,6 +404,40 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual(post({"Content-Type": "application/json"}), 403)
         self.assertEqual(post({**own, "Content-Type": "text/plain"}), 403)
         self.assertEqual(post(own, b"[]"), 400)
+        choice = b'{"choices": {"f:a": [9, null]}}'
+        self.assertEqual(post({**own, "Origin": "https://example.com"}, choice, "choices"), 403)
+        self.assertEqual(post(own, b"[]", "choices"), 400)
+        self.assertEqual(agent_monitor.Monitor(self.root).choices(), {})
+        self.assertEqual(post(own, choice, "choices"), 200)
+        self.assertEqual(agent_monitor.Monitor(self.root).choices(), {"f:a": [9, None]})
+
+    def test_choices_from_two_pages_are_kept_together(self):
+        one, two = agent_monitor.Monitor(self.root), agent_monitor.Monitor(self.root)
+        one.choose({"f:a": [100, {"name": "A"}], "r:a": [100, {"n": 2, "why": []}]})
+        two.choose({"r:a": [200, {"n": 5, "why": []}], "l:sky": [150, "dark"]})
+        one.choose({"r:a": [120, {"n": 1, "why": []}], "f:a": [300, None]})     # an older mark, and hired back
+        self.assertEqual(two.snapshot(24)["choices"], {
+            "f:a": [300, None], "r:a": [200, {"n": 5, "why": []}], "l:sky": [150, "dark"]})
+        self.assertEqual(sorted(p.name for p in self.root.parent.glob("dashboard-choices*")),
+                         ["dashboard-choices.json", "dashboard-choices.json.lock"])
+
+    def test_choices_written_at_the_same_moment_are_all_kept(self):
+        write = lambda who: [agent_monitor.Monitor(self.root).choose({f"f:{who}-{n}": [n + 1, "a"]}) for n in range(15)]
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(write, range(4)))
+        self.assertEqual(len(agent_monitor.Monitor(self.root).choices()), 60)
+
+    def test_choices_are_checked_before_use(self):
+        monitor, far = agent_monitor.Monitor(self.root), int((time.time() + 1e6) * 1000)
+        for bad in (None, [], {"x:a": [1, "a"]}, {"f:a": "a"}, {"f:a": [True, "a"]}, {"f:a": [0, "a"]}, {"f:a": [far, "a"]},
+                    {"f:a": [1, 5]}, {"f:a": [1, "a" * 7000]}, {"f:a": [1, "\ud83d"]}, {"f:" + "a" * 400: [1, "a"]}):
+            self.assertEqual(monitor.choose(bad), 0, bad)
+        self.assertFalse(monitor.notes.exists())
+        monitor.choose({f"f:{n}": [n + 1, "a"] for n in range(1000)})
+        self.assertEqual(len(monitor.choices()), agent_monitor.MAX_CHOICES)
+        self.assertIn("f:999", monitor.choices())
+        monitor.notes.write_text("{broken", encoding="utf-8")
+        self.assertEqual(monitor.snapshot(24)["choices"], {})
 
     def test_mcp_conversation(self):
         messages = [
@@ -410,16 +445,20 @@ class MonitorTest(unittest.TestCase):
             {"method": "notifications/initialized"},
             {"id": 2, "method": "tools/list"},
             {"id": 3, "method": "tools/call", "params": {"name": "get_agents", "arguments": {}}},
-            {"id": 4, "method": "unknown"}]
+            {"id": 4, "method": "unknown"},
+            {"id": 5, "method": "tools/call", "params": {"name": "save_choices", "arguments": {"choices": {"f:a": [9, None]}}}},
+            {"id": 6, "method": "tools/call", "params": {"name": "get_agents", "arguments": {}}}]
         text = "".join(json.dumps({"jsonrpc": "2.0", **m}) + "\n" for m in messages)
         done = subprocess.run([sys.executable, str(SCRIPT), "--mcp", "--root", str(self.root)],
                               input=text.encode(), capture_output=True, timeout=30)
         replies = [json.loads(line) for line in done.stdout.splitlines()]
-        self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4])
+        self.assertEqual([r["id"] for r in replies], [1, 2, 3, 4, 5, 6])
         self.assertTrue(replies[1]["result"]["tools"][0]["annotations"]["readOnlyHint"])
         data = json.loads(replies[2]["result"]["content"][0]["text"])
         self.assertEqual(len(data["sessions"][0]["agents"]), 5)
         self.assertIn("error", replies[3])
+        self.assertFalse(replies[1]["result"]["tools"][1]["annotations"]["readOnlyHint"])
+        self.assertEqual(json.loads(replies[5]["result"]["content"][0]["text"])["choices"], {"f:a": [9, None]})
 
     def test_setup_keeps_other_settings(self):
         path = Path(self.temp.name) / "Claude" / "claude_desktop_config.json"

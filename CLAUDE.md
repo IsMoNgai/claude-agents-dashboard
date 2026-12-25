@@ -76,14 +76,14 @@ python tests/check_private.py
 
 - `team` in a session is what the boss and its agents did in the chosen period: `tokens`, `actions`, `files`, `agents`. It holds counts only, so it may be synced.
 - `jobs` is the boss's report: one entry per request with its first line, `gist()` of the last answer, tokens, actions, files and agents. It comes from the records, so it costs no tokens. It holds requests and replies, so it must never be synced. Marks for a job are kept as `session|job` and average into the boss.
-- `rates` holds the owner's stars and `WHY` codes by session, saved and synced with `fired` and `picks`. `care()` turns a project's average into the number of doctors and how often a check-up is due. The page only reminds: it never starts a check-up.
+- `rates` holds the owner's stars and `WHY` codes by session, saved and synced in the `book`. `care()` turns a project's average into the number of doctors and how often a check-up is due. The page only reminds: it never starts a check-up.
 - `start()` makes `claude://code/new?q=…&folder=…` links, on the local page only. They fill in a new conversation in the desktop app and never send it. Keep it that way.
 - `drawWaiting()` shows those who are hidden, not those told to stop, in `#waiting`. It redraws only on a change, so that nobody jumps back.
 - `NOTES` drops the app's own notes in front of a first message. Without it, sessions started by another session were taken for unused.
 
 ## Connectors
 
-The artifact must declare `Claude Code Remote` with `list_triggers`, and `host:agent-monitor` with `get_agents`, plus `db` with the rule path `""`, read and write `owner`. If you rename a tool, change `index.html`, `agent_monitor.py`, `README.md` and this file together.
+The artifact must declare `Claude Code Remote` with `list_triggers`, and `host:agent-monitor` with `get_agents` and `save_choices`, plus `db` with the rule path `""`, read and write `owner`. If you rename a tool, change `index.html`, `agent_monitor.py`, `README.md` and this file together.
 
 ## Check-ins
 
@@ -94,9 +94,11 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 ## Phone sync and firing
 
 - `share()` in `index.html` writes `phone/summary` in the artifact's database while the page is open on the computer. `drawPhone()` fills `S.code` and `S.projects` from it where the computer cannot be reached (`S.remote`), so every device draws the same page. It stays off until the owner turns it on. The `slim…()` functions run on the way out and on the way in: never add prompts, replies, paths or commands.
-- `phone/choices` holds `fired`, `picks` and `rates` for every device. The newest change wins.
-- Suggestions are the owner's choice: `picks` lives in `localStorage` with `yes` or `no`, and `ideas()` lists what is open. Accepting only builds text to paste into Claude Code. A skipped one is hidden, does not change the hearts, and can be taken back.
-- Fire hides: `fired` lives in `localStorage` and `staff()` applies it. It stops work only on the local page, after `--allow-stop on` and a second click. `Monitor.stop()` leaves a request that `stop_hook.py` answers at the next tool call, once, within 10 minutes. The hook must stay small and must never fail in a way that blocks normal work. Say that work was told to stop, not that it has stopped.
+- `book` in `index.html` holds every choice (`fired`, `picks`, `rates`, `cast`, `sky`) as `key -> [when, value]`, with `null` for one taken back. `saveChoices()` calls `jot()`, which finds what changed. For each key the newest wins, so never save a whole list at once. A new kind of choice needs an entry in `TIDY`, `jot()`, `unpack()` and `clean_choices()`.
+- The book lives in `localStorage`, in `phone/choices`, and in `~/.claude/dashboard-choices.json`. `Monitor.choose()` writes that file for the local page (`/api/choices`) and the Claude app (`save_choices`), one writer at a time. The page in the Claude app passes changes between the file and the database.
+- A synced `stopped` or `eaten` is only a mark. It must never stop work.
+- Suggestions are the owner's choice: `picks` holds `yes` or `no`, and `ideas()` lists what is open. Accepting only builds text to paste into Claude Code. A skipped one is hidden, does not change the hearts, and can be taken back.
+- Fire hides: `staff()` applies `fired`. It stops work only on the local page, after `--allow-stop on` and a second click. `Monitor.stop()` leaves a request that `stop_hook.py` answers at the next tool call, once, within 10 minutes. The hook must stay small and must never fail in a way that blocks normal work. Say that work was told to stop, not that it has stopped.
 
 ## Not done yet
 

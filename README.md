@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English.*
 
-**Latest version: 0.4.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.5.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -84,7 +84,7 @@ You need a Claude account that can make artifacts, the Claude desktop app, and P
 
 Attach `index.html` to a chat with Claude and send this:
 
-> Publish this page as a private artifact without changing it. Declare the `mcp` capability with the server `Claude Code Remote` and the tool `list_triggers`, and the server `host:agent-monitor` and the tool `get_agents`. Also declare the `db` capability with one rule: path `""`, read `owner`, write `owner`.
+> Publish this page as a private artifact without changing it. Declare the `mcp` capability with the server `Claude Code Remote` and the tool `list_triggers`, and the server `host:agent-monitor` and the tools `get_agents` and `save_choices`. Also declare the `db` capability with one rule: path `""`, read `owner`, write `owner`.
 
 Open the artifact and allow it to read your scheduled tasks when it asks.
 
@@ -112,7 +112,9 @@ A chat that says nothing for 30 minutes shows as quiet.
 
 ### See it on your phone
 
-A phone cannot reach your computer. In the Claude app on your computer, open the dashboard and turn on **Phone sync** at the bottom of the first page. The same dashboard on your phone then shows the same characters, charts and suggestions. Firing someone or deciding on a suggestion on one device shows on the other. It updates while the dashboard is open on the computer.
+A phone cannot reach your computer. In the Claude app on your computer, open the dashboard and turn on **Phone sync** at the bottom of the first page. The same dashboard on your phone then shows the same characters, charts and suggestions. It updates while the dashboard is open on the computer.
+
+Who you fired, your stars, suggestions, characters, and day or night are the same everywhere. The local page and the Claude app share them through a small file on your computer, `~/.claude/dashboard-choices.json`, even without phone sync. The Claude app passes them on to your phone. A change can take about 30 seconds to arrive. The language is chosen on each device.
 
 It saves the titles of projects, conversations and agents, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
 
@@ -142,14 +144,15 @@ The Help page shows which version you have. See [what's new](CHANGELOG.md), then
 
 1. Download the ZIP again and replace the files in the same folder, or run `git pull`.
 2. Restart `start.bat` or `agent_monitor.py`. If you connected the Claude desktop app, quit it fully and open it again.
-3. If you made your own artifact, attach the new `index.html` to a chat with Claude and ask it to update that same artifact without changing its connectors.
+3. If you made your own artifact, attach the new `index.html` to a chat with Claude and ask it to update that same artifact. Coming from 0.4.0 or older, also ask it to add the tool `save_choices` to the server `host:agent-monitor`, and allow it when the page asks. Otherwise keep the connectors as they are.
 
 ## Privacy
 
 - This repository holds code only. Your data is read live and is never saved into these files.
 - Check-ins, and phone sync if you turn it on, are saved in your own artifact's database. The rule above lets only you read them.
+- Your choices, with the titles of the work you fired, stay in `~/.claude/dashboard-choices.json`. Marking work as stopped there cannot stop anything on another device.
 - Check-up reports stay in `~/.claude/doctor` on your computer. The check-up searches the web, and is told never to put names, private code or file contents in a search.
-- `agent_monitor.py` only reads Claude Code's records. The local page answers this computer only.
+- `agent_monitor.py` only reads Claude Code's records, and never changes them. The local page answers this computer only.
 - The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.
 - When connected to the Claude app, the records shown pass through that app to your dashboard.
 

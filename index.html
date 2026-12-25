@@ -387,10 +387,11 @@ const BANDS=8;
 {const root=document.documentElement,buttons=document.querySelectorAll("#say button"),apply=v=>{root.dataset.show=v;root.lang=v==="en"?"en":"zh-HK";buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.say===v))};
 buttons.forEach(b=>b.onclick=()=>{try{localStorage.setItem("say",b.dataset.say)}catch{}apply(b.dataset.say)});apply(root.dataset.show)}
 // Day or night. With no choice the sea follows the device.
+let sky="",drawSky;
 {const icon={light:scene("....y....|.y..y..y.|..yyyyy..|..yyyyy..|yyyyyyyyy|..yyyyy..|..yyyyy..|.y..y..y.|....y....",{y:"#f59f00"}),dark:scene("..mmmm...|.mmm.....|mmm......|mmm......|mmm......|mmmm....m|.mmmmmmm.|..mmmmm..|.........",{m:"#e0a100"})};
-let sky="";try{sky=localStorage.getItem("sky")||""}catch{}
-const buttons=document.querySelectorAll("#sky button"),apply=()=>{document.documentElement.style.colorScheme=sky;buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.sky===sky))};
-buttons.forEach(b=>{b.insertAdjacentHTML("afterbegin",icon[b.dataset.sky]||"");b.onclick=()=>{sky=b.dataset.sky;try{localStorage.setItem("sky",sky)}catch{}apply()}});apply()}
+try{sky=localStorage.getItem("sky")||""}catch{}
+const buttons=document.querySelectorAll("#sky button"),apply=drawSky=()=>{document.documentElement.style.colorScheme=sky;buttons.forEach(b=>b.setAttribute("aria-pressed",b.dataset.sky===sky))};
+buttons.forEach(b=>{b.insertAdjacentHTML("afterbegin",icon[b.dataset.sky]||"");b.onclick=()=>{sky=b.dataset.sky;try{localStorage.setItem("sky",sky)}catch{}apply();saveChoices()}});apply()}
 const FISH="..f...ffff|.ff.fffffff|.fffffffffff|.fffffffffff|.ff.fffffff|..f...ffff",BUB=".www.|w...w|w.o.w|w...w|.www.",
   KELP="...g...|..gg...|..gg.g.|...ggg.|...gg..|.g.gg..|.gggd..|..ggd..|...gd.g|...gdgg|...ggg.|.g.gd..|.gggd..|..ggd..|...gd.g|...gdgg|...ggg.|...gd..|...gd..|...gd..",
   SWAY=KELP.split("|").map((r,y)=>y<8?"."+r.slice(0,-1):y<13&&y%2?r.slice(1)+".":r).join("|"),
@@ -490,7 +491,7 @@ function drawFired(){
   const l=Object.entries(fired).reverse();$("fired").hidden=!l.length;
   $("fired").innerHTML=`<details data-k="fired"${open.has("fired")?" open":""}><summary>${T(`已炒 ${l.length} 個`,`${l.length} fired`,1)}</summary><p>${T("冇寫「叫咗停工」嘅只係收起，工作會繼續。要停佢，喺 Claude Code 嗰個對話撳 Esc。","Those not marked as told to stop are only hidden, and their work goes on. To stop one, press Esc in its Claude Code conversation.")}</p>${l.map(([id,name])=>`<div class="line"><span class="gone">${sad(id,name)}<span class="clamp">${esc(firedName(name))}${name?.stopped?" · "+T("叫咗停工","told to stop",1):name?.eaten?" · "+T("俾鯊魚食咗","eaten by the shark",1):""}</span></span><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></div>`).join("")}</details>`}
 const redraw=()=>{drawFired();if(S.code){drawCode();drawDoctor()}drawChats();hero()};
-const saveChoices=()=>{if(S.demo)return redraw();choicesAt=Date.now();try{localStorage.setItem("fired",JSON.stringify(fired));localStorage.setItem("picks",JSON.stringify(picks));localStorage.setItem("rates",JSON.stringify(rates));localStorage.setItem("choicesAt",choicesAt)}catch{}redraw();shareChoices();share()};
+const saveChoices=()=>{if(!S.demo){jot();sendChoices()}redraw()};
 // how: true when the work was told to stop, "eaten" when there was nothing left to stop.
 function fire(d,id,how){const v={name:d.name.slice(0,120),role:d.role};if(how===true)v.stopped=true;if(how==="eaten")v.eaten=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];!inOffice()?leave(id,v):how?chomp(id,v):exile(id,v);asking=null;saveChoices()}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-fire],[data-hire],[data-end]");if(!b)return;const d=b.dataset;
@@ -707,9 +708,7 @@ function drawDoctor(){
 // what it shows in the artifact's own database, and other devices draw the same page from it.
 // Left out: requests, replies, folders, file names and commands. It is off until the owner turns it on.
 const phone={ref:null,choices:null,on:false,data:null,sent:"",at:0,timer:0};
-let choicesAt=0;try{choicesAt=+localStorage.getItem("choicesAt")||0}catch{}
-if(!choicesAt&&(Object.keys(fired).length||Object.keys(picks).length||Object.keys(rates).length))choicesAt=1;   // choices made before syncing
-const num=v=>Number.isFinite(v)?v:0,cut=(v,n=200)=>typeof v==="string"?v.slice(0,n):"",arr=(v,n)=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object").slice(0,n):[];
+const num=v=>Number.isFinite(v)?v:0,cut=(v,n=200)=>typeof v==="string"?v.slice(0,n).replace(/[\ud800-\udbff]$/,""):"",arr=(v,n)=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object").slice(0,n):[];
 const pair=v=>({zh:cut(v?.zh,600)||cut(v?.en,600),en:cut(v?.en,600)||cut(v?.zh,600)});
 const one=(v,...ok)=>ok.includes(v)?v:ok[0],step=c=>c&&typeof c==="object"?{verb:cut(plainTool(c.verb||""),60),detail:"",job:props[c.job]?c.job:undefined}:null;
 const STATES=["quiet","running","done","stopped"];
@@ -733,15 +732,54 @@ function share(){
   if(wait>0){phone.timer||=setTimeout(()=>{phone.timer=0;share()},wait);return}
   phone.at=Date.now();phone.sent=text;
   phone.ref.set({on:true,updated:new Date().toISOString(),code,projects,over}).catch(()=>{phone.sent=""})}
-// Who was fired and which suggestions were taken. The newest change wins, on every device.
-function shareChoices(){if(phone.on&&phone.choices)phone.choices.set({at:choicesAt,fired:JSON.stringify(fired),picks:JSON.stringify(picks),rates:JSON.stringify(rates)}).catch(()=>{})}
+// The book holds every choice: who was fired, suggestions, stars and looks, as key -> [when, value],
+// with null for one that was taken back. Each choice carries its own time, so two devices can change
+// different things and nothing is lost; for the same thing the newest wins. The book travels to a file
+// on the computer, which the local page and the Claude app share, and with phone sync to the database.
+const plain=v=>v&&typeof v==="object"&&!Array.isArray(v),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const TIDY={
+  f:v=>({name:cut(firedName(v),120),role:cut(v?.role,20),...(v?.stopped===true?{stopped:true}:{}),...(v?.eaten===true?{eaten:true}:{})}),
+  p:v=>v?.v==="yes"||v?.v==="no"?{v:v.v,...pair(v)}:null,
+  r:v=>cleanRates({x:v}).x||null,
+  l:(v,k)=>k==="sky"?["light","dark"].includes(v)?v:null:k==="cast"&&plain(v)&&(v.boss==="chain"||Object.hasOwn(every,v.boss))&&(v.crew==="chain"||Array.isArray(v.crew)&&v.crew.length)?{boss:v.boss,crew:v.crew==="chain"?"chain":v.crew.filter(x=>typeof x==="string"&&Object.hasOwn(every,x)).slice(0,60)}:null};
+const tidy=(k,x)=>{if(!/^[fprl]:[^]{1,300}$/.test(k)||!Array.isArray(x)||!Number.isInteger(x[0])||x[0]<1)return null;if(x[1]===null)return[x[0],null];const v=TIDY[k[0]](x[1],k.slice(2));return v&&!(Array.isArray(v.crew)&&!v.crew.length)?[x[0],v]:null};
+const tidyBook=b=>Object.fromEntries(Object.entries(plain(b)?b:{}).map(([k,x])=>[k,tidy(k,x)]).filter(([,x])=>x));
+const wins=(a,b)=>!b||a[0]>b[0]||a[0]===b[0]&&JSON.stringify(a[1])>JSON.stringify(b[1]);
+const trim=b=>Object.fromEntries(Object.entries(b).sort(([a,x],[b,y])=>y[0]-x[0]||(a<b?-1:1)).slice(0,800));
+let book={};
+const file={send:null,theirs:null,text:"",at:0};
+const looks=()=>({...(sky?{"l:sky":sky}:{}),...(book["l:cast"]||cast.boss!=="chain"||cast.crew!=="chain"?{"l:cast":cast}:{})});
+const keep=()=>{try{localStorage.setItem("book",JSON.stringify(book))}catch{}};
+// Compare what is on the screen with the book, and write down what is different.
+function jot(at=Date.now()){
+  const now={...looks()};for(const[t,l]of[["f",fired],["p",picks],["r",rates]])for(const[k,v]of Object.entries(l))now[t+":"+k]=v;
+  for(const k of new Set([...Object.keys(now),...Object.keys(book)])){const x=tidy(k,[Math.max(at,(book[k]?.[0]||0)+1),now[k]??null]);if(x&&!same(x[1],book[k]?.[1]??null))book[k]=x}
+  book=trim(book);keep()}
+// Put the book on the screen, oldest choice first.
+function unpack(){
+  const lists={f:{},p:{},r:{}};for(const[k,[,v]]of Object.entries(book).reverse())if(v&&lists[k[0]])lists[k[0]][k.slice(2)]=v;
+  fired=lists.f;picks=lists.p;rates=lists.r;
+  if(book["l:sky"]){sky=book["l:sky"][1]||"";drawSky()}
+  if(book["l:cast"])Object.assign(cast,structuredClone(book["l:cast"][1]||{boss:"chain",crew:"chain"}));try{localStorage.setItem("sky",sky)}catch{}}
+// Take what is newer from another copy. True if that copy lacks something this one has.
+function merge(other){
+  const old=book,next={...book};for(const[k,x]of Object.entries(other))if(wins(x,next[k]))next[k]=x;
+  book=trim(next);if(!same(book,old)){keep();unpack();marks();if(S.tasks)drawTasks();redraw()}
+  return Object.entries(book).some(([k,x])=>wins(x,other[k]))}
+try{const b=JSON.parse(localStorage.getItem("book")||"null");if(plain(b)){book=trim(tidyBook(b));unpack()}else jot(+localStorage.getItem("choicesAt")||1)}catch{}   // before 0.5.0 each list had its own place
+const sendChoices=()=>{shareChoices();fileChoices()};
+function shareChoices(){if(!S.demo&&phone.on&&phone.choices)phone.choices.set({book:JSON.stringify(book)}).catch(()=>{})}
 function takeChoices(d){
-  const at=num(d?.at);if(S.demo||!phone.on||at===choicesAt)return;if(at<choicesAt)return shareChoices();
-  try{const f=JSON.parse(d.fired),p=JSON.parse(d.picks),plain=x=>x&&typeof x==="object"&&!Array.isArray(x);if(!plain(f)||!plain(p))return;
-    fired=Object.fromEntries(Object.entries(f).slice(-200).map(([k,v])=>[k,{name:cut(firedName(v),120),role:cut(v?.role,20),...(v?.stopped===true?{stopped:true}:{}),...(v?.eaten===true?{eaten:true}:{})}]));
-    picks=Object.fromEntries(Object.entries(p).slice(-200).filter(([,x])=>x?.v==="yes"||x?.v==="no").map(([k,x])=>[k,{v:x.v,...pair(x)}]));
-    if(d.rates)rates=cleanRates(JSON.parse(d.rates))}catch{return}
-  choicesAt=at;try{localStorage.setItem("fired",JSON.stringify(fired));localStorage.setItem("picks",JSON.stringify(picks));localStorage.setItem("rates",JSON.stringify(rates));localStorage.setItem("choicesAt",at)}catch{}redraw()}
+  if(S.demo||!phone.on)return;let b={};
+  try{if(d?.book)b=JSON.parse(d.book);else if(d)for(const[t,l]of[["f",d.fired],["p",d.picks],["r",d.rates]])for(const[k,v]of Object.entries(JSON.parse(l||"{}")))b[t+":"+k]=[num(d.at)||1,v]}catch{}
+  if(merge(tidyBook(b)))shareChoices();fileChoices()}
+// The file on this computer. Only what it lacks is sent, and the same thing at most every five seconds.
+function fileChoices(){
+  if(S.demo||!file.send||!file.theirs)return;
+  const news=Object.fromEntries(Object.entries(book).filter(([k,x])=>wins(x,file.theirs[k]))),text=JSON.stringify(news);
+  if(text==="{}"||text===file.text&&Date.now()-file.at<5000)return;
+  file.text=text;file.at=Date.now();file.send(news).catch(()=>{})}
+function readFile(theirs){if(!plain(theirs))return;const before=book;file.theirs=tidyBook(theirs);merge(file.theirs);if(book!==before&&!same(book,before))shareChoices();fileChoices()}
 setInterval(()=>{share();drawPhone()},60000);
 function drawPhone(){
   if(S.demo){$("share").hidden=true;return}
@@ -985,17 +1023,17 @@ $("low").innerHTML=Object.values(ROLES).slice(0,6).map(([k,name,does])=>`<figure
 $("clean").innerHTML=Object.entries(DOCTORS).map(([k,d])=>`<figure>${doctor(k)}<figcaption><b>${T(...d[0])}</b><span>${T(...d[1])}</span></figcaption></figure>`).join("");
 $("pets").innerHTML=[[T("而家嘅食物鏈","Current food chain",1),chain],[T("之前嘅海洋生物","Earlier sea life",1),{...past,lobster:pets.lobster,mantis:pets.mantis}],[T("其他動物","Other animals",1),Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set],group)=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(group===2?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${T(k==="krill"?"磷蝦，側身彎住":p.n,EN[k])}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">Boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">Agent</button></figure>`).join("")+"</div>").join("");
 const marks=()=>document.querySelectorAll("#cast .pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
-$("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b)return;const k=b.dataset.crew;
+$("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b||b.dataset.sky)return;const k=b.dataset.crew;   // day and night have their own
   if(b.dataset.chain)cast.boss=cast.crew="chain";
   else if(b.dataset.boss)cast.boss=cast.boss===b.dataset.boss?"chain":b.dataset.boss;
   else{const l=cast.crew==="chain"?[]:cast.crew;cast.crew=l.includes(k)?l.filter(x=>x!==k):[...l,k];if(!cast.crew.length)cast.crew="chain"}
-  try{localStorage.setItem("cast-3",JSON.stringify(cast))}catch{}marks();if(S.tasks)drawTasks();if(S.code)drawCode();hero()};
+  marks();if(S.tasks)drawTasks();saveChoices()};
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target.open?open.add(k):open.delete(k)},true);
 // The help page.
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.4.0",NEWS=[["新增辦公室：六間小辦公室，老細同團隊坐埋一齊。","A new Office: six small offices, where bosses sit with their team."],["撳任何一隻，佢會醒，同你講做緊乜。","Pick anyone and they wake up and tell you what they are doing."],["捉起佢：餵鯊魚就係停工，上潛水艇就係收起。","Pick them up: the shark stops their work, the submarine hides them."]];
+const VERSION="0.5.0",NEWS=[["你嘅決定同角色造型會跟住你走：本機版、Claude app 同手機都一樣。","Your choices and characters follow you: the local page, the Claude app and your phone show the same."],["兩部機同時改唔同嘅嘢，兩邊都會留低。","Change different things on two devices at once, and both are kept."],["修正：撳天光或者夜晚，唔會再搞亂 agent 嘅造型。","Fixed: choosing day or night no longer upsets the agents' characters."]];
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
   [T("接駁定時任務","Connect scheduled tasks"),list([
@@ -1019,12 +1057,12 @@ $("faq").innerHTML=[
   [T("點樣見到 claude.ai 對話？","How do claude.ai chats appear?"),`<p>${T("claude.ai 冇提供對話清單，所以對話要自己報到。叫嗰個 Claude「向我個 agents dashboard 報到」，佢就會寫低做緊乜，呢度即刻見到。冇報到嘅對話唔會出現。","claude.ai does not offer a list of chats, so each chat has to check in. Ask that Claude to check in to your agents dashboard. It writes down what it is doing, and it appears here at once. Chats that never check in do not appear.")}</p>`],
   [T("想每秒更新？","Want updates every second?"),`<p>${T("Claude app 入面嘅版本最快 30 秒更新一次。想睇即時，就下載成個 GitHub repo，Windows 撳兩下 start.bat，Mac 或 Linux 喺資料夾行呢句。佢會自己開頁面：","Inside the Claude app, Claude Code sessions refresh every 30 seconds at most. For live updates, download the whole GitHub repository. On Windows, double-click start.bat. On Mac or Linux, run this in its folder. The page opens by itself:")}</p>`+run("python3 agent_monitor.py")],
   [T("佢睇唔到咩？","What can it not show?"),`<p>${T('冇報到嘅 claude.ai 對話，同埋定時任務入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code">claude.ai/code</a> 睇。','claude.ai chats that have not checked in, and the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code">claude.ai/code</a>.')}</p>`],
-  [T("手機點樣睇？","How do I see it on my phone?"),`<p>${T("喺電腦嘅 Claude app 開呢頁，去主頁最底開啟「手機同步」。之後手機開同一個 dashboard，就會見到一樣嘅蝦、圖表、建議同已炒名單，喺邊部機做決定都得。電腦要開住呢頁先會更新。","Open this page in the Claude app on your computer and turn on Phone sync at the bottom of the dashboard. The same dashboard on your phone then shows the same characters, charts, suggestions and fired list, and you can decide on either. It updates while this page is open on the computer.")}</p>`],
+  [T("手機點樣睇？","How do I see it on my phone?"),`<p>${T("喺電腦嘅 Claude app 開呢頁，去主頁最底開啟「手機同步」。之後手機開同一個 dashboard，就會見到一樣嘅蝦、圖表、建議同已炒名單，喺邊部機做決定都得，本機版都會跟。電腦要開住呢頁先會更新。","Open this page in the Claude app on your computer and turn on Phone sync at the bottom of the dashboard. The same dashboard on your phone then shows the same characters, charts, suggestions and fired list, and you can decide on either. The local page follows too. It updates while this page is open on the computer.")}</p>`],
   [T("「炒咗佢」會唔會停咗個 agent？","Does Fire stop the agent?"),`<p>${T("平時唔會，佢只係由畫面收起，喺「已炒」可以請返。要停，就喺 Claude Code 嗰個對話撳 Esc。想喺即時嗰頁直接停工，先行一次呢句：","Normally not. It only hides them here, and you can hire them back under Fired. To stop one, press Esc in its Claude Code conversation. To stop work from the live page, run this once first:")}</p>`+run("python agent_monitor.py --allow-stop on")],
   [T("點樣收通知？","How do I get alerts?"),`<p>${T("用瀏覽器開即時嗰頁，喺主頁下面開啟「電腦通知」。有工作做完、等你答或者撞上限就會彈。要開住嗰頁，而且只限電腦。","Open the live page in a browser and turn on Computer alerts near the bottom of the dashboard. You get a pop-up when work finishes, needs you or hits a limit. Keep that page open. Alerts reach this computer only.")}</p>`],
   [T("點樣叫醫生蝦做深入檢查？","How do I get a full check-up?"),`<p>${T("喺嗰個 project 嘅 Claude Code 打呢句。佢會量度個 project、睇論文同專家做法，再畀最多 3 個建議。佢只寫報告，唔會改你個 project。會用 token，所以唔會自己開始。","Type this in Claude Code in that project. It measures the project, reads papers and expert advice, and gives up to 3 tips. It writes a report and does not change the project. It uses tokens, so it never starts by itself.")}</p>`+run("/project-doctor")],
   [T("醫生蝦冇顯示 token","The doctor shows no tokens"),`<p>${T("要用新版嘅 agent_monitor.py。去 GitHub 下載，取代舊嗰個檔案，再重開 Claude desktop app。","It needs the newer agent_monitor.py. Get it from GitHub, replace the old file, then reopen the Claude desktop app.")}</p>`],
-  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。開咗「手機同步」先會將 project、對話同 agent 嘅標題、狀態、健康同你嘅決定存入你嘅私人資料庫。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。","Your data is read live and never written into this page. Only if you turn on Phone sync are the titles of projects, conversations and agents, their states, health and your choices saved in your private database. The screen shows instructions, folder names and commands, so check it before you share it.")}</p>`]].map(([title,body])=>`<details class="card plain ask-me"><summary>${title}</summary>${body}</details>`).join("");
+  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。開咗「手機同步」先會將 project、對話同 agent 嘅標題、狀態、健康同你嘅決定存入你嘅私人資料庫。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。你嘅決定亦會存喺你部電腦嘅 .claude/dashboard-choices.json。","Your data is read live and never written into this page. Only if you turn on Phone sync are the titles of projects, conversations and agents, their states, health and your choices saved in your private database. The screen shows instructions, folder names and commands, so check it before you share it. Your choices are also kept on your computer, in .claude/dashboard-choices.json.")}</p>`]].map(([title,body])=>`<details class="card plain ask-me"><summary>${title}</summary>${body}</details>`).join("");
 drawDoctor();drawFired();drawAlerts();
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy],[data-zh]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy||b.dataset[document.documentElement.dataset.show]);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});
@@ -1085,9 +1123,10 @@ setInterval(drawChats,60000);
     const on=d.data.filter(t=>t.enabled).length,off=d.data.length-on;note("s-note",d.data.length?[`${on} 個開緊，${off} 個停咗。`,`${on} on, ${off} off.`]:["你未有定時任務。","You have no scheduled tasks."],d.has_more&&["只顯示頭 100 個。","Showing the first 100."],stamp(ev));
   },e=>{link("s-link",false);if(gone.includes(e.code)||!S.tasks){S.tasks=gone.includes(e.code)?[]:S.tasks;$("s-list").innerHTML=""}
     if(e.code==="local")$("sched").hidden=true;else note("s-note",["讀唔到定時任務。","Could not read your scheduled tasks."],why[e.code]||(S.tasks?.length?["顯示緊上次嘅資料，陣間會再試。","Showing the last data. It will try again soon."]:["重新載入頁面再試。","Reload the page to try again."]))});
+  file.send=async choices=>mcp.callTool("host:agent-monitor","save_choices",{choices});
   let stop;
   watchCode=()=>{stop?.();seen="";stop=watch("host:agent-monitor","get_agents",{hours:days*24},(d,ev)=>{
-    if(S.demo)return true;tried=true;if(!Array.isArray(d?.sessions))throw 0;
+    if(S.demo)return true;tried=true;if(!Array.isArray(d?.sessions))throw 0;readFile(d.choices);
     note("c-note",!d.found?["呢部機搵唔到 Claude Code 紀錄。","No Claude Code records were found on this computer."]:d.sessions.length?[`${lately()[0]}，${new Set(d.sessions.map(nameOf)).size} 個 project 有 ${d.sessions.length+(d.more||0)} 個工作。${d.more?`只顯示最新 ${d.sessions.length} 個。`:""}`,`${count(d.sessions.length+(d.more||0),"session")} in ${count(new Set(d.sessions.map(nameOf)).size,"project")} ${lately()[1]}.${d.more?` Showing the newest ${d.sessions.length}.`:""}`]:[`${lately()[0]}冇用過 Claude Code。`,`Claude Code has not been used ${lately()[1]}.`],stamp(ev,window.LIVE));
     const key=JSON.stringify([d.sessions,d.projects,d.canStop,d.overview]);if(key===seen)return true;seen=key;
     S.live=true;S.remote=false;S.canStop=d.canStop===true;S.over=slimOver(d.overview);S.code=d.sessions;S.projects=Array.isArray(d.projects)?d.projects:null;link("c-link",true);S.code.forEach(s=>s.wait=waiting(s));drawCode();drawDoctor();$("hint").hidden=true;drawPhone();share();

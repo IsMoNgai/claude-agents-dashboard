@@ -19,6 +19,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import agent_monitor  # noqa: E402
 import sample  # noqa: E402
 
+agent_monitor.stop_allowed = lambda: False      # whatever the owner of this computer chose
+
 FAKE = """window.claude={use:async name=>name==="db"?{doc:()=>({onSnapshot(next){setTimeout(()=>next({exists:false,metadata:{fromCache:false},data:()=>undefined}),30)},set:async()=>{},delete:async()=>{}}),collection:()=>({onSnapshot(next){setTimeout(()=>next(
   {metadata:{fromCache:false},docs:%s.map(d=>({id:d.id,data:()=>d}))}),30)}})}:{watchTool(server,tool,input,handler){
   setTimeout(()=>handler(tool==="list_triggers"?{type:"data",result:{payload:%s}}:%s),30);return()=>{}}}}"""
@@ -62,7 +64,7 @@ def check_local(browser, out):
         page.screenshot(path=str(out / "example.png"), full_page=True)
         cards.locator("[data-fire]:visible").first.click()
         page.locator("[data-try='']").click()
-        if cards.count() or page.evaluate("localStorage.getItem('fired')"):
+        if cards.count() or page.evaluate("/example/.test(localStorage.getItem('book'))"):
             problems.append("local: the example left something behind")
         sample.write(root)
         page.wait_for_timeout(2500)
@@ -88,6 +90,83 @@ def check_local(browser, out):
             problems.append(f"local: Start should open Claude Code in the project's folder, not {link[:80]}")
         page.screenshot(path=str(out / "local-doctor.png"), full_page=True)
         page.close()
+        server.shutdown()
+        server.server_close()
+    return problems
+
+
+# The Claude app and a phone: both reach the artifact's database, only the app reaches the computer.
+APP = """{const poll=(ask,next,ms)=>{let old;const go=async()=>{const v=await ask(),t=JSON.stringify(v);if(t!==old){old=t;next(v)}};go();const i=setInterval(go,ms);return()=>clearInterval(i)};
+window.claude={use:async name=>name==="db"?{doc:path=>({onSnapshot(next){return poll(()=>dbGet(path),v=>next({exists:!!v,metadata:{fromCache:false},data:()=>v||undefined}),200)},set:v=>dbSet(path,v),delete:()=>dbSet(path,null)}),
+  collection:()=>({onSnapshot(next){next({metadata:{fromCache:false},docs:[]})}})}:{callTool:(server,tool,input)=>saveToFile(input.choices),watchTool(server,tool,input,handler){
+  if(tool==="list_triggers"||%s){setTimeout(()=>handler({type:"error",error:{code:"server_not_connected"}}));return()=>{}}
+  return poll(()=>agents(input.hours),payload=>handler({type:"data",result:{payload}}),300)}}}}"""
+
+
+def check_sync(browser):
+    """A choice made on the local page, in the Claude app or on a phone must reach the other two."""
+    problems, db = [], {}
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp) / "projects"
+        sample.write(root)
+        sample.write_other(root)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), None)
+        port, monitor = server.server_address[1], agent_monitor.Monitor(root)
+        server.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(root), port)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def device(name, phone=None):
+            page = browser.new_context(locale="en-US").new_page()
+            page.set_default_timeout(8000)
+            page.on("pageerror", lambda error: problems.append(f"sync, {name}: {error}"))
+            if phone is None:
+                page.goto(f"http://127.0.0.1:{port}/")
+                return page
+            page.expose_function("dbGet", db.get)
+            page.expose_function("dbSet", lambda path, value: db.update({path: value}))
+            page.expose_function("agents", monitor.snapshot)
+            page.expose_function("saveToFile", monitor.choose)
+            page.add_init_script(APP % json.dumps(phone))
+            page.goto((ROOT / "index.html").as_uri())
+            return page
+        app, local = device("app", False), device("local")
+        local.locator("#c-list article").first.wait_for()
+        app.locator("[data-phone=on]").click()
+        phone = device("phone", True)
+        phone.locator("#c-list article").first.wait_for()
+        pages = {"local": local, "app": app, "phone": phone}
+
+        def everywhere(what, test, value):
+            for name, page in pages.items():
+                try:
+                    page.wait_for_function(test, arg=value, timeout=8000)
+                except Error:
+                    problems.append(f"sync: {what} did not reach {name}")
+        gone = "id=>document.querySelector(`#fired [data-hire='${id}']`)"
+        for name, page in pages.items():
+            button = page.locator("#c-list article>div>.row>[data-fire]").first
+            who = button.get_attribute("data-fire")
+            button.click()
+            everywhere(f"firing on {name}", gone, who)
+            page.locator(f"#fired [data-hire='{who}']").evaluate("b=>b.click()")
+            everywhere(f"hiring back on {name}", f"id=>!({gone})(id)", who)
+        phone.locator("#sky-night").evaluate("b=>b.click()")
+        local.locator("#boss-dolphin").evaluate("b=>b.click()")         # at the same time, on another device
+        everywhere("night", "()=>document.documentElement.style.colorScheme==='dark'", None)
+        everywhere("a character", "()=>document.querySelector('#boss-dolphin').getAttribute('aria-pressed')==='true'", None)
+        app.locator("#crew-gecko").evaluate("b=>b.click()")
+        everywhere("a character for the agents", "()=>document.querySelector('#crew-gecko').getAttribute('aria-pressed')==='true'", None)
+        local.locator("#boss-dolphin").evaluate("b=>b.click()")         # back to the usual boss, agents unchanged
+        everywhere("the usual boss", "()=>document.querySelector('#boss-dolphin').getAttribute('aria-pressed')==='false'", None)
+        everywhere("the agents' character", "()=>document.querySelector('#crew-gecko').getAttribute('aria-pressed')==='true'", None)
+        saved = json.dumps(db, ensure_ascii=False)
+        if "/projects/" in saved or "claude --resume" in saved:
+            problems.append("sync: folders must stay on the computer")
+        local.reload()
+        if local.evaluate("document.documentElement.style.colorScheme") != "dark":
+            problems.append("sync: choices should be there at once after a reload")
+        for page in pages.values():
+            page.context.close()
         server.shutdown()
         server.server_close()
     return problems
@@ -193,7 +272,7 @@ def check_look(look, online, drawn, out):
                 page.locator("#waiting figure").wait_for(timeout=15000)
                 if seat.count() or page.locator("#waiting figure").count() != 1:
                     problems.append(f"{name}: someone exiled should walk outside")
-                page.evaluate("localStorage.removeItem('fired')")
+                page.evaluate("localStorage.removeItem('book')")
                 page.reload()
             if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
                 problems.append(f"{name}: every project should have its own doctor")
@@ -254,10 +333,10 @@ def check_look(look, online, drawn, out):
     return problems
 
 
-def check_live(out):
+def check_live(check, *args):
     with sync_playwright() as play:
         browser = browser_in(play)
-        problems = check_local(browser, out)
+        problems = check(browser, *args)
         browser.close()
     return problems
 
@@ -275,7 +354,8 @@ def main():
     online = '{type:"data",result:{payload:%s}}' % agents
     problems, drawn = check_sprites()
     with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time
-        jobs = [pool.submit(check_look, look, online, drawn, out) for look in LOOKS] + [pool.submit(check_live, out)]
+        jobs = [pool.submit(check_look, look, online, drawn, out) for look in LOOKS] + [
+            pool.submit(check_live, check_local, out), pool.submit(check_live, check_sync)]
         for job in jobs:
             problems += job.result()
     print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")

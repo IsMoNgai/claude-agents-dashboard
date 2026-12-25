@@ -2,6 +2,17 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](README.md#limits).
 
+## 0.5.0 (2026-12-25)
+
+If you made your own artifact, ask Claude to add the tool `save_choices` to it. See [Update to a new version](README.md#update-to-a-new-version).
+
+### Added
+- Who you fired, your stars, suggestions, characters, and day or night are now the same on the local page, in the Claude app and, with phone sync, on your phone.
+- Changes to different things on two devices are both kept. For the same thing, the newest wins.
+
+### Fixed
+- Choosing day or night no longer upsets the agents' characters.
+
 ## 0.4.0 (2026-12-25)
 
 ### Added

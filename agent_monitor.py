@@ -11,6 +11,7 @@ Reads (never writes) the transcripts Claude Code keeps in ~/.claude/projects.
 Standard library only. Serves to this computer only.
 """
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -25,6 +26,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 try:
+    import fcntl
+    msvcrt = None
+except ImportError:         # Windows
+    import msvcrt
+
+try:
     import stop_hook
 except ImportError:         # someone copied only this file: everything works except really stopping work
     stop_hook = None
@@ -37,12 +44,13 @@ LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
 WAITED = 45              # a quick tool silent this long is probably waiting for permission
 READ_FOR = 2             # seconds spent on old records in one go, so a long history cannot block the page
+MAX_CHOICES = 800    # who was fired, stars and so on, kept in one small file
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 
 # Which breed of doctor shrimp a project gets, judged from the files and tools it uses.
@@ -163,6 +171,23 @@ def describe(name, tool_input):
     if key in ("file_path", "notebook_path") and detail:
         detail = "/".join(str(detail).replace("\\", "/").split("/")[-2:])
     return {"verb": verb, "detail": clip(detail, 160)}
+
+
+def clean_choices(table):
+    """Choices as {key: [when in ms, value]}. Pages send these, so keep only what has the right shape."""
+    latest, kept = (time.time() + 86400) * 1000, {}
+    for key, entry in table.items() if isinstance(table, dict) else ():
+        if not re.fullmatch(r"(?s)[fprl]:.{1,300}", key) or not isinstance(entry, list) or len(entry) != 2:
+            continue
+        at, value = entry
+        if type(at) not in (int, float) or not 0 < at < latest or at % 1 or not isinstance(value, (dict, str, type(None))):
+            continue
+        try:
+            if len(json.dumps([key, value], ensure_ascii=False).encode()) <= 6000:
+                kept[key] = [int(at), value]
+        except (ValueError, RecursionError):    # half a character, or nested without end
+            continue
+    return dict(sorted(kept.items(), key=lambda item: (-item[1][0], item[0]))[:MAX_CHOICES])
 
 
 class Transcript:
@@ -427,6 +452,67 @@ class Monitor:
         self.files = {}
         self.totals = {}     # hours -> (when it was worked out, overview)
         self.lock = threading.Lock()
+        self.notes = (self.roots[0].parent if self.roots else Path()) / "dashboard-choices.json"
+
+    def choices(self):
+        """The owner's choices, shared by the local page and the Claude app on this computer."""
+        for _ in range(5):
+            try:
+                return clean_choices(json.loads(self.notes.read_text(encoding="utf-8")))
+            except PermissionError:     # Windows, while the other copy of this program replaces it
+                time.sleep(0.02)
+            except (OSError, ValueError, RecursionError):
+                break
+        return {}
+
+    @contextlib.contextmanager
+    def alone(self):
+        """One writer at a time: the local page and the Claude app each run their own copy of this program."""
+        # The system lets go of the lock by itself if a copy is closed halfway. The empty file stays.
+        self.notes.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.notes.with_name(self.notes.name + ".lock"), "a+b") as lock:
+            until = time.monotonic() + 10
+            while True:
+                try:
+                    lock.seek(0)
+                    if msvcrt:
+                        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:         # someone else is writing
+                    if time.monotonic() > until:
+                        raise
+                    time.sleep(0.01)
+            try:
+                yield
+            finally:
+                if msvcrt:
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+
+    def choose(self, table):
+        """Add newer choices to the file. Each one stands alone, so two pages cannot undo each other."""
+        table = clean_choices(table)
+        if not table:
+            return 0
+        with self.alone():
+            old = self.choices()
+            new = {k: v for k, v in table.items() if k not in old or v[0] >= old[k][0]}
+            both = clean_choices({**old, **new})
+            if both != old:
+                draft = self.notes.with_name(f"{self.notes.name}.{os.getpid()}")
+                draft.write_text(json.dumps(both, ensure_ascii=False), encoding="utf-8")
+                for attempt in range(50):
+                    try:
+                        os.replace(draft, self.notes)
+                        break
+                    except PermissionError:
+                        if attempt == 49:
+                            draft.unlink()
+                            raise
+                        time.sleep(0.02)
+            return len(new)
 
     def follow(self, path):
         item = self.files.setdefault(path, Transcript(path))
@@ -515,6 +601,7 @@ class Monitor:
         return {"now": now, "found": any(root.is_dir() for root in self.roots),
                 "root": ", ".join(map(str, self.roots)), "projects": self.projects(sessions),
                 "sessions": sessions, "more": len(waiting), "canStop": stop_allowed(),
+                "choices": self.choices(),
                 "overview": self.overview(hours, now)}
 
     def overview(self, hours, now):
@@ -653,7 +740,10 @@ window.stopWork = async target => {
   const reply = await fetch("/api/stop", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({target})});
   return reply.ok && (await reply.json()).stopped.length > 0;
 };
-window.claude = {use: async name => name !== "mcp" ? null : {watchTool(server, tool, input, handler) {
+window.claude = {use: async name => name !== "mcp" ? null : {async callTool(server, tool, input) {
+  const reply = await fetch("/api/choices", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(input)});
+  if (!reply.ok) throw new Error("not saved");
+}, watchTool(server, tool, input, handler) {
   let on = true;
   if (server !== "host:agent-monitor") { setTimeout(() => handler({type: "error", error: {code: "local"}})); return () => {}; }
   (async () => { while (on) {
@@ -755,18 +845,24 @@ def make_handler(monitor, port):
             self.reply(404, "text/plain", b"Not found")
 
         def do_POST(self):
-            # Only this page may ask for a stop. A browser always names the page that is asking.
+            # Only this page may ask for a stop or save a choice. A browser always names the page that is asking.
             host = self.headers.get("Host")
             if (host not in allowed or self.headers.get("Origin") != f"http://{host}"
                     or self.headers.get("Content-Type") != "application/json"):
                 return self.reply(403, "text/plain", b"Forbidden")
             size = self.headers.get("Content-Length", "")
-            if self.path != "/api/stop" or not size.isdigit() or int(size) > 1000:
+            most = {"/api/stop": 1000, "/api/choices": 5_000_000}.get(self.path, -1)
+            if not size.isdigit() or int(size) > most:
                 return self.reply(404, "text/plain", b"Not found")
             try:
+                if self.path == "/api/choices":
+                    saved = monitor.choose(json.loads(self.rfile.read(int(size)))["choices"])
+                    return self.reply(200, "application/json", json.dumps({"saved": saved}).encode())
                 stopped = monitor.stop(json.loads(self.rfile.read(int(size)))["target"])
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError, RecursionError):
                 return self.reply(400, "text/plain", b"Bad request")
+            except OSError:
+                return self.reply(500, "text/plain", b"Could not save")
             self.reply(200, "application/json", json.dumps({"stopped": stopped}).encode())
 
         def reply(self, code, kind, body):
@@ -796,6 +892,17 @@ TOOL = {
                     "openWorldHint": False},
 }
 
+SAVE = {
+    "name": "save_choices",
+    "description": "Used by the dashboard page to keep its owner's choices (who is hidden, stars, "
+                   "suggestions, characters) the same on every page. It cannot stop any work. "
+                   "Do not call it from a conversation.",
+    "inputSchema": {"type": "object", "required": ["choices"], "properties": {
+        "choices": {"type": "object", "description": "key -> [when in ms, value]"}}},
+    "annotations": {"title": "Save dashboard choices", "readOnlyHint": False, "destructiveHint": False,
+                    "idempotentHint": True, "openWorldHint": False},
+}
+
 
 def serve_mcp(monitor):
     """Answer MCP requests on stdin/stdout, one JSON message per line."""
@@ -820,7 +927,7 @@ def serve_mcp(monitor):
         elif method == "ping":
             reply["result"] = {}
         elif method == "tools/list":
-            reply["result"] = {"tools": [TOOL]}
+            reply["result"] = {"tools": [TOOL, SAVE]}
         elif method == "tools/call" and params.get("name") == TOOL["name"]:
             hours = (params.get("arguments") or {}).get("hours")
             hours = min(max(hours, 1), 720) if isinstance(hours, int) else 24
@@ -828,6 +935,13 @@ def serve_mcp(monitor):
                 text, failed = json.dumps(monitor.snapshot(hours), ensure_ascii=False), False
             except Exception as error:      # report it, keep the server alive
                 text, failed = f"Could not read transcripts: {error}", True
+            reply["result"] = {"content": [{"type": "text", "text": text}], "isError": failed}
+        elif method == "tools/call" and params.get("name") == SAVE["name"]:
+            try:
+                saved = monitor.choose((params.get("arguments") or {}).get("choices"))
+                text, failed = json.dumps({"saved": saved}), False
+            except Exception as error:
+                text, failed = f"Could not save the choices: {error}", True
             reply["result"] = {"content": [{"type": "text", "text": text}], "isError": failed}
         else:
             reply["error"] = {"code": -32601, "message": f"Unknown method or tool: {method}"}
