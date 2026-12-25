@@ -113,6 +113,15 @@ def write_other(root):
                                       assistant(8100, text("Six topics found."), "end_turn")])
 
 
+def write_resting(root):
+    """One boss who stopped three days ago and one who stopped two months ago. Their files are new, as after an update."""
+    for name, task, days in (("album", "Sort the photo album", 3), ("camp", "Apply for summer camp", 60)):
+        folder = Path(root) / f"sample-{name}"
+        folder.mkdir(parents=True)
+        rows = [user(days * 86400 + 60, task, f"sample-{name}"), assistant(days * 86400, text("Done."), "end_turn")]
+        (folder / f"{name}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+
 def tasks():
     """What the scheduled task connector would answer."""
     run = {"status": "ROUTINE_RUN_STATUS_SUCCEEDED", "fired_at": stamp(3600), "finished_at": stamp(3549)}

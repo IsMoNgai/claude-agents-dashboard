@@ -205,10 +205,10 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #office .name b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #office .name.hot{background:#a00f24;color:#fff}
 /* What someone says, in a box over their head. It lies outside the room, so nothing in there covers it. */
-.room{position:relative}#o-card{position:absolute;z-index:8;width:min(320px,calc(100vw - 24px));transform:translateY(-100%);padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px;animation:say .3s steps(3)}
-#o-card::before,#o-card::after{content:"";position:absolute;left:calc(var(--tip) - 9px);top:100%;width:18px;height:6px;background:var(--panel);border:solid var(--ink);border-width:0 3px;margin-top:0}
-#o-card::after{left:calc(var(--tip) - 6px);width:12px;margin-top:6px;border-width:0 3px 3px}
-#o-card .line{justify-content:flex-start}#o-card .says{margin-top:4px;-webkit-line-clamp:4}#office .talk svg{animation:hop .5s step-end 4}
+.room{position:relative}#o-card,#t-card{position:absolute;z-index:8;width:min(320px,calc(100vw - 24px));transform:translateY(-100%);padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px;animation:say .3s steps(3)}
+#o-card::before,#o-card::after,#t-card::before,#t-card::after{content:"";position:absolute;left:calc(var(--tip) - 9px);top:100%;width:18px;height:6px;background:var(--panel);border:solid var(--ink);border-width:0 3px;margin-top:0}
+#o-card::after,#t-card::after{left:calc(var(--tip) - 6px);width:12px;margin-top:6px;border-width:0 3px 3px}
+#o-card .line,#t-card .line{justify-content:flex-start}#o-card .says{margin-top:4px;-webkit-line-clamp:4}#office .talk svg{animation:hop .5s step-end 4}
 /* Pick someone up and drop them: the shark on the left stops the work, the submarine on the right hides it. */
 #office .who{touch-action:none;cursor:grab;user-select:none}#office .held{opacity:.2}
 #ghost{position:fixed;left:0;top:0;z-index:30;pointer-events:none;text-align:center}#ghost svg{display:block;width:100%;height:auto;transform-origin:50% 30%;animation:panic .32s step-end infinite;overflow:visible}
@@ -234,10 +234,27 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 body.dragging{user-select:none;cursor:grabbing}
 #o-more{position:relative;z-index:2;margin:12px auto 0!important}
 @keyframes say{from{opacity:0;margin-top:9px}}@keyframes hop{50%{transform:translateY(-3px)}}
+/* The rest of the town: a street of homes, and an ice cave. --q is the size of one drawn pixel. */
+.town{--q:3px;position:relative;padding-top:0}
+#homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--q)*60),1fr));margin-top:16px}
+.town .spot{position:relative;display:block;width:100%;min-height:0;margin:0;padding:0 0 14px;background:none;border:0;border-radius:2px;color:var(--ink);text-align:center;--zz:#eaf8ff}
+#homes .spot::before{content:"";position:absolute;inset:calc(var(--q)*51) 0 0;background:var(--speck) 0 0/64px 48px,var(--sand)}
+.town .spot:hover,.town .spot[aria-pressed=true]{background:none}.town button.spot:hover .pic,.town .spot[aria-pressed=true] .pic{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 -3px 0 #fff)}
+.spot .pic{position:relative;display:block;margin:auto;width:calc(var(--q)*60)}.spot .pic svg{display:block;width:100%;height:auto;overflow:visible}
+.spot .in{position:absolute;left:calc(var(--q)*13);top:calc(var(--q)*18);width:calc(var(--q)*var(--n))}.spot .pic>svg:last-child:not(:first-child){position:absolute;inset:0}
+.spot .tag{position:relative;display:block;width:max-content;max-width:calc(100% - 12px);margin:6px auto 0;padding:2px 8px;background:var(--panel);border-radius:2px;line-height:1.35}
+.spot .tag b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#ice{margin-top:32px;background:var(--icicle) 0 0/calc(var(--q)*32) calc(var(--q)*12) repeat-x light-dark(#8fcfe8,#143a5a);border:3px solid var(--ink);border-radius:2px;overflow:hidden}
+#ice summary{display:block;width:auto;padding:calc(var(--q)*13) 16px 16px}#ice summary .sign{display:flex;width:max-content;max-width:100%;align-items:center;gap:12px;margin:0}#ice summary::before{display:none}#ice summary .sign::after{content:"+"}#ice[open] summary .sign::after{content:"-"}#ice summary .sign svg{width:48px;height:auto;flex:none}
+#cave{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 0;padding:0 8px 16px}
+#cave .pic{width:108px}#cave .pic svg{filter:saturate(.5) brightness(.9)}#cave .spot[aria-pressed=true] .pic svg{filter:none}
+.town>.sign.end{margin-top:12px}
 </style>
 <div data-view="office" hidden>
 <section class="band room"><div class="sign" id="o-head"><h2><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。</span><span lang="en">Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the submarine.</span></span></p></div>
 <div id="o-floor"><div id="office"></div></div><p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
+<section class="band town" id="town"><div class="sign"><h2><span class="t"><span lang="zh-HK">屋企</span><span lang="en">Homes</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">一日冇動靜就返屋企，兩個禮拜就去冰底冬眠。你喺嗰個對話講句嘢，佢就返工。</span><span lang="en">After a day without news they go home, and after two weeks they sleep under the ice. Write in their conversation and they come back to work.</span></span></p></div>
+<div id="homes"></div><p class="sign end" id="t-more" hidden></p><details id="ice" data-k="ice"><summary></summary><div id="cave"></div></details><div id="t-card" role="status" hidden></div></section>
 </div>
 <div data-view="doctor" hidden>
 <section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">心心越多越健康。建議由你決定接受定跳過。</span><span lang="en">More hearts, better health. Accept or skip each suggestion.</span></span></p><p id="d-note"></p></div></div>
@@ -250,7 +267,7 @@ body.dragging{user-select:none;cursor:grabbing}
 <div class="pick" id="sky" role="group" aria-label="海嘅時間 Time of day"><button class="pickb" type="button" id="sky-day" data-sky="light"><span class="t i"><span lang="zh-HK">天光</span><span lang="en">Day</span></span></button><button class="pickb" type="button" id="sky-night" data-sky="dark"><span class="t i"><span lang="zh-HK">天黑</span><span lang="en">Night</span></span></button><button class="pickb" type="button" id="sky-auto" data-sky=""><span class="t i"><span lang="zh-HK">跟裝置</span><span lang="en">Match device</span></span></button></div>
 <div class="sign more"><h2><span class="t"><span lang="zh-HK">食物鏈</span><span lang="en">Food chain</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">磷蝦喺頂層，着西裝做 boss。下面嘅浮游生物做 agents。</span><span lang="en">Krill are at the top, in suits, as the bosses. The plankton below are the agents.</span></span></p></div>
 <div id="chain"><div class="tier" id="top"></div><p class="feeds"><span><span class="t i"><span lang="zh-HK">開出 agents</span><span lang="en">spawns agents</span></span></span></p><div class="tier" id="low"></div><p class="feeds"><span><span class="t"><span lang="zh-HK">每種 project 有唔同品種嘅醫生蝦</span><span lang="en">a different breed of doctor for each kind of project</span></span></span></p><div class="tier" id="clean"></div></div>
-<div class="sign more"><h2><span class="t"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同職位。揀完即刻換，其他裝置都會跟。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between jobs. Changes show at once, and your other devices follow.</span></span></p></div><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></section>
+<div id="picker" hidden><div class="sign more"><h2><span class="t"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同職位。揀完即刻換，其他裝置都會跟。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between jobs. Changes show at once, and your other devices follow.</span></span></p></div><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></div></section>
 </div>
 <div data-view="help" hidden>
 <section class="band" id="guide"><div class="sign"><h2><span class="t"><span lang="zh-HK">點樣接駁</span><span lang="en">How to connect</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">呢個 dashboard 有兩個資料來源，要分開接駁。</span><span lang="en">This dashboard has two sources, connected separately.</span></span></p></div>
@@ -295,6 +312,7 @@ button,a.go,summary{min-height:38px}button{padding:5px 14px}.pickb{min-height:38
 #signs{grid-template-columns:minmax(0,1fr);gap:6px}#signs figure{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:6px 10px}#signs figcaption{margin:0}.ask-me{padding-block:2px}.card.plain li{margin:6px 0}
 /* The whole office fits the width. The names are small, and the box over someone's head has the rest. */
 #office .name{max-width:calc(var(--u)*90);padding:0 4px;font-size:12px}#office .who::after{content:"";position:absolute;inset:-5px}
+.town{--q:2px}.spot .tag{padding:0 4px;font-size:12px;max-width:calc(100% - 4px)}.town .spot{padding-bottom:10px}#cave{grid-template-columns:repeat(3,minmax(0,1fr))}#cave .pic{width:72px}#ice{margin-top:16px}#ice summary{padding-inline:10px}
 .pal{--p:2px}.pal .sign{font-size:12px;padding:2px 6px}.band.room{padding-bottom:122px}
 footer{margin-top:12px}footer>.sand{padding-block:14px calc(14px + var(--bar))}
 }
@@ -308,7 +326,7 @@ footer{margin-top:12px}footer>.sand{padding-block:14px calc(14px + var(--bar))}
 document.documentElement.style.setProperty("--w",`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 9" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="M0 0h32v5h-3v1h-3v1h-5v-1h-3v-1h-3v-1h-3v1h-2v1h-2v1h-4v-1h-2v-1h-2z"/></svg>')}")`);
 const $=i=>document.getElementById(i),esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt()+";");
 const tints=["#ffd45e","#7fc8f2","#ff9a76","#b9a4f4","#79d3b4","#f59ac1","#d9b48a","#a9c94f"],ties=["#d3203a","#1f6fd1","#e08a00","#7a45c9","#0d8a72"];
-const pick=(a,k)=>{let h=0;for(const c of String(k))h=(h*31+c.charCodeAt())>>>0;return a[h%a.length]};
+const pickOf=(k,n)=>{let h=0;for(const c of String(k))h=(h*31+c.charCodeAt())>>>0;return h%n},pick=(a,k)=>a[pickOf(k,a.length)];
 // Original pixel animals. 20 columns; rows of 10 are the left half and get mirrored.
 // k outline, b body, d dark, l belly, w white, e eye, h eye glint, y beak or feet, p pink
 const pets={
@@ -327,9 +345,9 @@ axolotl:{n:"六角恐龍",c:"#f7a8bd",r:"..........|..........|......kkkk|.p..kk
 const chain={
 doctor:{n:"醫生蝦",c:"#ffc861",f:1,w:28,s:98,r:"..............r|...............r...........r|.........rrrrr..r.........r|.....rrrr.....rrr....kk...r|....r...........rr..kwwk.r|...r.............kkkkwSk.r|..r............kkrrSSkkSkk|.r...........kkSSSSrbrrrrrk|...........kkrrrrreeebrrrrrk|..........kkwrrrrehheerrrkk|.........kkkwwwwrehheebbk|........krrkwwwwSeeeeebbk|.......krrkwwwwwSkeeebbbk|......krrrbwwwwwSpkbbbbk|......krrbbwwgwwSwpbbbkk|.....kkbbbkwgggwSwwkbkk|....kwrbbbkwwgwwSwwkk|....krrbbbkwwwSSwkk|....kbbbbbkwwwSSk.d|....krbbbbbwwk.....d|....kwbbbbbbk...d...d|....kbbbbbbkkkd.d....d|....kbbbbbbrrrk..d|....kbbbbrrrrrk...d|.....kbbbrrrrrrk..d|......kbbrrrrrkd|.......kbrrrrrk|........kkkkkk"},
 krill:{n:"粉紅磷蝦",c:"#ff8296",f:1,w:28,s:99,r:".....................k....kk|......kkkkkkkkkk....k....k|....kk..........kkk.k...k|...k............kkkkkkkk|..k..........kkkbbbbbbbkkkk|............kbbbbbbbbbbbbbbk|...........kskbbbbeeeebbbbk|.........kksskbbbehheeebkk|........kssssskbbehheeebk|.......kskkksskbbeeeehebk|......kskSSSksskbbeeeebbk|......kskSSSSkskbppbbbkk|.....kssskSSSkswkbbbbkbk|....kssssskkbkwwkbbbbkk|....ksssssskkwwTTkkkk|....kssssssswwTwTk|....kbbssssswwTkk|....kbbbbbsssTk|....kddddddddkd.....k|....kbbbbbbbbk.dd..kdk|....kbbbbbbddk....kdddk|....kbbbdddbdbkkkkddddk|.....kddbbbbdbbbdddddkk|......kbbbbdbbbbdddkdddk|.......kbbbdbbbddddddddk|........kkkbbbbbdddddddk|...........kbbkbkkkkkkk|............kk.k"},
-cocco:{n:"顆石藻",c:"#9bcf72",w:24,s:13,e:17,r:"............|............|......kkk.kk|.....kwwwkww|...kkkwdwkwd|..kwwwkkkbkk|..kwdwkbbbbb|..kwwwbeebbb|.kkkkbehhebb|kwwwkbehhebb|kwdwkbeeeebb|kwwwkpbeebbb|.kkkkbbbbbbk|..kwwwkbbbbb|..kwdwkbbbbb|..kwwwkkkbkk|...kkkwwwkww|.....kwdwkwd|.....kwwwkww|......kkk.kk|............|............|............|............"},
+radio:{n:"放射蟲",c:"#b79cf0",w:24,s:13,e:18,r:"...........d|...........d|.d.........d|..d.....kkkk|...d..kkbbbb|....dkbblbbb|.....kbbbbbb|....kbbbeebb|....klbehheb|...kbbbehheb|...kbbbeeeeb|dddkbbpbeebb|dddkbbbbbbbk|...kbbbbbbbb|....kblbbblb|....kbbbbbbb|.....kbblbbb|....dkbbbbbl|...d..kkbbbb|..d.....kkkk|.d.........d|...........d|...........d|............"},
 barnacle:{n:"藤壺",c:"#bda6e8",w:24,s:17,e:20,r:"......y..y..|...y..y..y.y|....y..y.y.y|.yy..y.y.y.y|...yy.yyy.yy|.....yy.yyyy|......kkkkkk|.....kvvvvvv|.....kkkkkkk|....kblbbdbb|....kblbbdbb|....kblbbdbb|...kblbbdbbb|...kblbbeebb|...kblbbehbb|..kblbbdbbbb|..kblbppbbbk|..kblbbdbbbb|.kblbbdbbbbb|.kblbbdbbbbb|.kkkkkkkkkkk|............|............|............"},
-brine:{n:"豐年蝦",c:"#ffac70",w:24,s:10,e:18,r:"............|......dd....|........dkkk|........kbbb|.kkk...kbbbb|kwwwkkkkbbbb|kweewkbkbbbb|kwehwkbkpbbk|.kkkk.kkbbbb|.........kkk|....kkkkkkbb|...klllllkbb|..kkkkkkkkbb|...klllllkbb|...kkkkkkkbb|....kllllkbb|....kkkkkkbb|.........kdd|.........kbb|.........kdd|.........kbb|........dkkk|.......d....|............"},
+tintin:{n:"砂殼纖毛蟲",c:"#74b4ee",w:24,s:13,e:18,r:"............|...d..d..d.d|...d..d..d.d|....d..d.d.d|....dd.dd.dd|...kkkkkkkkk|...kllllllll|...kkkkkkkkk|....kbbeebbb|....kbehhebb|....kbehhebb|....kpeeeebb|....kbbeebbk|....kbbbbbbb|....kbdbbbdb|.....kbbbbbb|.....kbbdbbb|......kbbbbb|.......kbbdb|........kbbb|.........kbb|..........kb|...........k|............"},
 diatom:{n:"矽藻",c:"#57c7b8",w:24,s:14,e:17,r:"............|............|........kkkk|......kkdbdb|.....kbdbbbb|....kbbbbbbb|...kdbllllll|...kbbleelll|..kdblehhell|..kbblehhell|..kdbleeeell|..kbblleelll|..kdbpllllkl|..kbbblllllk|...kdbllllll|...kbbllllll|....kdbbbbbb|.....kbdbdbd|......kkbdbb|........kkkk|............|............|............|............"},
 copepod:{n:"橈足蟲",c:"#ffd45e",f:1,w:24,s:13,e:17,x:14,r:"....d...d|....d....dddd|....ddddd....d|...d..........dd|.dd.............d|d...........kkkkkk|..........kkbbbbbwkk|........kkbbbbbwweewk|d.....kkbdbbbbbwehhewk|d..kkkdbbdbbbbwwehhewwk|.dkbbbdbbdbbbbwweeeewwk|.kbbbbdbbdbbbbbwweewwbk|.kbbbbdbbdbbbbbwwwwwwbk|.kbbbbdbbdbbbbblllllbkk|.dkkbbdbbdbbbllppllkkk|d...kkkkbkbbblllllllk|d.......k.kkbbblllkk|............kkkkkkd|...........d..d...d|..........d...d..d|..........d...d..d|.........d...d||"},
 dino:{n:"甲藻",c:"#ff9566",w:24,s:16,e:20,r:"...........k|..........kb|..........kb|..........kb|.........kbb|........kbbb|.......kbbbb|......kbeebb|.....kbehheb|....kbbehheb|....kbbeeeeb|....kbpbeebb|....kbbbbbbk|.kkkkddddddd|.kdlldlldlld|.kkkkddddddd|....kbbbbbbb|....kbbbbbbb|...kbbbkkbbb|...kbbk..kkk|..kbbk......|..kbk.......|..kk........|............"},
@@ -337,8 +355,8 @@ daphnia:{n:"水蚤",c:"#a4dc80",f:1,w:24,s:14,e:19,x:11,r:"....d..d......d..d|..
 // Earlier drawings, kept so they can still be picked.
 const past={
 isopod:{n:"海蟑螂",c:"#86b1da",w:24,s:10,e:18,r:".....d......|......d.....|.......dkkkk|.......kbbbb|......kbbbbb|......kbeebb|.....kbbehbb|.....kbpbbbk|...d.kbbbbbb|..d.dkdddddd|..d.kbbbbbbb|..d.kblbbbbb|...dkddddddd|..d.kbbbbbbb|..d.kblbbbbb|...dkddddddd|..d.kbbbbbbb|..d..kblbbbb|.....kdddddd|......kbbbbb|.......kkbbb|........dkkk|.......d....|............"},
-tintin:{n:"砂殼纖毛蟲",c:"#74b4ee",w:24,s:13,e:18,r:"............|...d..d..d.d|...d..d..d.d|....d..d.d.d|....dd.dd.dd|...kkkkkkkkk|...kllllllll|...kkkkkkkkk|....kbbeebbb|....kbehhebb|....kbehhebb|....kpeeeebb|....kbbeebbk|....kbbbbbbb|....kbdbbbdb|.....kbbbbbb|.....kbbdbbb|......kbbbbb|.......kbbdb|........kbbb|.........kbb|..........kb|...........k|............"},
-radio:{n:"放射蟲",c:"#b79cf0",w:24,s:13,e:18,r:"...........d|...........d|.d.........d|..d.....kkkk|...d..kkbbbb|....dkbblbbb|.....kbbbbbb|....kbbbeebb|....klbehheb|...kbbbehheb|...kbbbeeeeb|dddkbbpbeebb|dddkbbbbbbbk|...kbbbbbbbb|....kblbbblb|....kbbbbbbb|.....kbblbbb|....dkbbbbbl|...d..kkbbbb|..d.....kkkk|.d.........d|...........d|...........d|............"},
+brine:{n:"豐年蝦",c:"#ffac70",w:24,s:10,e:18,r:"............|......dd....|........dkkk|........kbbb|.kkk...kbbbb|kwwwkkkkbbbb|kweewkbkbbbb|kwehwkbkpbbk|.kkkk.kkbbbb|.........kkk|....kkkkkkbb|...klllllkbb|..kkkkkkkkbb|...klllllkbb|...kkkkkkkbb|....kllllkbb|....kkkkkkbb|.........kdd|.........kbb|.........kdd|.........kbb|........dkkk|.......d....|............"},
+cocco:{n:"顆石藻",c:"#9bcf72",w:24,s:13,e:17,r:"............|............|......kkk.kk|.....kwwwkww|...kkkwdwkwd|..kwwwkkkbkk|..kwdwkbbbbb|..kwwwbeebbb|.kkkkbehhebb|kwwwkbehhebb|kwdwkbeeeebb|kwwwkpbeebbb|.kkkkbbbbbbk|..kwwwkbbbbb|..kwdwkbbbbb|..kwwwkkkbkk|...kkkwwwkww|.....kwdwkwd|.....kwwwkww|......kkk.kk|............|............|............|............"},
 krillstraight:{n:"磷蝦，側身伸直",c:"#ff8296",f:1,w:28,s:99,r:".....................k....kk|..........kkkkkk....k....k|......kkkk......kkk.k...k|.....k..........kkkkkk.k|....k..........kbbbbbbkkkk|...k..........klbbbbbbbbbbk|.............klbbbeeeebbbbbk|............kbbbbehheeebbkk|............kbbbbehheeebk|............kbbbbeeeehebk|............kbbbbbeeeebbk|............kbbbppbbbbkbk|...........kbbbbbbbbbkbk|..........kskkkkkkkkkbk|..........kssssssSwTTk|..........ksskkksSwTTk|.........ksskSSSkSwTTk|.........ksskSSSksSTTk|.kk.....kdssskSSksSTk|kddkk..kbbdsskkbksSk|kddddkkbbbbdsskkskk|kdddddbdbbbdbbsssk|.kddddbbdbbbdbbbk|kdddddbbdbbbbkkkd|kddddddbbdbbkd...d|kddddddbbkkk..d..d|kddkkkkkk..d..d...d|.kk.........d..d"},
 krillfront:{n:"磷蝦，正面大眼",c:"#ff8296",w:24,s:15,e:20,r:"...k........|..k..k......|..k...k....k|...k..k...kb|....k..kkkbb|....k.kbbbbb|.....kbbbbbb|...kkkkbbbbb|..keeeekbbbb|.kehheeekbbb|.kehheeekbbb|.keeeehekbbk|..keeeekbbbb|...kkkppbbbb|.....kkkkkkk|....kkbbllll|...kbkbbllll|...kbkbbllll|...kkkbbllll|.....kbbbbbb|.....kkkkkkk|...kkddkbbbb|..kdddkkbbbb|...kkk..kkkk"},
 krillswim:{n:"磷蝦，打橫游",c:"#ff93a4",f:1,w:24,s:13,e:16,x:13,r:"||||....................kk|........kkkkkkkk..kk|......kkbbbbbbbbkk|.....kbbdbbbdbbbbbk.kkk|....kbbbdbbbdbbeebbk|...kbbbdbbbdbbbehbbk|...kbbbdbbbdbbbeebbk|..kbbbdbbbdbbbppbbk|..kbbbdlllllllllkk|..kbbdkkkkkkkkkk|..kbbk.d.d.d.d|.kkbkk.d.d.d.d|kddkddk.d.d.d.d|kddkddk|.kk.kk|||||"},
@@ -404,9 +422,12 @@ function pet(id,boss,color,st,tie,job,stripe){
   return `<svg class="d ${st||"idle"}" viewBox="-1 -6 ${W+8} ${W+6}" shape-rendering="crispEdges" aria-hidden="true"><g class="body" ${late}>${o}</g>${extra}</svg>`}
 // Scenery. Fish face right; plants stand on the sand.
 const scene=(rows,col,rows2)=>{const g=rows.split("|"),w=Math.max(...g.map(x=>x.length)),two=rows2?rows2.split("|"):0;return `<svg viewBox="0 0 ${w} ${g.length}" shape-rendering="crispEdges">${two?`<g class="one">${cells(g,col)}</g><g class="two">${cells(two,col)}</g>`:cells(g,col)}</svg>`};
-const tile=(name,rows,color="#000")=>document.documentElement.style.setProperty(name,`url("data:image/svg+xml,${encodeURIComponent(scene(rows,{x:color}).replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"'))}")`);
+const tile=(name,rows,color="#000")=>document.documentElement.style.setProperty(name,`url("data:image/svg+xml,${encodeURIComponent(scene(rows,typeof color==="string"?{x:color}:color).replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"'))}")`);
 tile("--dither","x.......|....x...|x...x...|..x...x.|x.x.x.x.|.x.x.x.x|x.x.x.x.|.x.x.x.x|xxx.xxx.|x.xxx.xx|xxxxxxx.|xxx.xxxx");
 tile("--speck","................|...x............|...........x....|................|......x.........|.x............x.|................|.........x......|................|....x.......x...|................|................","#c79a4b");
+// Ice with icicles. Each number is how far one column hangs down.
+{const deep=[4,4,5,7,9,7,5,4,3,3,4,6,8,11,8,6,4,3,3,4,5,7,5,4,3,4,6,9,6,4,3,3];
+tile("--icicle",Array.from({length:12},(_,y)=>deep.map((d,x)=>y<d?y===0||x%5===2&&y<3?"w":y===d-1?"d":"i":".").join("")).join("|"),{w:"#ffffff",i:"#d8f4fd",d:"#8cc4dc"})}
 // A sunbeam widens as it falls and thins out into scattered pixels.
 const beam=w=>Array.from({length:54},(_,y)=>".".repeat(Math.floor(y/4))+Array.from({length:w+Math.floor(y/9)},(_,x)=>y<20||(y<36?(x+y)%2:x%2&&y%2)?"r":".").join("")).join("|");
 const BANDS=8;
@@ -441,8 +462,8 @@ const ROLES={
   check:["daphnia",["檢查員","Checker"],["測試同搵錯處","Tests and finds mistakes"],/test|\bqa\b|review|audit|critic|secur/i,/\b(test(s|ing)?|review|audit|verify|check|validate)\b|測試|審查|檢查|核對/i],
   plan:["dino",["策劃員","Planner"],["諗步驟同方案","Works out the steps"],/plan|architect/i,/\b(plan|architecture|roadmap)\b|計劃|策劃/i],
   research:["copepod",["研究員","Researcher"],["搵資料、論文同檔案","Finds facts, papers and files"],/research|web|fetch|guide|explore|search|find/i,/\b(research|compare|investigate|papers?|sources?)\b|^(read|find|search|locate|list|look)\b(?!.*\bfix\b)|研究|比較|論文|資料|^(搵|搜尋|睇)/i],
-  data:["cocco",["數據分析員","Data analyst"],["計數同整理數據","Works with numbers"],/data|analy/i,/\b(data|analy[sz]e|csv|sql|chart|statistics)\b|數據|分析/i],
-  write:["brine",["文書","Writer"],["寫文件同說明","Writes documents"],/writ|docs?\b/i,/\b(docs?|documentation|readme|report|notes|draft|summar\w+|translate)\b|文件|撰寫|翻譯/i],
+  data:["radio",["數據分析員","Data analyst"],["計數同整理數據","Works with numbers"],/data|analy/i,/\b(data|analy[sz]e|csv|sql|chart|statistics)\b|數據|分析/i],
+  write:["tintin",["文書","Writer"],["寫文件同說明","Writes documents"],/writ|docs?\b/i,/\b(docs?|documentation|readme|report|notes|draft|summar\w+|translate)\b|文件|撰寫|翻譯/i],
   build:["diatom",["工程師","Builder"],["寫程式同設計版面","Writes code and designs pages"],/cod(e|er|ing)|develop|engineer|debug|build|design|front|\bu[ix]\b/i,/\b(fix|add|implement|refactor|build|write|change|update|debug|code|design|layout|ui|css)\b|修正|改|寫|整|設計|版面/i],
   help:["barnacle",["助手","Helper"],["",""],/$^/,/$^/]};
 const WORK={research:"research",data:"data",writing:"write",code:"build",web:"build"};
@@ -748,16 +769,17 @@ const slimSession=s=>({id:cut(s.id,80),title:cut(s.title,160),project:cut(nameOf
     findings:arr(s.health.findings,20).filter(f=>Object.hasOwn(RX,f.code)).map(f=>({code:f.code,weight:num(f.weight),tokens:num(f.tokens),times:num(f.times),of:num(f.of),percent:num(f.percent)}))}:null});
 const slimReport=r=>r&&typeof r==="object"?{updated:num(r.updated),headline:pair(r.headline),next:pair(r.next),tips:arr(r.tips,5).map(t=>({title:pair(t.title),why:pair(t.why),do:pair(t.do),gain:pair(t.gain),done:t.done===true,proof:one(t.proof,"guess","measured","cited"),
   sources:arr(t.sources,5).map(x=>({title:cut(x.title),url:/^https:\/\//.test(x.url)?cut(x.url,400):"",date:cut(x.date,20)}))}))}:null;
+const slimRest=s=>({id:cut(s?.id,80),title:cut(s?.title,90),project:cut(s?.project,60),cwd:"",last:num(s?.last)});
 const slimTotal=t=>({sessions:num(t?.sessions),agents:num(t?.agents),hours:num(t?.hours),tokens:num(t?.tokens)});
 const slimOver=o=>o&&typeof o==="object"?{hours:num(o.hours),now:slimTotal(o.now),before:slimTotal(o.before),usage:{now:num(o.usage?.now),limit:num(o.usage?.limit),most:num(o.usage?.most)},partial:o.partial===true}:null;
 const slimProject=p=>({name:cut(p.name,80)||"?",kind:Object.hasOwn(DOCTORS,p.kind)?p.kind:"general",sessions:(Array.isArray(p.sessions)?p.sessions:[]).filter(x=>typeof x==="string").slice(0,40),report:slimReport(p.report)});
 function share(){
   if(S.demo||!phone.on||!phone.ref||!S.code||S.remote||!S.projects)return;
-  const code=S.code.slice(0,30).map(slimSession),projects=S.projects.slice(0,30).map(slimProject),over=S.over,text=JSON.stringify([code,projects,over]),wait=15000-(Date.now()-phone.at);
+  const code=S.code.slice(0,30).map(slimSession),projects=S.projects.slice(0,30).map(slimProject),over=S.over,resting=arr(S.resting,40).map(slimRest),text=JSON.stringify([code,projects,over,resting]),wait=15000-(Date.now()-phone.at);
   if(text===phone.sent&&wait>-285000)return;          // no news: write again only every five minutes
   if(wait>0){phone.timer||=setTimeout(()=>{phone.timer=0;share()},wait);return}
   phone.at=Date.now();phone.sent=text;
-  phone.ref.set({on:true,updated:new Date().toISOString(),code,projects,over}).catch(()=>{phone.sent=""})}
+  phone.ref.set({on:true,updated:new Date().toISOString(),code,projects,over,resting}).catch(()=>{phone.sent=""})}
 // The book holds every choice: who was fired, suggestions, stars and looks, as key -> [when, value],
 // with null for one that was taken back. Each choice carries its own time, so two devices can change
 // different things and nothing is lost; for the same thing the newest wins. The book travels to a file
@@ -812,11 +834,11 @@ function drawPhone(){
   const d=phone.data,ready=phone.on&&Array.isArray(d?.code)&&Array.isArray(d.projects),age=ready?(Date.now()-Date.parse(d.updated))/1000:0;
   if(!S.live){
     if(ready){const old=!(age<600),still=x=>old&&x.status==="running"?{...x,status:"quiet"}:x;   // an old copy cannot say who is at work
-      S.remote=true;S.over=slimOver(d.over);S.projects=d.projects.filter(p=>p&&typeof p==="object").slice(0,30).map(slimProject);
+      S.remote=true;S.over=slimOver(d.over);S.resting=arr(d.resting,40).map(slimRest);S.restingMore=0;S.projects=d.projects.filter(p=>p&&typeof p==="object").slice(0,30).map(slimProject);
       S.code=arr(d.code,30).map(slimSession).filter(s=>Date.now()/1000-s.last<days*86400).map(s=>still({...s,agents:s.agents.map(still)}));S.code.forEach(s=>s.wait=waiting(s));
       const ids=new Set(S.code.map(s=>s.id));S.projects.forEach(p=>p.sessions=p.sessions.filter(x=>ids.has(x)));S.projects=S.projects.filter(p=>p.sessions.length||p.report);
       const past=span(age);link("c-link",true);$("hint").hidden=true;note("c-note",[`同電腦同步，${past[0]}前更新。`,`Synced from your computer ${past[1]} ago.`],old&&["電腦要開住 dashboard 先會更新。","It updates while the dashboard is open on your computer."]);drawCode();drawDoctor();hero()}
-    else if(S.remote){S.remote=false;S.code=S.projects=null;$("c-list").innerHTML=$("projects").innerHTML="";drawActivityOff();drawDoctor();hero();$("hint").hidden=false}}
+    else if(S.remote){S.remote=false;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML="";drawActivityOff();drawDoctor();hero();$("hint").hidden=false}}
   $("share").hidden=!phone.ref||!S.live;
   $("share").innerHTML=`<div class="line"><span>${phone.on?T("手機同步：開緊","Phone sync: on",1):T("手機同步：未開","Phone sync: off",1)}</span><button class="quiet" type="button" data-phone="${phone.on?"off":"on"}">${phone.on?T("關閉同刪除","Turn off and delete",1):T("開啟","Turn on",1)}</button></div><p class="dim">${T("會存 project、對話同 agent 嘅標題、狀態、健康同你嘅決定，得你睇到。","Saves the titles of projects, conversations and agents, their states, health and your choices. Only you can see them.")}</p>`}
 const drawActivityOff=()=>{S.over=null;for(const id of["activity","overview","ranking","needs"])$(id).hidden=true};
@@ -838,11 +860,12 @@ function example(){
     se("c",game,L("加最高分紀錄","Add a high score table"),{status:"done",last:now-900,text:L("做好，測試通過。","Done, and the tests pass."),tokens:tk(52000,80000),team:{tokens:52000,actions:49,files:4,agents:0},hours:hours([0,6],[3,25],[74,18]),health:well("watch",52000,[{code:"reread",weight:4,tokens:9000,times:5}])})];
   S.projects=[[shop,"web","a"],[essay,"writing","b"],[game,"code","c"]].map(([name,kind,id])=>({name,kind,report:null,sessions:["example-"+id]}));
   S.over={hours:days*24,now:{sessions:3,agents:2,hours:8,tokens:202000},before:{sessions:2,agents:4,hours:11,tokens:260000},usage:{now:150000,limit:0,most:210000}};
+  S.resting=[["d",essay,L("揀三本參考書","Pick three reference books"),3],["e",game,L("畫遊戲封面","Draw the cover of the game"),6],["f",L("示範：求職季","Example: job hunt"),L("寄暑期工申請","Apply for summer jobs"),93]].map(([id,project,title,d])=>({id:"example-"+id,project,title,cwd:"",last:now-d*DAY}));S.restingMore=0;
   S.code.forEach(s=>s.wait=waiting(s))}
 function tryOut(on){
   only="";asking=null;
   if(on){kept={fired,picks,rates};fired={};picks={};rates={"example-b":{n:5,why:[]},"example-c":{n:4,why:[]},"example-a":{n:2,why:["cost"]}};S.demo=true;S.live=S.remote=S.canStop=false;example();note("c-note");$("hint").hidden=true}
-  else{({fired,picks,rates}=kept);S.demo=false;S.code=S.projects=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
+  else{({fired,picks,rates}=kept);S.demo=false;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
   if(S.code)drawCode();drawDoctor();drawFired();drawPhone();hero()}
 function drawTry(){
   const box=$("try");box.hidden=!S.demo&&(!tried||!!S.code?.length||!!S.chats?.length);
@@ -897,11 +920,15 @@ function buildRoom(cols,rows,desks){
 // The room always fits the width of the page, so nobody has to scroll sideways.
 function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),wide=$("o-floor").clientWidth;if(w&&wide)$("office").style.setProperty("--u",Math.min(3,wide/w)+"px")}
 addEventListener("resize",()=>{if(inOffice())drawOffice()});
+// Where a boss is depends on how long ago it last said something: at a desk for a day, then at home,
+// and after two weeks under the ice. Any news brings it back to its desk at the next refresh.
+const DAY=86400,WINTER=14*DAY,idle=s=>Date.now()/1000-s.last,atDesk=s=>idle(s)<DAY;
 function drawOffice(){
   if(!inOffice()){room.size=0;return}
+  drawTown();
   const live=s=>s.status==="running"||s.wait||s.needs?1:0;
   const jobs=(S.tasks||[]).filter(t=>taskState(t)[0]==="run").map(t=>({id:t.id,title:t.name,status:"running",agents:[],last:Date.now()/1000,task:1}));
-  const all=[...jobs,...staff(S.chats),...staff(S.code)].sort((a,b)=>live(b)-live(a)||b.last-a.last);
+  const all=[...jobs,...staff(S.chats).filter(atDesk),...staff(S.code).filter(atDesk)].sort((a,b)=>live(b)-live(a)||b.last-a.last);
   // Six offices or more, whether or not anyone is in. The room shrinks only once the page has been left.
   const most=plan().most,need=ROOMS.slice(0,most).findIndex(([c,r])=>c*r>=all.length),[cols,rows]=ROOMS[room.size=Math.min(most-1,Math.max(room.size,need<0?most:need))];
   const teams=all.slice(0,cols*rows),ids=teams.map(s=>s.id);
@@ -929,6 +956,53 @@ function drawOffice(){
   const says=ask?T(...ask,1):!p.a&&p.s.wait?T("我等緊班 agents 做完。","I'm waiting for my agents.",1):x.status==="running"?(x.current?T("我而家","Right now:",1)+" "+act(x.current):T("等陣，我諗緊下一步…","One moment, I'm thinking…",1)):x.status==="quiet"?T("我好耐冇更新喇，可能卡住咗。","I've been quiet for a while. I may be stuck.",1):x.status==="stopped"?T("我停咗手喇。","I've stopped.",1)+text:T("我瞓醒喇！份工做完咗。","I'm awake! The job is done.",1)+text;
   const html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p><p class="clamp says">${says}</p><div class="line">${p.s.task?"":`<button class="quiet" type="button" data-more="${esc(p.s.id)}">${T("詳情","Details",1)}</button>`+fireButton(room.pick,p.name,p.a?p.role:"",x.status==="running")}<button class="quiet" type="button" data-more="">${T("閂咗佢","Close",1)}</button></div>`;
   if(room.card!==html)card.innerHTML=room.card=html;placeCard()}
+const town={pick:"",card:""};
+// Everyone who is not at a desk. The computer sends them all, whatever period is chosen; chats come from their check-ins.
+function away(){
+  const seen=new Set([...(S.chats||[]),...(S.code||[])].filter(atDesk).map(s=>s.id)),l=[];
+  for(const s of[...(S.resting||[]),...(S.code||[]),...(S.oldChats||[])])if(!seen.has(s.id)&&!fired[s.id]&&!atDesk(s)){seen.add(s.id);l.push(s)}
+  return l.sort((a,b)=>b.last-a.last)}
+// A house without its front wall, so that you can see who is in bed. Nobody wears a suit at home.
+const HOUSES=["#e0705f","#4a8fc1","#5fae7c","#d9a03c","#9a7fd0","#d77fa5"];
+function house(c,home){
+  const W=60,H=58,g=Array.from({length:H},()=>Array(W).fill(".")),box=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)g[j][i]=v};
+  for(let y=1;y<18;y++)for(let x=0;x<W;x++){const q=(x-29.5)/29,d=q*q+((y-18)/17)**2;if(d<=1)g[y][x]=Math.abs(Math.atan2(x-29.5,19-y)*7%2)<.5?"d":y<6?"h":"b"}
+  box(5,18,50,39,"w");box(8,20,44,34,home?"n":"m");box(8,50,44,4,"f");
+  for(const y of[23,31])for(let x=10+y%4;x<50;x+=8)g[y][x]="z";
+  box(11,38,3,16,"t");box(14,46,32,6,"p");box(15,43,9,4,"v");box(46,44,3,10,"t");
+  const o=g.map(r=>[...r]);o.forEach((r,y)=>r.forEach((v,x)=>{if(v==="."&&[[0,1],[1,0],[0,-1],[-1,0]].some(([a,b])=>!".k".includes(o[y+a]?.[x+b]??".")))g[y][x]="k"}));
+  for(let x=8;x<52;x++)g[20][x]="k";for(let y=20;y<54;y++)g[y][8]=g[y][51]="k";
+  return`<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${cells(g,{k:INK,b:c,d:shade(c,-.25),h:shade(c,.25),w:"#f3e2c0",n:"#22496a",m:"#16314a",f:"#8a5a34",t:"#a56f42",p:"#eef6fa",v:"#ffffff",z:"#3b6c92"})}</svg>`}
+const quilt=c=>{const g=Array.from({length:58},()=>Array(60).fill("."));for(let y=45;y<53;y++)for(let x=20;x<47;x++)g[y][x]=y===45||y===52||x===20||x===46?"k":(x+y)%6<2?"h":"b";return`<svg viewBox="0 0 60 58" shape-rendering="crispEdges">${cells(g,{k:INK,b:c,h:shade(c,.35)})}</svg>`};
+const offDuty=(s,st)=>cast.boss==="chain"?pet("krill",0,s.chat?chatKrill:"",st):pet(cast.boss,0,"",st);
+// Only what changed is drawn again, so that nobody's sleep starts over.
+function settle(box,list,draw){
+  const old=new Map([...box.children].map(e=>[e.dataset.home,e]));
+  list.forEach((s,i)=>{const id=s.id||"empty-"+i,on=town.pick===id&&!!s.id,look=JSON.stringify([s.title,on,cast,s.chat]);let e=old.get(id);old.delete(id);
+    if(!e||e.look!==look){const n=document.createElement(s.id?"button":"div");n.className="spot";n.dataset.home=id;n.look=look;if(s.id){n.type="button";n.title=s.title;n.setAttribute("aria-pressed",on)}n.innerHTML=draw(s,i,on);const had=e===document.activeElement;e?e.replaceWith(n):box.append(n);e=n;if(had)n.focus()}
+    if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)});
+  old.forEach(e=>e.remove())}
+function drawTown(){
+  const l=away(),home=l.filter(s=>idle(s)<WINTER),ice=l.filter(s=>idle(s)>=WINTER),phone=innerWidth<=600,row=Math.max(1,Math.floor($("homes").clientWidth/(phone?120:180))),most=row*(phone?3:2),houses=Math.max(row,Math.ceil(Math.min(home.length,most)/row)*row),tag=s=>`<span class="tag"><b>${esc(s.title)}</b></span>`;
+  // The street is always full of houses, whether or not anyone is in.
+  settle($("homes"),[...home.slice(0,most),...Array.from({length:Math.max(0,houses-home.length)},()=>({}))],(s,i,on)=>{const c=HOUSES[s.id?pickOf(nameOf(s),HOUSES.length):i%HOUSES.length],body=s.id?offDuty(s,on?"":"rest"):"",n=s.id?+body.match(/viewBox="-1 -6 (\d+)/)[1]:0;
+    return`<span class="pic" aria-hidden="true">${house(c,!!s.id)}${s.id?`<span class="in" style="--n:${n}">${body}</span>${quilt(c)}`:""}</span>${s.id?tag(s):""}`});
+  const rest=home.length-most;$("t-more").hidden=rest<=0;if(rest>0)$("t-more").innerHTML=T(`仲有 ${rest} 隻喺屋企`,`${rest} more at home`);
+  const n=ice.length+(S.restingMore||0),head=T(n?`冰底冬眠：${n} 隻`:"冰底冬眠：未有",n?`Asleep under the ice: ${n}`:"Asleep under the ice: nobody",1),top=$("ice").firstElementChild,key=head+JSON.stringify(cast);
+  if(top.key!==key){top.key=key;top.innerHTML=`<span class="sign">${pet(cast.boss==="chain"?"krill":cast.boss,0,"",n?"rest":"")}<span>${head}</span></span>`}
+  settle($("cave"),ice.slice(0,60),(s,i,on)=>`<span class="pic" aria-hidden="true">${offDuty(s,on?"":"rest")}</span>${tag(s)}`);
+  const s=l.find(x=>x.id===town.pick),card=$("t-card"),el=s&&[...document.querySelectorAll(".town .spot")].find(e=>e.dataset.home===s.id);card.hidden=!el||!el.offsetWidth;if(card.hidden){town.pick="";town.card=card.innerHTML="";return}
+  const past=span(idle(s)),cold=idle(s)>=WINTER,known=[...(S.code||[]),...(S.chats||[])].some(x=>x.id===s.id);
+  const html=`<h3 class="clamp">${esc(s.title)}</h3><p class="dim">${s.project||s.cwd?esc(nameOf(s))+" · ":""}${T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1)}</p><p class="says">${cold?T("好凍呀… 喺嗰個對話講句嘢，我就起身返工。","Brrr… Write in our conversation and I'll get up and come to work.",1):T("我喺屋企抖緊。喺嗰個對話講句嘢，我就返工。","I'm resting at home. Write in our conversation and I'll come to work.",1)}</p>${resume(s)}<div class="line">${known?`<button class="quiet" type="button" data-more="${esc(s.id)}">${T("詳情","Details",1)}</button>`:""}${fireButton(s.id,s.title)}<button class="quiet" type="button" data-more="">${T("閂咗佢","Close",1)}</button></div>`;
+  if(town.card!==html)card.innerHTML=town.card=html;
+  const base=$("town").getBoundingClientRect(),r=el.firstElementChild.getBoundingClientRect(),mid=r.left+r.width/2,w=card.offsetWidth,left=Math.max(12,Math.min(mid-w/2,document.documentElement.clientWidth-w-12));
+  card.style.left=left-base.left+"px";card.style.top=r.top-base.top-8+(cold?0:24)+"px";card.style.setProperty("--tip",Math.max(16,Math.min(w-22,mid-left))+"px")}
+$("town").addEventListener("click",e=>{const b=e.target.closest("button.spot"),m=e.target.closest("[data-more]");
+  if(m){town.pick="";asking=null;drawTown();if(m.dataset.more){location.hash="#dashboard";setTimeout(()=>see(m.dataset.more),60)}return}
+  if(!b)return;town.pick=town.pick===b.dataset.home?"":b.dataset.home;asking=null;if(room.pick){room.pick="";drawOffice()}else drawTown();
+  const c=$("t-card"),up=c.getBoundingClientRect().top-20;if(!c.hidden&&up<0)scrollBy(0,up)});
+$("ice").addEventListener("toggle",()=>drawTown());
+addEventListener("keydown",e=>{if(e.key==="Escape"&&town.pick){town.pick="";drawTown()}});
 const SAYS={answer:["我有嘢問你，等緊你答呀！","I have a question for you!"],allow:["可能要你批准，我先繼續到。","I probably need your permission to go on."],limit:["撞到用量上限，要等陣先。","I hit the usage limit and have to wait."]};
 // The box follows the head of whoever talks, and stays on the screen.
 function placeCard(){
@@ -1041,7 +1115,7 @@ $("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(
   if(bite!==one)return ok?fire(one,one.id,true):undefined;
   if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
 addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
-$("office").onclick=e=>{if(room.dragged){room.dragged=false;return}const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<8)scrollBy(0,c.getBoundingClientRect().top-8)}};
+$("office").onclick=e=>{if(room.dragged){room.dragged=false;return}const b=hit(e);if(b){town.pick="";room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<8)scrollBy(0,c.getBoundingClientRect().top-8)}};
 $("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;location.hash="#dashboard";setTimeout(()=>see(id),60)};
 function hero(){
   drawTry();drawOffice();
@@ -1058,7 +1132,8 @@ $("top").innerHTML=[[T("粉紅磷蝦","Pink krill"),"Claude Code boss","","#f3b5
 $("low").innerHTML=Object.values(ROLES).slice(0,6).map(([k,name,does])=>`<figure>${pet(k,0)}<figcaption><b>${T(...name)}</b><span>${T(...does)}</span></figcaption></figure>`).join("");
 $("clean").innerHTML=Object.entries(DOCTORS).map(([k,d])=>`<figure>${doctor(k)}<figcaption><b>${T(...d[0])}</b><span>${T(...d[1])}</span></figcaption></figure>`).join("");
 $("pets").innerHTML=[[T("而家嘅食物鏈","Current food chain",1),chain],[T("之前嘅海洋生物","Earlier sea life",1),{...past,lobster:pets.lobster,mantis:pets.mantis}],[T("其他動物","Other animals",1),Object.fromEntries(Object.entries(pets).filter(([k])=>k!=="lobster"&&k!=="mantis"))]].map(([title,set],group)=>`<h3>${title}</h3><div class="shelf">`+Object.entries(set).filter(([k])=>k!=="frog").concat(group===2?[["frog",past.frog]]:[]).map(([k,p])=>`<figure><div class="pair">${pet(k,0)}${pet(k,1)}</div><figcaption>${T(k==="krill"?"磷蝦，側身彎住":p.n,EN[k])}</figcaption><button class="pickb" type="button" id="boss-${k}" data-boss="${k}">Boss</button><button class="pickb" type="button" id="crew-${k}" data-crew="${k}">Agent</button></figure>`).join("")+"</div>").join("");
-const marks=()=>document.querySelectorAll("#cast .pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"));marks();
+// Choosing other animals is put away for later. It shows only to those who chose some before, so that they can change back.
+const marks=()=>{$("picker").hidden=cast.boss==="chain"&&cast.crew==="chain";document.querySelectorAll("#cast .pickb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.chain?cast.boss==="chain"&&cast.crew==="chain":b.dataset.boss?cast.boss===b.dataset.boss:cast.crew.includes(b.dataset.crew)&&cast.crew!=="chain"))};marks();
 $("cast").onclick=e=>{const b=e.target.closest(".pickb");if(!b||b.dataset.sky)return;const k=b.dataset.crew;   // day and night have their own
   if(b.dataset.chain)cast.boss=cast.crew="chain";
   else if(b.dataset.boss)cast.boss=cast.boss===b.dataset.boss?"chain":b.dataset.boss;
@@ -1069,7 +1144,7 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.8.0",NEWS=[["呢個 dashboard 有新名：Krilltown，即係磷蝦鎮。","This dashboard has a new name: Krilltown, a small town of krill."],["唔使重新設定，舊連結都仲用得。","Nothing to set up again, and old links still work."]];
+const VERSION="0.9.0",NEWS=[["蝦仔有屋企喇：一日冇動靜就返屋企瞓，兩個禮拜就去冰底冬眠。喺嗰個對話講句嘢，佢就返工。","Bosses now have homes. After a day without news they sleep at home, and after two weeks under the ice. Write in their conversation and they come back to work."],["文書改做砂殼纖毛蟲，數據分析員改做放射蟲。","Writers are now tintinnids, and data analysts are radiolarians."],["角色頁暫時收起「揀角色」。之前揀落嘅照用得。","Picking other characters is put away for now. Anything you picked before still works."]];
 $("mark").textContent="Krilltown "+VERSION;
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/krilltown/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
@@ -1139,7 +1214,8 @@ function drawChats(){
   S.chats=checkins.map(([id,d])=>{const at=time(d.updated)||0,start=time(d.started)||at;
     return{id:"chat:"+id,chat:1,title:str(d.name)||"?",project:str(d.project),cwd:str(d.project),status:state(d,at),last:at,started:start,text:str(d.result),current:act(d),
       agents:(Array.isArray(d.agents)?d.agents:[]).slice(0,40).filter(x=>x&&typeof x==="object").map((x,i)=>({id:"a"+i,type:str(x.type)||"agent",task:str(x.task)||"?",status:state({status:d.status==="done"&&x.status!=="stopped"?"done":x.status},at),current:act(x),text:str(x.result),prompt:"",recent:[],last:at,started:null}))}})
-    .filter(s=>now/1000-s.last<days*86400).sort((a,b)=>(b.status==="running")-(a.status==="running")||b.last-a.last);
+    .sort((a,b)=>(b.status==="running")-(a.status==="running")||b.last-a.last);
+  S.oldChats=S.chats.filter(s=>s.last&&!atDesk(s));S.chats=S.chats.filter(s=>now/1000-s.last<days*86400);
   S.chats.forEach(s=>s.wait=waiting(s));
   $("k-list").innerHTML=pile("chats",staff(S.chats));
   const on=S.chats.filter(s=>s.status==="running").length;
@@ -1172,9 +1248,9 @@ setInterval(drawChats,60000);
   watchCode=()=>{stop?.();seen="";stop=watch("host:agent-monitor","get_agents",{hours:days*24},(d,ev)=>{
     if(S.demo)return true;tried=true;if(!Array.isArray(d?.sessions))throw 0;readFile(d.choices);
     note("c-note",!d.found?["呢部機搵唔到 Claude Code 紀錄。","No Claude Code records were found on this computer."]:d.sessions.length?[`${lately()[0]}，${new Set(d.sessions.map(nameOf)).size} 個 project 有 ${d.sessions.length+(d.more||0)} 個工作。${d.more?`只顯示最新 ${d.sessions.length} 個。`:""}`,`${count(d.sessions.length+(d.more||0),"session")} in ${count(new Set(d.sessions.map(nameOf)).size,"project")} ${lately()[1]}.${d.more?` Showing the newest ${d.sessions.length}.`:""}`]:[`${lately()[0]}冇用過 Claude Code。`,`Claude Code has not been used ${lately()[1]}.`],stamp(ev,window.LIVE));
-    const key=JSON.stringify([d.sessions,d.projects,d.canStop,d.overview]);if(key===seen)return true;seen=key;
-    S.live=true;S.remote=false;S.canStop=d.canStop===true;S.over=slimOver(d.overview);S.code=d.sessions;S.projects=Array.isArray(d.projects)?d.projects:null;link("c-link",true);S.code.forEach(s=>s.wait=waiting(s));drawCode();drawDoctor();$("hint").hidden=true;drawPhone();share();
-  },e=>{if(S.demo)return;tried=true;link("c-link",false);seen="";if(gone.includes(e.code)||!S.code||S.remote){S.live=false;S.code=S.projects=null;$("c-list").innerHTML="";$("projects").innerHTML="";drawActivityOff();$("hint").hidden=false;drawDoctor();drawPhone();if(S.remote)return}
+    const key=JSON.stringify([d.sessions,d.projects,d.canStop,d.overview,d.resting]);if(key===seen)return true;seen=key;
+    S.live=true;S.remote=false;S.canStop=d.canStop===true;S.over=slimOver(d.overview);S.resting=Array.isArray(d.resting?.list)?d.resting.list:null;S.restingMore=num(d.resting?.more);S.code=d.sessions;S.projects=Array.isArray(d.projects)?d.projects:null;link("c-link",true);S.code.forEach(s=>s.wait=waiting(s));drawCode();drawDoctor();$("hint").hidden=true;drawPhone();share();
+  },e=>{if(S.demo)return;tried=true;link("c-link",false);seen="";if(gone.includes(e.code)||!S.code||S.remote){S.live=false;S.code=S.projects=S.resting=null;$("c-list").innerHTML="";$("projects").innerHTML="";drawActivityOff();$("hint").hidden=false;drawDoctor();drawPhone();if(S.remote)return}
     note("c-note",e.code==="stopped"?["連唔到 agent_monitor.py。睇下 terminal 入面仲有冇行緊。","agent_monitor.py is not answering. Check that it is still running in the terminal."]:S.code?["暫時讀唔到你部機，顯示緊上次嘅資料。","Your computer cannot be reached right now. Showing the last data."]:why[e.code]||["未駁到你部機。呢部分只可以喺 Claude desktop app 入面睇。","Not connected to your computer. This part only works inside the Claude desktop app."])})};
   watchCode();
 })();

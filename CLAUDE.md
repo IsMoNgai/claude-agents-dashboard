@@ -23,7 +23,7 @@ python tests/preview.py
 python tests/check_private.py
 ```
 
-`preview.py` needs Playwright (`pip install playwright`; an installed Chrome will do as its browser) and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png` and `office.png`. It takes one to two minutes and opens several browsers, so run it by itself: next to other heavy work a browser can crash.
+`preview.py` needs Playwright (`pip install playwright`; an installed Chrome will do as its browser) and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png`, `office.png` and `town.png`. It takes one to two minutes and opens several browsers, so run it by itself: next to other heavy work a browser can crash.
 
 GitHub runs them on every push: `Checks` on Windows and Linux, and on a Mac for `main` only, and `Page` in a browser.
 
@@ -42,7 +42,7 @@ Lines in `index.html` are very long. Search by name and cut the result, such as 
 - Dashboard: `drawTasks()`, `drawFired()`, `drawActivity()`, `drawOverview()`, `drawRanking()`, `drawNeeds()`, `alertNew()`, `drawCode()`, `card()`.
 - Doctor: `RX`, `GIST`, `ideas()`, `choose()`, `start()`, `patient()`, `drawDoctor()`.
 - Sync and example: `share()`, `TIDY`, `jot()`, `merge()`, `drawPhone()`, `example()`, `drawTry()`.
-- Office: `block()`, `buildRoom()`, `drawOffice()`, `placeCard()`, `trip()`, `hit()`, `letGo()`, `drawBite()`.
+- Office: `block()`, `buildRoom()`, `drawOffice()`, `placeCard()`, `away()`, `drawTown()`, `trip()`, `hit()`, `letGo()`, `drawBite()`.
 - The rest: `hero()`, the help page (`VERSION`, `NEWS`), `drawChats()`, the connectors.
 
 In `agent_monitor.py`: `Transcript` reads one record, `checkup()` is the doctor, `Monitor.snapshot()` is what the page gets, `make_handler()` serves the local page and `serve_mcp()` the Claude app.
@@ -66,12 +66,13 @@ Results on GitHub can be read without signing in, 60 times an hour: `https://api
 
 ## How the characters work
 
-- `chain` is the current food chain, `past` holds earlier sea life, and `pets` holds other animals. `EN` has the English names.
+- `chain` is the current food chain, `past` holds earlier sea life, and `pets` holds other animals. `EN` has the English names. No drawing is ever deleted.
+- `#picker`, where people chose other animals, is put away until it comes back as an extra. `marks()` shows it only to those who chose some before. To bring it back, remove that line and the `hidden`, but leave out `krillstraight`, `krillfront`, `krillswim`, `copepodold` and Other animals, as the owner asked. `preview.py` still saves a picture of everyone in `.preview/<look>-animals.png`: open that when asked for the earlier animals.
 - In a sprite, `|` separates rows. A row of half width is mirrored; `f:1` means full-width rows. `w` is the grid size (20 if missing).
 - Letters: `k` outline, `b` body, `d` dark, `l` belly, `w` white, `e` eye, `h` eye glint, `y` beak or feet, `p` cheek.
 - `s` and `e` are the first row of the suit and the row after its last. `x` is the middle column.
 - `ROLES` gives every agent a real job, one of six, and an animal to match. `roleOf()` picks it from the agent's type, then its task, then the tools it used. Never show a vague label such as "other".
-- Bosses wear a suit; agents do not. Krill are the default bosses: pink for Claude Code, blue for scheduled tasks, green for Claude chats.
+- Bosses wear a suit, except at home and under the ice (`offDuty()`); agents do not. Krill are the default bosses: pink for Claude Code, blue for scheduled tasks, green for Claude chats.
 - States: `run` working, `rest` asleep, `warn` no update for 10 minutes, `sad` fired: heavy eyelids, a tear, and `PACK` going into `BOX`. `leave()` plays it in `#leave`, outside the lists, because those are redrawn every second. `props` holds what a working character carries.
 
 ## How the office works
@@ -80,6 +81,7 @@ Results on GitHub can be read without signing in, 60 times an hour: `https://api
 - `drawOffice()` runs on every refresh but touches only what changed, so nobody's animation restarts. `room.seats` keeps each boss at the same desk. There are at least six small offices, empty or not, with up to four agents each; the rest are counted. `ROOMS` lists the sizes the room can grow to, and `SPOTS` the order in which offices are added, so nobody moves when it grows. It shrinks only once the page has been left. `PLANS` holds two plans, `wide` and a smaller one for `phone` with two agents each; `most` is how many `ROOMS` it may use. `hit()` picks whoever is nearest to the finger, because people overlap in a full room. `fitRoom()` always fits the room to the width, so it never scrolls sideways.
 - `stir()` keeps whoever was picked, picked up or hired back awake for ten minutes. It is a pose only, so never give them a tool.
 - Picking someone wakes them and opens `#o-card`, a speech box over their head. `placeCard()` puts it outside `#office`, whose own layers would otherwise cover it. `SAYS` holds what a boss says when it needs the owner.
+- `atDesk()` keeps bosses in the office for a day after their last message. `away()` lists the rest: `drawTown()` puts them in `#homes`, and after `WINTER` (two weeks) in `#ice`. `Monitor.resting()` sends them whatever period is chosen, by the time of the last message and never by the date of the file, which an app update can change. It holds titles only, so it may be synced. The street is always filled with houses, empty or not.
 - `#waiting` is the walk outside. It holds those who were exiled, never those the shark ate.
 - Dragging someone (`drag`, `letGo()`) to `#shark` stops the work, and to `#sub` hides it. `crumbs()` leaves the remains of a meal: keep them cartoon scraps, never gore. The submarine opens its door as soon as someone is held next to it. `trip()` plays the rest; `aboard` keeps its passengers out of `#waiting` until they land, and the hiding itself is immediate. The shark must ask (`drawBite()`) before stopping work that is not finished, since a slip of the hand cannot be undone. Finished work is only marked `eaten`. Both stay in the fired list on the dashboard. Every drag also has a button in the speech box.
 

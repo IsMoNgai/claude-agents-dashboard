@@ -87,6 +87,36 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual((len(data["sessions"]), data["more"]), (2, 1))
         self.assertNotIn(old.stem, [s["id"] for s in data["sessions"]])
 
+    def test_who_is_resting(self):
+        sample.write_resting(self.root)
+        monitor = agent_monitor.Monitor(self.root)
+        data = monitor.snapshot(24)
+        self.assertEqual([s["id"] for s in data["resting"]["list"]], ["album", "camp"])       # newest first
+        self.assertEqual([s["project"] for s in data["sessions"]], ["sample-app"])            # a new file is not news
+        self.assertEqual({s["id"] for s in monitor.snapshot(168)["sessions"]}, {"session", "album"})
+        self.assertEqual(set(data["resting"]["list"][0]), {"id", "title", "project", "cwd", "last"})
+        with (self.root / "sample-camp" / "camp.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(sample.user(1, "One more form", "sample-camp")) + "\n")
+        self.assertIn("camp", [s["id"] for s in monitor.snapshot(24)["sessions"]])
+        monitor.rest = None                                                                   # the list is kept for a while
+        self.assertEqual([s["id"] for s in monitor.snapshot(24)["resting"]["list"]], ["album"])
+
+    def test_resting_is_cut_short_and_carries_on(self):
+        sample.write_resting(self.root)
+        before = agent_monitor.READ_FOR, agent_monitor.MAX_RESTING
+        try:
+            agent_monitor.READ_FOR = 0                      # time for one new record at a call
+            monitor, calls = agent_monitor.Monitor(self.root), 0
+            while calls < 9 and (not calls or monitor.rest[1]["partial"]):
+                monitor.rest, calls = None, calls + 1
+                monitor.snapshot(1)
+            self.assertEqual(len(monitor.rest[1]["list"]), 2)
+            agent_monitor.MAX_RESTING, monitor.rest = 1, None
+            data = monitor.snapshot(1)["resting"]
+            self.assertEqual((len(data["list"]), data["more"]), (1, 1))
+        finally:
+            agent_monitor.READ_FOR, agent_monitor.MAX_RESTING = before
+
     def test_local_page_is_the_full_dashboard(self):
         page = agent_monitor.local_page()
         self.assertTrue('data-view="doctor"' in page, "the local page is not index.html")

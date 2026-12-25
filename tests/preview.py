@@ -85,6 +85,16 @@ def check_local(browser, out):
         if page.locator("#chats").is_visible():
             problems.append("local: chats cannot be read here, so their section should be hidden")
         page.screenshot(path=str(out / "local.png"), full_page=True)
+        sample.write_resting(root)
+        page.goto(f"http://127.0.0.1:{port}/#office")
+        page.reload()
+        home, desk = page.locator("#homes [data-home=album]"), page.locator("#office [data-who=album]")
+        home.wait_for()
+        with (root / "sample-album" / "album.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(sample.user(1, "Now the holiday photos", "sample-album")) + "\n")
+        page.wait_for_timeout(2500)
+        if home.count() or not desk.count():
+            problems.append("local: whoever gets a new message should leave home and be at a desk")
         page.goto(f"http://127.0.0.1:{port}/#doctor")
         page.locator("[data-pick=yes]:visible").first.click()
         link = page.locator("#d-list a.go:visible").first.get_attribute("href") or ""
@@ -112,6 +122,7 @@ def check_sync(browser):
         root = Path(temp) / "projects"
         sample.write(root)
         sample.write_other(root)
+        sample.write_resting(root)
         server = ThreadingHTTPServer(("127.0.0.1", 0), None)
         port, monitor = server.server_address[1], agent_monitor.Monitor(root)
         server.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(root), port)
@@ -144,6 +155,10 @@ def check_sync(browser):
                     page.wait_for_function(test, arg=value, timeout=8000)
                 except Error:
                     problems.append(f"sync: {what} did not reach {name}")
+        phone.evaluate("location.hash='#office'")
+        for place in ("#homes [data-home=album]", "#cave [data-home=camp]"):
+            phone.locator(place).wait_for(state="attached")
+        phone.evaluate("location.hash='#dashboard'")
         gone = "id=>document.querySelector(`#fired [data-hire='${id}']`)"
         for name, page in pages.items():
             button = page.locator("#c-list article>div>.row>[data-fire]").first
@@ -153,14 +168,14 @@ def check_sync(browser):
             page.locator(f"#fired [data-hire='{who}']").evaluate("b=>b.click()")
             everywhere(f"hiring back on {name}", f"id=>!({gone})(id)", who)
         phone.locator("#sky-night").evaluate("b=>b.click()")
-        local.locator("#boss-dolphin").evaluate("b=>b.click()")         # at the same time, on another device
+        local.locator("#boss-lobster").evaluate("b=>b.click()")         # at the same time, on another device
         everywhere("night", "()=>document.documentElement.style.colorScheme==='dark'", None)
-        everywhere("a character", "()=>document.querySelector('#boss-dolphin').getAttribute('aria-pressed')==='true'", None)
-        app.locator("#crew-gecko").evaluate("b=>b.click()")
-        everywhere("a character for the agents", "()=>document.querySelector('#crew-gecko').getAttribute('aria-pressed')==='true'", None)
-        local.locator("#boss-dolphin").evaluate("b=>b.click()")         # back to the usual boss, agents unchanged
-        everywhere("the usual boss", "()=>document.querySelector('#boss-dolphin').getAttribute('aria-pressed')==='false'", None)
-        everywhere("the agents' character", "()=>document.querySelector('#crew-gecko').getAttribute('aria-pressed')==='true'", None)
+        everywhere("a character", "()=>document.querySelector('#boss-lobster').getAttribute('aria-pressed')==='true'", None)
+        app.locator("#crew-mantis").evaluate("b=>b.click()")
+        everywhere("a character for the agents", "()=>document.querySelector('#crew-mantis').getAttribute('aria-pressed')==='true'", None)
+        local.locator("#boss-lobster").evaluate("b=>b.click()")         # back to the usual boss, agents unchanged
+        everywhere("the usual boss", "()=>document.querySelector('#boss-lobster').getAttribute('aria-pressed')==='false'", None)
+        everywhere("the agents' character", "()=>document.querySelector('#crew-mantis').getAttribute('aria-pressed')==='true'", None)
         saved = json.dumps(db, ensure_ascii=False)
         if "/projects/" in saved or "claude --resume" in saved:
             problems.append("sync: folders must stay on the computer")
@@ -289,6 +304,40 @@ def check_markup(browser, agents):
     return problems
 
 
+def check_town(page, name, width, out):
+    """Those who stopped a while ago are at home or under the ice, can be picked, and can be fired from there."""
+    problems = []
+    if page.locator("#homes [data-home=album] svg.rest").count() != 1 or page.locator("#cave [data-home=camp] svg.rest").count() != 1:
+        problems.append(f"{name}: after a day a boss should be asleep at home, and after two weeks under the ice")
+    if page.locator("#office [data-who=album], #office [data-who=camp]").count():
+        problems.append(f"{name}: whoever rests should not be at a desk too")
+    page.locator("#ice summary").click()
+    for who in ("camp", "album"):
+        page.keyboard.press("Escape")               # a box may cover the house next door
+        page.locator(f".town [data-home={who}]").click()
+        page.wait_for_timeout(300)
+        if not page.evaluate("""who=>{const c=document.getElementById("t-card").getBoundingClientRect(),b=document.querySelector(`.town [data-home=${who}]`);
+                return c.height&&c.top>=0&&c.left>=0&&c.right<=innerWidth&&c.bottom<=b.getBoundingClientRect().bottom&&!b.querySelector(".rest")}""", who):
+            problems.append(f"{name}: {who} should wake up and talk in a box on the screen")
+        problems += [f"{name}/town: {wrong}" for wrong in page.evaluate(SIGNS)]
+        page.screenshot(path=str(out / f"{name}-town-{who}.png"))
+    if not name.startswith("wide"):                 # the submarine takes a while, and every look has it at a desk
+        page.keyboard.press("Escape")
+        page.locator("#ice summary").click()
+        page.evaluate("scrollTo(0,0)")
+        return problems
+    page.locator("#t-card [data-fire]").click()
+    page.locator("#waiting [data-hire=album]").wait_for(state="attached", timeout=15000)
+    if page.locator("#homes [data-home=album]").count():
+        problems.append(f"{name}: someone fired should leave home")
+    page.locator("#waiting [data-hire=album]").evaluate("b=>b.click()")
+    if not page.locator("#homes [data-home=album]").count():
+        problems.append(f"{name}: someone hired back should be home again")
+    page.locator("#ice summary").click()
+    page.evaluate("scrollTo(0,0)")
+    return problems
+
+
 def check_look(look, online, drawn, out):
     name, width, language, theme, connected = look
     problems = []
@@ -323,8 +372,15 @@ def check_look(look, online, drawn, out):
                 page.wait_for_timeout(500)
                 page.locator(".room").screenshot(path=str(ROOT / "office.png"))
                 page.keyboard.press("Escape")
+                page.locator("#ice summary").click()
+                page.evaluate("""()=>{for(const b of document.querySelectorAll("#homes .tag b"))if(b.textContent.includes("<"))b.textContent="Name the kittens"}""")
+                page.locator("#town").screenshot(path=str(ROOT / "town.png"))
+                page.locator("#ice summary").click()
                 page.locator("#say-zh").click()
+            if view == "office" and page.locator("#homes .spot").count() < 2:
+                problems.append(f"{name}: there should always be a street of houses")
             if view == "office" and connected:
+                problems += check_town(page, name, width, out)
                 people = page.locator("#office .who")
                 if people.count() < 3 or not page.locator("#office .name").count():
                     problems.append(f"{name}: the office is missing its people")
@@ -442,6 +498,11 @@ def check_look(look, online, drawn, out):
                     problems.append(f"{name}: someone hired back is still waiting")
             if view == "dashboard" and page.locator("#k-list article").count() != 3:
                 problems.append(f"{name}: a week should show 3 chats")
+            if view == "characters":
+                if page.locator("#picker").is_visible():
+                    problems.append(f"{name}: picking characters is put away, unless some were chosen before")
+                page.evaluate("document.getElementById('picker').hidden=false")
+                page.locator("#picker").screenshot(path=str(out / f"{name}-animals.png"))
         names = page.locator("#pets figcaption [lang=en]").all_text_contents()
         if len(names) != drawn or "undefined" in names:
             problems.append(f"{name}: {drawn} drawings but {len(names)} named characters")
@@ -466,6 +527,7 @@ def main():
         sample.write(root)
         sample.write_other(root)
         sample.write_needs(root)
+        sample.write_resting(root)
         sample.write_report(root, sample.report())
         agents = {**agent_monitor.Monitor(root).snapshot(24), "canStop": True}
     online = '{type:"data",result:{payload:%s}}' % json.dumps(agents)

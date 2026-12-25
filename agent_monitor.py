@@ -44,7 +44,7 @@ LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
@@ -52,6 +52,8 @@ WAITED = 45              # a quick tool silent this long is probably waiting for
 READ_FOR = 2             # seconds spent on old records in one go, so a long history cannot block the page
 MAX_CHOICES = 800    # who was fired, stars and so on, kept in one small file
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
+REST_AFTER = 24      # hours without news before a boss leaves the office and goes home
+MAX_RESTING = 60     # newest of those sent to the dashboard
 
 # Which breed of doctor shrimp a project gets, judged from the files and tools it uses.
 KINDS = {
@@ -451,6 +453,7 @@ class Monitor:
         self.roots = [Path(root) for root in roots]
         self.files = {}
         self.totals = {}     # hours -> (when it was worked out, overview)
+        self.rest = None     # (when it was worked out, resting)
         self.lock = threading.Lock()
         self.notes = (self.roots[0].parent if self.roots else Path()) / "dashboard-choices.json"
 
@@ -576,7 +579,7 @@ class Monitor:
 
     def snapshot(self, hours):
         now = time.time()
-        waiting, sessions = [], []
+        found, sessions = [], []
         with self.lock:
             for main in [m for root in self.roots for m in root.glob("*/*.jsonl")]:
                 try:
@@ -585,24 +588,54 @@ class Monitor:
                     newest = max(p.stat().st_mtime for p in [main, *paths])
                 except OSError:
                     continue            # file removed while we were looking
-                if now - newest <= hours * 3600:
-                    waiting.append((newest, main, paths))
-            waiting.sort(key=lambda x: -x[0])
+                found.append((newest, main, paths))
+            found.sort(key=lambda x: -x[0])
+            waiting = [x for x in found if now - x[0] <= hours * 3600]
             while waiting and len(sessions) < MAX_SESSIONS:
                 newest, main, paths = waiting.pop(0)
                 try:
                     session = self.session(main, paths, newest, now, hours)
                 except OSError:
                     continue
-                if session:
+                if session and now - session["last"] <= hours * 3600:
                     sessions.append(session)
+            resting = self.resting(found, now)
         sessions.sort(key=lambda s: (
             not any(a["status"] == "running" for a in s["agents"]), -s["last"]))
         return {"now": now, "found": any(root.is_dir() for root in self.roots),
                 "root": ", ".join(map(str, self.roots)), "projects": self.projects(sessions),
-                "sessions": sessions, "more": len(waiting), "canStop": stop_allowed(),
+                "sessions": sessions, "more": len(waiting), "canStop": stop_allowed(), "resting": resting,
                 "choices": self.choices(),
                 "overview": self.overview(hours, now)}
+
+    def resting(self, found, now):
+        """Everyone without news for a day, whatever period is chosen: they are at home, or asleep for the winter."""
+        old = self.rest
+        if old and now - old[0] < (3 if old[1]["partial"] else 20):
+            return old[1]
+        until, new, partial, away = time.monotonic() + READ_FOR / 2, 0, False, []
+        for newest, main, paths in found:
+            if main not in self.files:
+                if new and time.monotonic() >= until:
+                    partial = True              # the next call carries on from here
+                    break
+                new += 1
+            try:
+                info = self.follow(main)
+            except OSError:
+                continue
+            last = min(info.last or newest, newest)
+            if (info.prompt or info.hours or paths) and now - last > REST_AFTER * 3600:
+                away.append({"id": main.stem, **self.name(info), "last": last})
+        away.sort(key=lambda s: -s["last"])
+        result = {"list": away[:MAX_RESTING], "more": len(away[MAX_RESTING:]), "partial": partial}
+        self.rest = (now, result)
+        return result
+
+    def name(self, info):
+        title = info.title or clip(info.prompt or "未命名 Untitled session", 120)
+        return {"title": title, "cwd": info.cwd,
+                "project": clip(title, 60) if is_scratch(info.cwd) else project_name(info.cwd)}
 
     def overview(self, hours, now):
         """Totals for this period and the one before it, and how full the usage limit may be."""
@@ -707,7 +740,9 @@ class Monitor:
             (a["task"], a["type"], self.files[p]) for a, p in zip(agents, paths)])
         order = {"running": 0, "quiet": 1, "stopped": 2, "done": 2}
         agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
-        title = info.title or clip(info.prompt or "未命名 Untitled session", 120)
+        # A file can be newer than what is in it: an update of the app may touch every record.
+        said = [item.last for item in (info, *(self.files[p] for p in paths)) if item.last]
+        last = min(max(said), newest) if said else newest
         marks, steps, first = dict(info.marks), {}, now // 3600 - hours
         members = [info, *(self.files[path] for path in paths)]
         for item in members:
@@ -722,9 +757,8 @@ class Monitor:
         for path in paths:
             for kind, times in self.files[path].marks.items():
                 marks[kind] = marks.get(kind, 0) + times
-        return {"id": main.stem, "title": title, "prompt": info.prompt, "marks": marks,
-                "cwd": info.cwd, "project": clip(title, 60) if is_scratch(info.cwd) else project_name(info.cwd),
-                "last": newest, "agents": agents, "hours": steps, "team": team,
+        return {"id": main.stem, **self.name(info), "prompt": info.prompt, "marks": marks,
+                "last": last, "agents": agents, "hours": steps, "team": team,
                 "jobs": self.jobs(info, paths, now - hours * 3600),
                 "health": health, "tokens": info.tokens(), "status": info.status(now),
                 "text": info.text, "started": info.started,

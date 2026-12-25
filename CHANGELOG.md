@@ -2,6 +2,17 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.9.0 (2026-12-25)
+
+### Added
+- Homes. A boss without news for a day leaves the office and sleeps at home. After two weeks it sleeps under the ice, in a part that folds away. Write in its conversation and it comes back to work. Pick one to see its project and how long ago it stopped.
+- With phone sync on, the titles of up to 40 resting conversations are saved in your artifact's database too, so your phone shows the same town.
+
+### Changed
+- When a session was last active now comes from its last message, not from the date of its file. An app update can touch old files, which made old sessions look new.
+- Writers are now tintinnids and data analysts are radiolarians. Brine shrimp and coccolithophores moved to the earlier sea life.
+- Picking other characters is put away for now. The Characters page shows the food chain and day or night. Anything you picked before still works, and you can still change it. All drawings stay in `index.html`.
+
 ## 0.8.0 (2026-12-25)
 
 ### Changed

@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English. It was called Claude agents dashboard until version 0.8.0.*
 
-**Latest version: 0.8.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.9.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -26,7 +26,7 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 | **Dashboard** | Who is at work, what needs you, a summary, and a ranking of your bosses |
 | **Office** | The same work as a cartoon you can play with |
 | **Doctor** | How healthy each project is, and how to use fewer tokens |
-| **Characters** | Who plays the bosses and agents, and day or night |
+| **Characters** | Who is who in the food chain, and day or night |
 | **Help** | How to connect, what the characters mean, and fixes |
 
 ### Dashboard
@@ -47,6 +47,12 @@ There are six small offices, and more are added when you have more bosses, up to
 - **Drag them to the shark** to stop their work. It asks first if the work is not finished. This needs the live page and [your permission](#really-stop-work).
 
 The **Fire** button on the dashboard does the same as these two.
+
+![Homes, and the ice where long finished work sleeps, with sample data](town.png)
+
+Below the office is the rest of the town. A boss without news for a day goes **home** to sleep. After two weeks it sleeps **under the ice**, in a part you can fold away. Pick one to see what it was working on and when. Write in its conversation, and it comes back to its desk by itself.
+
+This goes by the last message in a conversation, whatever period you chose. Claude Code deletes old conversations that were started in a terminal, after 30 days unless you change its [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference) setting. Those bosses leave the ice for good. Conversations from the desktop app are kept.
 
 ### Doctor
 
@@ -116,7 +122,7 @@ A phone cannot reach your computer. In the Claude app on your computer, open the
 
 Who you fired, your stars, suggestions, characters, and day or night are the same everywhere. The local page and the Claude app share them through a small file on your computer, `~/.claude/dashboard-choices.json`, even without phone sync. The Claude app passes them on to your phone. A change can take about 30 seconds to arrive. The language is chosen on each device.
 
-It saves the titles of projects, conversations and agents, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
+It saves the titles of projects, conversations (with up to 40 that rest at home or under the ice) and agents, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
 
 ### Really stop work
 
