@@ -62,6 +62,14 @@ python tests/check_private.py
 - `example()` holds made-up work for newcomers. While `S.demo` is on, nothing may be saved, synced or redrawn from live data. If a field is added to a session, add it there too.
 - `alertNew()` sends pop-ups on the local page only, and only for changes seen while the page is open.
 
+## Ranking, ratings and Start
+
+- `team` in a session is what the boss and its agents did in the chosen period: `tokens`, `actions`, `files`, `agents`. It holds counts only, so it may be synced.
+- `rates` holds the owner's stars and `WHY` codes by session, saved and synced with `fired` and `picks`. `care()` turns a project's average into the number of doctors and how often a check-up is due. The page only reminds: it never starts a check-up.
+- `start()` makes `claude://code/new?q=…&folder=…` links, on the local page only. They fill in a new conversation in the desktop app and never send it. Keep it that way.
+- `drawWaiting()` shows those who are hidden, not those told to stop, in `#waiting`. It redraws only on a change, so that nobody jumps back.
+- `NOTES` drops the app's own notes in front of a first message. Without it, sessions started by another session were taken for unused.
+
 ## Connectors
 
 The artifact must declare `Claude Code Remote` with `list_triggers`, and `host:agent-monitor` with `get_agents`, plus `db` with the rule path `""`, read and write `owner`. If you rename a tool, change `index.html`, `agent_monitor.py`, `README.md` and this file together.
@@ -75,12 +83,13 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 ## Phone sync and firing
 
 - `share()` in `index.html` writes `phone/summary` in the artifact's database while the page is open on the computer. `drawPhone()` fills `S.code` and `S.projects` from it where the computer cannot be reached (`S.remote`), so every device draws the same page. It stays off until the owner turns it on. The `slim…()` functions run on the way out and on the way in: never add prompts, replies, paths or commands.
-- `phone/choices` holds `fired` and `picks` for every device. The newest change wins.
+- `phone/choices` holds `fired`, `picks` and `rates` for every device. The newest change wins.
 - Suggestions are the owner's choice: `picks` lives in `localStorage` with `yes` or `no`, and `ideas()` lists what is open. Accepting only builds text to paste into Claude Code. A skipped one is hidden, does not change the hearts, and can be taken back.
 - Fire hides: `fired` lives in `localStorage` and `staff()` applies it. It stops work only on the local page, after `--allow-stop on` and a second click. `Monitor.stop()` leaves a request that `stop_hook.py` answers at the next tool call, once, within 10 minutes. The hook must stay small and must never fail in a way that blocks normal work. Say that work was told to stop, not that it has stopped.
 
 ## Not done yet
 
+- Stopping work was tried once on a real session on Windows, and it stopped before its next command. Stopping a single agent has not been tried.
 - The doctor has only been tried on made-up records. Compare it with `/usage` or `/context` in a real session.
 - `setup.bat` and the live connection have not been tried on a real Windows computer.
 - There is no licence, so others may not have the right to reuse the code. The owner decides.

@@ -11,7 +11,7 @@ Keep the check-up itself cheap: at most 6 searches, 8 pages read and no subagent
 
 ## Steps
 
-1. **Read the history.** The report lives at `~/.claude/doctor/<folder name>.json`. If one exists, check whether each earlier tip has been carried out and set `done`. Keep open tips that still matter.
+1. **Read the history.** The report lives at `~/.claude/doctor/<folder name>.json`. If one exists, check whether each earlier tip has been carried out and set `done`. Keep open tips that still matter. If the request names work the owner rated low, find out what went wrong there first, and make that the biggest problem unless something worse turns up.
 2. **Examine the project.** Read its `CLAUDE.md` or README, layout and recent commits, then the parts that do the most work. Pick its `kind`: `code`, `web`, `data`, `writing` or `research`.
 3. **Measure before advising.** Time the tests, build or main command, or count what is slow, large or repeated. Run only commands that are safe and quick. If the `get_agents` tool from `agent-monitor` is available, use its `health` findings for token use.
 4. **Research the biggest problem you found**, not the topic in general. Prefer, in order: official documentation, papers (arXiv, ACM, USENIX), then practitioners who show their results. Look for work from the last 12 months, and check that older advice still holds. Open every source you cite. Never put names, private code or file contents in a search.

@@ -67,6 +67,10 @@ ACTIONS = {
 }
 
 
+# Notes the app puts before what a person, or another session, wrote.
+NOTES = re.compile(r"\A(?:\s*<system-reminder>.*?</system-reminder>\s*)+", re.S)
+
+
 def clip(value, limit=220):
     text = " ".join(str(value or "").split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
@@ -157,6 +161,9 @@ class Transcript:
         self.marks = {}      # kind of work -> how often it was seen
         self.hours = {}      # hour since 1970 -> steps taken in it
         self.spent = {}      # hour since 1970 -> new tokens used in it
+        self.did = {}        # hour since 1970 -> tools used in it
+        self.edits = {}      # tool call -> the file it is changing
+        self.changed = {}    # file -> the last hour it was changed in
         self.limits = []     # (when, which limit, when it resets) for each time a limit was hit
         self.waits = {}      # unfinished tool call id -> tool name
         self.pending = {}
@@ -217,7 +224,7 @@ class Transcript:
                     self.waits.pop(block.get("tool_use_id"), None)
                     self.result(block)
                 elif block.get("type") == "text":
-                    text = block.get("text") or ""
+                    text = NOTES.sub("", block.get("text") or "")
                     if text.startswith("[Request interrupted"):
                         self.pending.clear()
                         self.waits.clear()
@@ -238,6 +245,8 @@ class Transcript:
                 self.waits[block.get("id")] = block.get("name")
                 self.recent = (self.recent + [action])[-6:]
                 self.tools += 1
+                hour = int((stamp or 0) // 3600)
+                self.did[hour] = self.did.get(hour, 0) + 1
                 self.end = None
             elif block.get("type") == "text" and block.get("text", "").strip():
                 self.text = clip(block["text"], 400)
@@ -269,6 +278,8 @@ class Transcript:
         name, given = block.get("name"), block.get("input")
         given = given if isinstance(given, dict) else {}
         path, again = str(given.get("file_path") or ""), False
+        if name in ("Edit", "Write", "NotebookEdit"):
+            self.edits[block.get("id")] = folder_key(path or given.get("notebook_path"))
         kinds = endings(path or given.get("command") or given.get("notebook_path"))
         if name in ("WebSearch", "WebFetch") or re.match(r"mcp__.*(chrome|browser)", str(name), re.I):
             kinds = {"research"}
@@ -290,6 +301,9 @@ class Transcript:
 
     def result(self, block):
         name, detail, again = self.calls.pop(block.get("tool_use_id"), ("", "", False))
+        path = self.edits.pop(block.get("tool_use_id"), "")
+        if path and not block.get("is_error"):
+            self.changed[path] = int((self.last or 0) // 3600)
         content = block.get("content")
         parts = content if isinstance(content, list) else [{"text": content}]
         size = sum(len(p["text"]) for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str))
@@ -551,7 +565,7 @@ class Monitor:
 
     def session(self, main, paths, newest, now, hours=720):
         info = self.follow(main)
-        if not info.prompt and not paths:
+        if not info.prompt and not info.hours and not paths:
             return None                 # opened but never used
         agents = [self.agent(p, now) for p in paths]
         health = checkup([(None, None, info)] + [
@@ -560,16 +574,22 @@ class Monitor:
         agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
         title = info.title or clip(info.prompt or "未命名 Untitled session", 120)
         marks, steps, first = dict(info.marks), {}, now // 3600 - hours
-        for item in [info, *(self.files[path] for path in paths)]:
+        members = [info, *(self.files[path] for path in paths)]
+        for item in members:
             for hour, times in item.hours.items():
                 if hour >= first:
                     steps[hour] = steps.get(hour, 0) + times
+        # What the boss and its agents used and did in the chosen period, for the ranking.
+        inside = lambda table: sum(n for hour, n in table.items() if hour > first)
+        team = {"tokens": sum(inside(m.spent) for m in members), "actions": sum(inside(m.did) for m in members),
+                "files": len({p for m in members for p, hour in m.changed.items() if hour > first}),
+                "agents": sum(1 for m in members[1:] if inside(m.hours))}
         for path in paths:
             for kind, times in self.files[path].marks.items():
                 marks[kind] = marks.get(kind, 0) + times
         return {"id": main.stem, "title": title, "prompt": info.prompt, "marks": marks,
                 "cwd": info.cwd, "project": clip(title, 60) if is_scratch(info.cwd) else project_name(info.cwd),
-                "last": newest, "agents": agents, "hours": steps,
+                "last": newest, "agents": agents, "hours": steps, "team": team,
                 "health": health, "tokens": info.tokens(), "status": info.status(now),
                 "text": info.text, "started": info.started,
                 "needs": next(filter(None, (self.files[p].needs(now) for p in [main, *paths])), None),

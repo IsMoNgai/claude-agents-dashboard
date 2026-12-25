@@ -254,6 +254,28 @@ class MonitorTest(unittest.TestCase):
             sample.user(20, "Go on"), sample.assistant(9, sample.text("a"), usage=(0, 900000, 0, 0))]))
         self.assertEqual(agent_monitor.Monitor(self.root).snapshot(24)["overview"]["usage"]["limit"], 0)
 
+    def test_ranking_counts_the_whole_team_in_the_period(self):
+        session = agent_monitor.Monitor(self.root).snapshot(24)["sessions"][0]
+        self.assertEqual(session["team"]["agents"], 5)
+        self.assertGreater(session["team"]["actions"], 5)
+        self.assertEqual(session["team"]["tokens"],
+                         agent_monitor.Monitor(self.root).snapshot(24)["overview"]["now"]["tokens"])
+        edit = lambda key, path: {"type": "tool_use", "id": key, "name": "Edit", "input": {"file_path": path}}
+        result = lambda key, bad: {"type": "tool_result", "tool_use_id": key, "content": "", "is_error": bad}
+        item = self.follow([sample.assistant(50 * 3600, edit("a", "/w/old.py")), sample.user(50 * 3600, [result("a", False)]),
+                            sample.assistant(9, edit("b", "/w/new.py")), sample.user(8, [result("b", False)]),
+                            sample.assistant(7, edit("c", "/w/no.py")), sample.user(6, [result("c", True)])])
+        self.assertEqual((sum(item.did.values()), len(item.did), sorted(item.changed)), (3, 2, ["/w/new.py", "/w/old.py"]))
+
+    def test_work_started_by_another_session_is_listed(self):
+        note = "<system-reminder>\nLinked sessions now\n</system-reminder>\n\n"
+        for name, first in (("noted", note + "Count to ten"), ("command", "<command-name>/doctor</command-name>")):
+            (self.root / "sample-notes").mkdir(exist_ok=True)
+            (self.root / "sample-notes" / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [
+                sample.user(9, first), sample.assistant(5, sample.text("One"))]), encoding="utf-8")
+        found = {s["id"]: s["prompt"] for s in agent_monitor.Monitor(self.root).snapshot(24)["sessions"]}
+        self.assertEqual((found["noted"], found["command"]), ("Count to ten", ""))
+
     def test_a_long_history_is_read_in_parts(self):
         monitor = agent_monitor.Monitor(self.root)
         with mock.patch.object(agent_monitor, "READ_FOR", 0):

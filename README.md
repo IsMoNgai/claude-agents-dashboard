@@ -34,6 +34,10 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 
 **Summary** counts sessions, agents, hours with work and new tokens for the last 24 hours, 7 days or 30 days, next to the period before. A bar compares the last five hours with the point where you last hit a five-hour limit, or with your own highest if that is not known. Claude Code does not record the real size of the limit, so treat the bar as a guide. A grid shows when each project was worked on. Work that ended over an hour ago is folded away. **Details** on a session holds the line that reopens it in a terminal.
 
+**Boss ranking** puts the bosses side by side: your stars, how many times each team used a tool, and the new tokens it took. More actions do not mean better work, so your rating comes first. Give 1 to 5 stars, and for 3 or fewer say what went wrong. A project averaging under 2.5 stars gets three doctors and a daily reminder for a check-up, under 4 gets two and a weekly one. It only reminds you: a check-up uses tokens, so you start it.
+
+On the live page, **Start** opens a new conversation in the Claude desktop app, in the right folder and with an accepted suggestion or a check-up already typed in. You confirm the folder and press send. Elsewhere, copy the text instead.
+
 | | Claude app or claude.ai | Local page |
 | --- | --- | --- |
 | Claude Code sessions | every 30 seconds, desktop app only | every second |
@@ -42,7 +46,7 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 
 Every agent has a job, judged from its type, task and tools: checker, planner, researcher, data analyst, writer or builder. The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
 
-**Fire** hides a boss or an agent from the screen, and **Hire back** returns it. It does not stop the work unless you [allow that](#really-stop-work).
+**Fire** hides a boss or an agent from the screen. It paces under the others with its box until you press **Hire back**. It does not stop the work unless you [allow that](#really-stop-work).
 
 ## Files
 

@@ -81,6 +81,12 @@ def check_local(browser, out):
         if page.locator("#chats").is_visible():
             problems.append("local: chats cannot be read here, so their section should be hidden")
         page.screenshot(path=str(out / "local.png"), full_page=True)
+        page.goto(f"http://127.0.0.1:{port}/#doctor")
+        page.locator("[data-pick=yes]:visible").first.click()
+        link = page.locator("#d-list a.go:visible").first.get_attribute("href") or ""
+        if not link.startswith("claude://code/new?q=") or "&folder=%2Fprojects%2F" not in link:
+            problems.append(f"local: Start should open Claude Code in the project's folder, not {link[:80]}")
+        page.screenshot(path=str(out / "local-doctor.png"), full_page=True)
         page.close()
         server.shutdown()
         server.server_close()
@@ -121,6 +127,22 @@ def check_look(look, online, drawn, out):
                     problems.append(f"{name}: work that waits for the owner is missing")
                 if page.locator("#overview .tiles>div").count() != 4 or not page.locator(".cells i.a,.cells i.b,.cells i.c").count():
                     problems.append(f"{name}: the summary or the working hours are missing")
+                names = page.locator("#ranking li h3").all_text_contents()
+                page.locator("[data-race=tokens]").click()
+                if len(names) < 3 or page.locator("#ranking li").count() != len(names):
+                    problems.append(f"{name}: the boss ranking is missing someone")
+                page.locator("[data-race=stars]").click()
+                last = page.locator("#ranking ol").first.locator("li").last
+                rated = last.locator("h3").text_content()
+                last.locator("[data-rate='5']").click()
+                if page.locator("#ranking li h3").first.text_content() != rated:
+                    problems.append(f"{name}: five stars should lead the ranking")
+                page.locator("#ranking li").first.locator("[data-rate='1']").click()
+                page.locator("#ranking li").first.locator("[data-why=slow]").click()
+                if page.locator("#d-list .extra svg").count() < 2 or "1/5" not in (
+                        page.locator("#d-list [data-en*='rated low']").first.get_attribute("data-en") or ""):
+                    problems.append(f"{name}: low marks should bring more doctors")
+                page.locator("#ranking").screenshot(path=str(out / f"{name}-ranking.png"))
                 page.locator("[data-see]").first.click()
                 if not page.locator("#c-list details[open]").count():
                     problems.append(f"{name}: Show did not open the work that needs the owner")
@@ -130,10 +152,16 @@ def check_look(look, online, drawn, out):
                 page.locator("#c-list article>div>.row>[data-fire]").last.click()
                 if page.locator("#c-list article").count() != before - 1 or page.locator("#leave figure").count() != 1:
                     problems.append(f"{name}: firing someone did not work")
+                if page.locator("#waiting figure:visible").count() != 1:
+                    problems.append(f"{name}: someone who is only hidden should wait with their box")
+                page.wait_for_timeout(600)
+                page.screenshot(path=str(out / f"{name}-waiting.png"))
                 page.locator("#fired summary").click()
                 page.locator("[data-hire]").first.click()
                 if page.locator("#c-list article").count() != before:
                     problems.append(f"{name}: hiring someone back did not work")
+                if page.locator("#waiting figure").count():
+                    problems.append(f"{name}: someone hired back is still waiting")
             if view == "dashboard" and page.locator("#k-list article").count() != 3:
                 problems.append(f"{name}: a week should show 3 chats")
         names = page.locator("#pets figcaption [lang=en]").all_text_contents()

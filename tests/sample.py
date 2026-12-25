@@ -145,7 +145,7 @@ def write_needs(root, resets=1800):
     """One session waiting for an answer, and one that hit the usage limit an hour ago."""
     ask = [user(400, "Choose a layout", "sample-notes"),
            assistant(120, tool("AskUserQuestion", questions=[]), usage=(300, 9000, 40000, 700))]
-    hit = {**assistant(3600, text("You've hit your limit"), usage=(0, 0, 0, 0), model="<synthetic>"),
+    hit = {**assistant(3700, text("You've hit your limit"), usage=(0, 0, 0, 0), model="<synthetic>"),
            "error": "rate_limit", "isApiErrorMessage": True,
            "quotaLimits": {"rateLimitType": "five_hour", "resetsAt": time.time() + resets}}
     full = [user(9000, "Tidy the old notes", "sample-notes"),
