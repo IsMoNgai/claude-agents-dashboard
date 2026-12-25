@@ -106,6 +106,7 @@ def check_look(look, online, drawn, out):
     with sync_playwright() as play:
         browser = browser_in(play)
         page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
+        page.set_default_timeout(8000)
         page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
         page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
         for view in ("dashboard", "office", "doctor", "characters", "help"):
@@ -135,6 +136,10 @@ def check_look(look, online, drawn, out):
                     problems.append(f"{name}: whoever is picked should wake up and talk in a box that nothing covers")
                 page.screenshot(path=str(out / f"{name}-office-card.png"))
                 page.locator("#o-card [data-fire]").click()
+                page.wait_for_timeout(300)
+                if page.locator("#waiting figure").count():
+                    problems.append(f"{name}: nobody should walk outside before the submarine puts them down")
+                page.locator("#waiting figure").wait_for(timeout=15000)
                 if seat.count() or page.locator("#waiting figure:visible").count() != 1:
                     problems.append(f"{name}: someone fired should leave the office and walk outside")
                 page.locator("#waiting [data-hire]").evaluate("b=>b.click()")
@@ -167,7 +172,8 @@ def check_look(look, online, drawn, out):
                 who, seat = carry("done", "#shark")
                 if seat.count() or page.evaluate("window.stopped") or page.locator("#waiting figure").count():
                     problems.append(f"{name}: finished work should be eaten without a stop")
-                who, seat = carry("done", "#boat")
+                who, seat = carry("done", "#sub")
+                page.locator("#waiting figure").wait_for(timeout=15000)
                 if seat.count() or page.locator("#waiting figure").count() != 1:
                     problems.append(f"{name}: someone exiled should walk outside")
                 page.evaluate("localStorage.removeItem('fired')")

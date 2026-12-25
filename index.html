@@ -214,28 +214,35 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #o-card::before,#o-card::after{content:"";position:absolute;left:calc(var(--tip) - 9px);top:100%;width:18px;height:6px;background:var(--panel);border:solid var(--ink);border-width:0 3px;margin-top:0}
 #o-card::after{left:calc(var(--tip) - 6px);width:12px;margin-top:6px;border-width:0 3px 3px}
 #o-card .line{justify-content:flex-start}#o-card .says{margin-top:4px;-webkit-line-clamp:4}#office .talk svg{animation:hop .5s step-end 4}
-/* Pick someone up and drop them: the shark on the left stops the work, the boat on the right hides it. */
+/* Pick someone up and drop them: the shark on the left stops the work, the submarine on the right hides it. */
 #office .who{touch-action:none;cursor:grab;user-select:none}#office .held{opacity:.2}
 #ghost{position:fixed;left:0;top:0;z-index:30;pointer-events:none;text-align:center}#ghost svg{display:block;width:100%;height:auto;transform-origin:50% 30%;animation:panic .32s step-end infinite;overflow:visible}
 #ghost b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#a00f24;color:#fff;padding:2px 8px;border-radius:2px}
 @keyframes panic{0%{transform:rotate(-16deg)}25%{transform:translate(3px,-3px) rotate(8deg)}50%{transform:rotate(18deg)}75%{transform:translate(-3px,-3px) rotate(-6deg)}}
-.pal{--p:3px;position:absolute;bottom:14px;z-index:3;width:calc(var(--p)*50);text-align:center}#shark{left:max(2vw,8px)}#boat{right:max(2vw,8px)}
+.pal{--p:3px;position:absolute;bottom:14px;z-index:3;width:calc(var(--p)*50);text-align:center}#shark{left:max(2vw,8px)}#sub{right:max(2vw,8px)}
 .pal>svg{display:block;width:100%;height:auto;animation:sway2 2.4s step-end infinite}.pal .sign{margin:4px auto 0;padding:3px 8px;line-height:1.35;width:max-content;max-width:100%}
 #shark .wide,#shark.open .grin{display:none}#shark.open .wide{display:block}
 #shark.chomp .wide{display:block;animation:cursor .3s step-end infinite}#shark.chomp .grin{display:block;animation:cursor .3s step-end -.15s infinite}
-.pal.over>svg{animation:none;transform:translateY(-6px)}.pal.over .sign{background:#a00f24;color:#fff}
+.pal.over>svg,.pal.over .craft>svg{animation:none;transform:translateY(-6px)}.pal.over .sign{background:#a00f24;color:#fff}
 .near .pal{position:fixed;bottom:12px;z-index:20}
-#boat .rider{position:absolute;left:24%;bottom:calc(100% - var(--p)*9);width:52%;animation:none}#boat .rider svg{display:block;width:100%;height:auto}#boat .rider .pack{animation:none}
-#boat{isolation:isolate}#boat .rider{z-index:-1}#boat.sail{animation:sail 3.4s steps(48) both}
+.craft{position:relative;isolation:isolate}.craft>svg{display:block;width:100%;height:auto;animation:sway2 2.4s step-end infinite;overflow:visible}.craft.busy>svg{animation:none}
+#shark .bit{position:absolute;left:0;top:0;z-index:1;pointer-events:none}#shark .bit svg{display:block;width:100%;height:auto}
+.craft .fly svg{display:block;width:100%;height:auto}.craft .pack{animation:none}
+.craft .fly{position:absolute;bottom:0;left:calc(var(--p)*15 - 60px);width:120px}
+.craft .pulled svg{animation:panic .32s step-end infinite}
+.craft .arm{position:absolute;z-index:1;right:calc(100% - var(--p)*17);bottom:calc(var(--p)*9);height:calc(var(--p)*5);background:#2d3a5e;border:solid var(--ink);border-width:var(--p) 0}
+.craft .arm svg{position:absolute;right:calc(100% - var(--p));top:calc(var(--p)*-3);width:calc(var(--p)*10);height:auto}
+.craft .hole,.craft .boot,.craft.open .door{display:none}.craft.open .hole{display:block}.craft.kick .boot{display:block;animation:boot .5s steps(4) both}
+@keyframes boot{from{transform:translateX(9px)}40%,60%{transform:none}to{transform:translateX(9px)}}
 #bite{position:absolute;left:0;bottom:calc(100% + 10px);width:min(320px,calc(100vw - 24px));text-align:left;padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px}#bite .line{justify-content:flex-start}#bite button{margin:0}
-@keyframes sway2{50%{transform:translateY(3px)}}@keyframes sail{30%{transform:none}to{transform:translateX(70vw)}}
+@keyframes sway2{50%{transform:translateY(3px)}}
 body.dragging{user-select:none;cursor:grabbing}
-@media(max-width:600px){.pal{--p:2.6px}.band.room{padding-bottom:170px}}#o-more{position:relative;z-index:4;margin:12px auto 0!important}
+@media(max-width:600px){.pal{--p:2.6px}.band.room{padding-bottom:170px}}#o-more{position:relative;z-index:2;margin:12px auto 0!important}
 @keyframes say{from{opacity:0;margin-top:9px}}@keyframes hop{50%{transform:translateY(-3px)}}
 </style>
 <div data-view="office" hidden>
-<section class="band room"><div class="sign" id="o-head"><h2><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。</span><span lang="en">Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the boat.</span></span></p></div>
-<div id="o-scroll"><div id="office"></div></div><p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="boat"></div></section>
+<section class="band room"><div class="sign" id="o-head"><h2><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。</span><span lang="en">Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the submarine.</span></span></p></div>
+<div id="o-scroll"><div id="office"></div></div><p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
 </div>
 <div data-view="doctor" hidden>
 <section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">心心越多越健康。建議由你決定接受定跳過。</span><span lang="en">More hearts, better health. Accept or skip each suggestion.</span></span></p><p id="d-note"></p></div></div>
@@ -469,12 +476,14 @@ function leave(id,v){
   const box=$("leave"),f=document.createElement("figure");while(box.children.length>1)box.firstChild.remove();
   f.dataset.id=id;f.style.setProperty("--n",box.children.length);f.innerHTML=`${sad(id,v)}<figcaption><b class="clamp one">${esc(firedName(v))}</b>${T("執緊嘢走…","Packing up…")}</figcaption>`;
   box.append(f);setTimeout(()=>f.remove(),8000)}
-let pacing="";
+const aboard=new Set(),landed=new Map();   // who is still in the submarine, and where the others were put down
 const inOffice=()=>location.hash==="#office";
 function drawWaiting(){
-  const l=Object.entries(fired).filter(([,v])=>!v?.stopped&&!v?.eaten).reverse().slice(0,innerWidth<=600?1:4),box=$("waiting"),key=JSON.stringify(l);
-  box.hidden=!l.length;if(key===pacing)return;pacing=key;      // drawn only on a change, so nobody jumps back to the start
-  box.innerHTML=l.map(([id,v],i)=>`<figure style="--t:${36+i*8}s;--d:-${i*11}s"><figcaption><b class="clamp one">${esc(firedName(v))}</b><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></figcaption>${sad(id,v)}</figure>`).join("")}
+  const l=Object.entries(fired).filter(([id,v])=>!v?.stopped&&!v?.eaten&&!aboard.has(id)).reverse().slice(0,innerWidth<=600?1:4),box=$("waiting"),here=new Map([...box.children].map(f=>[f.dataset.id,f]));
+  box.hidden=!l.length&&!inOffice();const keep=new Set(l.map(([id])=>id));here.forEach((f,id)=>{if(!keep.has(id))f.remove()});
+  l.forEach(([id,v],i)=>{if(here.has(id))return;      // those already walking are left alone, so nobody jumps back
+    const f=document.createElement("figure"),t=36+box.children.length*8;f.dataset.id=id;f.style.setProperty("--t",t+"s");f.style.setProperty("--d",`-${landed.has(id)?(landed.get(id)*t).toFixed(1):i*11}s`);landed.delete(id);
+    f.innerHTML=`<figcaption><b class="clamp one">${esc(firedName(v))}</b><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></figcaption>${sad(id,v)}`;box.append(f)})}
 function drawFired(){
   drawWaiting();
   const l=Object.entries(fired).reverse();$("fired").hidden=!l.length;
@@ -482,7 +491,7 @@ function drawFired(){
 const redraw=()=>{drawFired();if(S.code){drawCode();drawDoctor()}drawChats();hero()};
 const saveChoices=()=>{if(S.demo)return redraw();choicesAt=Date.now();try{localStorage.setItem("fired",JSON.stringify(fired));localStorage.setItem("picks",JSON.stringify(picks));localStorage.setItem("rates",JSON.stringify(rates));localStorage.setItem("choicesAt",choicesAt)}catch{}redraw();shareChoices();share()};
 // how: true when the work was told to stop, "eaten" when there was nothing left to stop.
-function fire(d,id,how){const v={name:d.name.slice(0,120),role:d.role};if(how===true)v.stopped=true;if(how==="eaten")v.eaten=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];!inOffice()?leave(id,v):how?chomp():sail(id,v);asking=null;saveChoices()}
+function fire(d,id,how){const v={name:d.name.slice(0,120),role:d.role};if(how===true)v.stopped=true;if(how==="eaten")v.eaten=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];!inOffice()?leave(id,v):how?chomp(id,v):exile(id,v);asking=null;saveChoices()}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-fire],[data-hire],[data-end]");if(!b)return;const d=b.dataset;
   if(d.hire){delete fired[d.hire];[...$("leave").children].filter(f=>f.dataset.id===d.hire).forEach(f=>f.remove());return saveChoices()}
   if(d.fire){if("busy"in d){asking={id:d.fire};return redraw()}return fire(d,d.fire)}
@@ -851,7 +860,7 @@ function placeCard(){
   const home=card.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect(),u=parseFloat($("office").style.getPropertyValue("--u")),mid=r.left+12*u,w=card.offsetWidth,left=Math.max(12,Math.min(mid-34,document.documentElement.clientWidth-w-12));
   card.style.left=left-home.left+"px";card.style.top=r.top-home.top-12+"px";card.style.setProperty("--tip",Math.max(16,Math.min(w-22,mid-left))+"px")}
 $("o-scroll").addEventListener("scroll",placeCard);
-// The shark and the boat, drawn by rule because they are round.
+// The shark and the submarine, drawn by rule because they are round.
 function shark(open){
   const W=50,H=36,g=Array.from({length:H},()=>Array(W).fill(".")),far=(x,y)=>((x-29)/18)**2+((y-20)/13)**2;
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const t=Math.abs(y-20),hh=(x-27)*.6,m=Math.abs(y-21);
@@ -865,19 +874,66 @@ function shark(open){
   for(let n=0;n<9;n++)for(const q of[0,1])g[(open?6:8)+q+Math.floor(n*.6)][31+n]="k";
   const c=g.map(r=>[...r]);c.forEach((r,y)=>r.forEach((v,x)=>{if(v==="."&&[[0,1],[1,0],[0,-1],[-1,0]].some(([a,b])=>!".k".includes(c[y+a]?.[x+b]??".")))g[y][x]="k"}));
   return `<g class="${open?"wide":"grin"}">${cells(g,{k:INK,b:"#6f8fae",d:"#4b6884",l:"#e8f1f6",w:"#ffffff",m:"#7d1424",e:"#1b1016"})}</g>`}
-const HULL=Array.from({length:17},(_,y)=>{const n=y<3?0:Math.floor((y-3)*.8),r=y===0||y===16?"k":y<3?"t":(y-3)%5===4?"d":"w";return".".repeat(n)+"k"+r.repeat(48-2*n)+"k"+".".repeat(n)}).join("|");
+function submarine(){
+  const W=50,H=38,g=Array.from({length:H},()=>Array(W).fill(".")),box=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)g[j][i]=v};
+  box(28,1,2,7,"d");box(23,1,6,2,"d");box(19,7,13,9,"b");box(22,9,7,3,"o");box(45,17,3,7,"y");box(45,27,3,7,"y");box(43,24,4,3,"d");
+  for(let y=0;y<H-1;y++)for(let x=0;x<W;x++){if(((x-24)/21)**2+((y-25)/11.5)**2<=1)g[y][x]=y>31?"d":y<17?"h":y===28||y===29?"y":"b";
+    for(const[a,b,r]of[[28,23,3.4],[37,24,2.6]]){const f=Math.hypot(x-a,y-b);if(f<=r)g[y][x]=f>r-1.2?"k":x<a&&y<b?"w":"o"}}
+  const c=g.map(r=>[...r]);c.forEach((r,y)=>r.forEach((v,x)=>{if(v==="."&&[[0,1],[1,0],[0,-1],[-1,0]].some(([a,b])=>!".k".includes(c[y+a]?.[x+b]??".")))g[y][x]="k"}));
+  const col={k:INK,b:"#e8733a",h:"#f59a63",d:"#a5431d",y:"#f3c84b",o:"#8fd8f2",w:"#ffffff",n:"#1d1420",g:"#2d3a5e",s:"#ffffff"},door=v=>["kkkkkkkkkk",...Array(14).fill("k"+v+"k"),"kkkkkkkkkk"];
+  const shut=door("hbbbbbbd");shut[8]="khbbbbkkdk";
+  return cells(g,col)+`<g class="door">${cells(shut,col,10,19)}</g><g class="hole">${cells(door("nnnnnnnn"),col,10,19)}<path fill="${INK}" d="M20 18h5v18h-5z"/><path fill="#e8733a" d="M20 19h4v16h-4z"/></g><g class="boot">${cells("...........|kkk..kkkkkk|kskkkgggggg|ksssgggggggg|kssskkgggggg|kssk..kkkkkk|kkkk.......".split("|"),col,4,24)}</g>`}
 $("shark").innerHTML=`<svg viewBox="0 0 50 36" shape-rendering="crispEdges" aria-hidden="true">${shark(false)}${shark(true)}</svg><p class="sign" id="s-says"></p><div id="bite" role="alertdialog" hidden></div>`;
-$("boat").innerHTML=`<div class="rider"></div><svg viewBox="0 0 50 17" shape-rendering="crispEdges" aria-hidden="true">${cells(HULL.split("|"),{k:INK,t:"#e0ab72",w:"#b0703c",d:"#7d4b27"})}</svg><p class="sign">${T("流放：收起","Exile: hide")}</p>`;
+$("sub").innerHTML=`<div class="craft"><svg viewBox="0 0 50 38" shape-rendering="crispEdges" aria-hidden="true">${submarine()}</svg></div><p class="sign">${T("流放：收起","Exile: hide")}</p>`;
 const sharkSays=(zh,en)=>$("s-says").innerHTML=T(zh,en);sharkSays("鯊魚：停工","Shark: stop");
 // Both come to the foot of the screen when their own place is out of sight.
-const callPals=()=>{const r=$("shark").getBoundingClientRect(),q=$("boat").getBoundingClientRect();if(r.top<0||Math.max(r.bottom,q.bottom)>innerHeight)document.body.classList.add("near")};
-let pals=0;const sendPals=ms=>{clearTimeout(pals);pals=setTimeout(()=>{if(!drag?.ghost&&!bite)document.body.classList.remove("near")},ms)};
-function chomp(){callPals();const s=$("shark");s.classList.remove("open");s.classList.add("chomp");sharkSays("嗒嗒嗒…","Munch, munch…");
-  setTimeout(()=>{s.classList.remove("chomp");sharkSays("嗝～","Burp!")},1500);setTimeout(()=>sharkSays("鯊魚：停工","Shark: stop"),3500);sendPals(3500)}
-function sail(id,v){callPals();const b=$("boat");b.classList.remove("sail");b.firstChild.innerHTML=sad(id,v);void b.offsetWidth;b.classList.add("sail");clearTimeout(b.wait);b.wait=setTimeout(()=>{b.classList.remove("sail");b.firstChild.innerHTML=""},3400);sendPals(3500)}
+const callPals=()=>{const r=$("shark").getBoundingClientRect(),q=$("sub").getBoundingClientRect();if(r.top<0||Math.max(r.bottom,q.bottom)>innerHeight)document.body.classList.add("near")};
+let pals=0;const sendPals=ms=>{clearTimeout(pals);pals=setTimeout(()=>{if(!drag?.ghost&&!bite&&!$("sub").firstChild.classList.contains("busy"))document.body.classList.remove("near")},ms)};
+// What is left of a meal: crumbs in the colours of whoever was eaten, then a tail, a feeler and a
+// piece of the box, which lie under the shark for a few seconds.
+const LEFT=["k.k.k|kbkbk|kbbbk|.kbk.|..k..","kk...|..kk.|....k","kkkkk|kcckk|kcck.|kkk.."];
+function crumbs(id,v){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const s=$("shark"),p=s.offsetWidth/50,ink=[...new Set([...sad(id,v).matchAll(/fill="(#[0-9a-f]{6})"/g)].map(x=>x[1]))].filter(c=>c!=="#ffffff").slice(0,5),c=ink[0]||"#ff8296",rnd=(a,b)=>a+Math.random()*(b-a);
+  const bit=(w,html,frames,o)=>{const e=document.createElement("i");e.className="bit";e.style.width=w*p+"px";if(html[0]==="<")e.innerHTML=html;else{e.style.height=w*p+"px";e.style.background=html}s.append(e);
+    e.animate(frames.map(([x,y,t,at,op=1])=>({transform:`translate(${Math.round(x*p)}px,${Math.round(y*p)}px) rotate(${t}deg)`,offset:at,opacity:op})),{fill:"both",...o}).finished.catch(()=>{}).then(()=>e.remove())};
+  for(let n=0;n<28;n++){const x=rnd(36,47),far=rnd(-8,20),up=rnd(4,14);bit(n%3?2:3,ink[n%ink.length]||c,[[x,22,0,0],[x+far*.5,22-up,0,.35],[x+far,rnd(34,46),0,.9],[x+far,46,0,1,0]],{duration:rnd(700,1100),delay:n%4*330+rnd(0,120),easing:"steps(5)"})}
+  LEFT.forEach((art,n)=>{const w=art.indexOf("|"),x=[41,34,47][n],end=[56,42,68][n];bit(w*2,scene(art,{k:INK,b:c,c:"#c8894f"}),[[x,22,0,0,0],[x,22,0,.01],[(x+end)/2,14,120,.05],[end,37+n%2,n*30+360,.14],[end,37+n%2,n*30+360,.97],[end,37+n%2,n*30+360,1,0]],{duration:6000,delay:500+n*250,easing:"steps(6)"})})}
+function chomp(id,v){callPals();crumbs(id,v);const s=$("shark");s.classList.remove("open");s.classList.add("chomp");sharkSays("嗒嗒嗒…","Munch, munch…");
+  setTimeout(()=>{s.classList.remove("chomp");sharkSays("嗝～","Burp!")},1500);setTimeout(()=>sharkSays("鯊魚：停工","Shark: stop"),3500);sendPals(7000)}
+// Exile: the submarine goes down to the seabed, opens its door, kicks them out and comes back. The
+// next passenger waits for it. Nobody walks outside before they have landed.
+const HAND="..kkkkk...|.kwwwwwkkk|kwwkkwwwcc|kwk.kwwwcc|.k.kwwwwcc|.kkwwwwwcc|kwwwwwwkkk|.kkkkkk...";   // a glove that closes to the left
+let trips=Promise.resolve();
+function exile(id,v){aboard.add(id);trips=trips.then(()=>trip(id,v)).catch(()=>{}).then(()=>{aboard.delete(id);drawWaiting();sendPals(0)})}
+async function trip(id,v){
+  const pal=$("sub"),craft=pal.firstChild,rest=ms=>new Promise(r=>setTimeout(r,ms)),go=(el,frames,ms,n)=>el.animate(frames.map(([y,o])=>({transform:`translateY(${y}px)`,offset:o})),{duration:ms,easing:`steps(${n})`,fill:"forwards"});
+  if(!inOffice()||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const guest=()=>{const e=document.createElement("div");e.className="fly";e.innerHTML=sad(id,v);craft.append(e);return e};craft.classList.add("busy");let move,fly,arm;
+  try{
+    // Nobody goes by choice: an arm comes out of the open door, grabs them and, after a tug of war,
+    // pulls them in. Each step is [when, where they are, how big, how far the arm reaches].
+    callPals();craft.classList.add("open");fly=guest();fly.classList.add("pulled");arm=document.createElement("div");arm.className="arm";arm.innerHTML=scene(HAND,{k:INK,w:"#ffffff",c:"#f3c84b"});craft.append(arm);
+    const pull=[[0,-62,.62,0],[.14,-62,.62,0],[.3,-62,.62,46],[.4,-62,.62,46],[.52,-44,.62,28],[.62,-58,.62,42],[.7,-42,.62,26],[.8,-52,.62,36],[1,4,.34,0]],how={duration:2000,easing:"steps(24)",fill:"both"};
+    arm.animate(pull.map(([at,,,w])=>({width:w+"px",offset:at})),how);
+    await fly.animate(pull.map(([at,x,k])=>({transform:`translate(${x}px,-9px) scale(${k})`,offset:at})),how).finished;arm.remove();
+    fly.remove();craft.classList.remove("open");await rest(250);
+    if(!drag?.ghost&&!bite)document.body.classList.remove("near");
+    $("bed").scrollIntoView({block:"end",behavior:"smooth"});await rest(450);
+    const sand=$("bed").getBoundingClientRect().top+134,deep=Math.max(0,Math.round(sand-craft.getBoundingClientRect().bottom));
+    move=go(craft,[[0,0],[deep*.4,.3],[deep*.32,.4],[deep*.75,.68],[deep*.67,.78],[deep,1]],1900,9);await move.finished;
+    craft.classList.add("open");await rest(350);craft.classList.add("kick");await rest(170);
+    const r=craft.getBoundingClientRect(),p=r.width/50,from=r.left+15*p,to=Math.max(95,from-190),dx=to-from;
+    fly=guest();
+    await fly.animate([[0,-12,.4,0],[dx*.3,-80,.7,-120],[dx*.6,-100,.9,-230],[dx*.85,-50,1,-320],[dx,0,1,-360]].map(([x,y,k,t])=>({transform:`translate(${Math.round(x)}px,${y}px) rotate(${t}deg) scale(${-k},${k})`})),{duration:900,easing:"steps(4)",fill:"forwards"}).finished;
+    // The walk starts where they landed, heading left.
+    const wide=document.documentElement.clientWidth-170;landed.set(id,Math.min(.99,.5+.5*(1-(to-85)/wide)));aboard.delete(id);drawWaiting();fly.remove();
+    await rest(350);craft.classList.remove("open","kick");await rest(250);
+    move=go(craft,[[deep,0],[deep*.45,.5],[deep*.52,.6],[0,1]],1500,9);await move.finished;
+  }finally{arm?.remove();fly?.remove();move?.cancel();craft.classList.remove("busy","open","kick")}}
 let drag=null,bite=null;   // drag: who is held. bite: who the shark asks about before a real stop
 const SHOUT=[["救命呀！","Help!"],["放低我呀！","Put me down!"],["唔好呀！","Oh no!"]];
-const over=(x,y)=>["shark","boat"].find(id=>{const r=$(id).getBoundingClientRect();return x>r.left-14&&x<r.right+14&&y>r.top-24&&y<r.bottom+14});
+const over=(x,y)=>["shark","sub"].find(id=>{const r=$(id).getBoundingClientRect();return x>r.left-14&&x<r.right+14&&y>r.top-24&&y<r.bottom+14});
 $("office").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-who]"),p=el&&room.here.get(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
 addEventListener("pointermove",e=>{
   if(!drag||e.pointerId!==drag.pointer)return;
@@ -886,11 +942,12 @@ addEventListener("pointermove",e=>{
     g.id="ghost";g.setAttribute("aria-hidden","true");g.style.width=Math.max(r.width,64)+"px";g.innerHTML=`<b>${T(...SHOUT[Math.floor(Math.random()*3)],1)}</b>${animal(p.k<0,p.role||p.s.id,"warn",p.job)}`;
     document.body.append(g);document.body.classList.add("dragging");el.classList.add("held");callPals();$("shark").classList.add("open")}
   const w=drag.ghost.offsetWidth;drag.ghost.style.transform=`translate(${Math.round(e.clientX-w*.4)}px,${Math.round(e.clientY-w*.3)}px)`;
-  const at=over(e.clientX,e.clientY);["shark","boat"].forEach(id=>$(id).classList.toggle("over",id===at))});
-function letGo(){const d=drag;drag=null;if(!d?.ghost)return null;d.ghost.remove();d.el.classList.remove("held");document.body.classList.remove("dragging");["shark","boat"].forEach(id=>$(id).classList.remove("over"));$("shark").classList.remove("open");sendPals(400);return d}
+  const at=over(e.clientX,e.clientY);["shark","sub"].forEach(id=>$(id).classList.toggle("over",id===at));
+  const craft=$("sub").firstChild;if(!craft.classList.contains("busy"))craft.classList.toggle("open",at==="sub")});   // the door opens for whoever is held next to it
+function letGo(){const d=drag;drag=null;if(!d?.ghost)return null;d.ghost.remove();d.el.classList.remove("held");document.body.classList.remove("dragging");["shark","sub"].forEach(id=>$(id).classList.remove("over"));$("shark").classList.remove("open");const craft=$("sub").firstChild;if(!craft.classList.contains("busy"))craft.classList.remove("open");sendPals(400);return d}
 addEventListener("pointerup",e=>{if(e.pointerId!==drag?.pointer)return;const d=letGo();if(!d)return;room.dragged=true;setTimeout(()=>room.dragged=false,50);
   const at=over(e.clientX,e.clientY),p=room.here.get(d.id);if(!at||!p)return;const who={name:p.name,role:p.role||""};
-  if(at==="boat")return fire(who,d.id);
+  if(at==="sub")return fire(who,d.id);
   // Finished work has nothing to stop. For anything else the shark asks first: a stop cannot be undone.
   const x=p.a||p.s;if(["done","stopped"].includes(x.status)&&(p.a||!p.s.wait))return fire(who,d.id,"eaten");
   bite={id:d.id,...who,no:!S.demo&&!(S.canStop&&window.stopWork&&!p.s.chat)&&"off"};drawBite()});
