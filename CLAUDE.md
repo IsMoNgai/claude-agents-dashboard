@@ -47,7 +47,8 @@ python tests/check_private.py
 ## How the office works
 
 - `#office` shows the same data as a room seen from a corner. `block()` and `panel()` draw every wall and piece of furniture from pixel boxes; `iso()` turns a place `(i, j, z)` into the screen. Keep lengths even, so edges stay clean.
-- `drawOffice()` runs on every refresh but touches only what changed, so nobody's animation restarts. `room.seats` keeps each boss at the same desk. Six bosses fit, four on a phone, with up to four agents each; the rest are counted.
+- `drawOffice()` runs on every refresh but touches only what changed, so nobody's animation restarts. `room.seats` keeps each boss at the same desk. There are always six small offices, empty or not, with up to four agents each; the rest are counted.
+- `stir()` keeps whoever was picked, picked up or hired back awake for ten minutes. It is a pose only, so never give them a tool.
 - Picking someone wakes them and opens `#o-card`, a speech box over their head. `placeCard()` puts it outside `#office`, whose own layers would otherwise cover it. `SAYS` holds what a boss says when it needs the owner.
 - `#waiting` is the walk outside. It holds those who were exiled, never those the shark ate.
 - Dragging someone (`drag`, `letGo()`) to `#shark` stops the work, and to `#sub` hides it. `crumbs()` leaves the remains of a meal: keep them cartoon scraps, never gore. The submarine opens its door as soon as someone is held next to it. `trip()` plays the rest; `aboard` keeps its passengers out of `#waiting` until they land, and the hiding itself is immediate. The shark must ask (`drawBite()`) before stopping work that is not finished, since a slip of the hand cannot be undone. Finished work is only marked `eaten`. Both stay in the fired list on the dashboard. Every drag also has a button in the speech box.

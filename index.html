@@ -493,7 +493,7 @@ const saveChoices=()=>{if(S.demo)return redraw();choicesAt=Date.now();try{localS
 // how: true when the work was told to stop, "eaten" when there was nothing left to stop.
 function fire(d,id,how){const v={name:d.name.slice(0,120),role:d.role};if(how===true)v.stopped=true;if(how==="eaten")v.eaten=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];!inOffice()?leave(id,v):how?chomp(id,v):exile(id,v);asking=null;saveChoices()}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-fire],[data-hire],[data-end]");if(!b)return;const d=b.dataset;
-  if(d.hire){delete fired[d.hire];[...$("leave").children].filter(f=>f.dataset.id===d.hire).forEach(f=>f.remove());return saveChoices()}
+  if(d.hire){delete fired[d.hire];stir(d.hire);[...$("leave").children].filter(f=>f.dataset.id===d.hire).forEach(f=>f.remove());return saveChoices()}
   if(d.fire){if("busy"in d){asking={id:d.fire};return redraw()}return fire(d,d.fire)}
   if(d.end==="hide")return fire(d,d.id);
   if(d.end==="stop"){b.disabled=true;let ok=false;try{ok=await window.stopWork(d.id)}catch{}if(ok)return fire(d,d.id,true);asking={id:d.id,failed:true};return redraw()}
@@ -804,7 +804,11 @@ const COOLER=block(0,0,0,12,12,16,"#eef6fa","#a9bfca","#cfdfe7")+block(2,2,16,8,
 const SHELF=n=>block(0,0,0,10,n,30,...wood)+[4,13,22].map(z=>{let o="";for(let j=2;j<n-3;j+=4)o+=block(8,j,z,2,4,6,"#fff",["#e8505b","#f3b52c","#3f9d6b","#4a7fc1"][(j/2+z)%4],["#e8505b","#f3b52c","#3f9d6b","#4a7fc1"][(j/2+z)%4],"");return o}).join("");
 // A piece of furniture, or a person, stands in its own element, so that nearer ones cover those behind.
 const put=(cls,i,j,z,html,deep,at)=>{const[x,y]=iso(i,j,z);return`<div class="${cls}" style="--x:${x+at.x};--y:${y+at.y};--n:1;z-index:${Math.round(deep)}" aria-hidden="true"><svg viewBox="0 0 1 1" shape-rendering="crispEdges">${html}</svg></div>`};
-const room={key:"",seats:[],people:new Map(),at:{x:0,y:0},pick:""};
+// Whoever is picked or picked up stays awake for ten minutes after the last time, then dozes off
+// again. Being awake is only a pose: they hold no tool, because they are not at work.
+const AWAKE=600e3,stir=id=>room.awake.set(id,Date.now()+AWAKE);
+setInterval(()=>{room.awake.forEach((t,id)=>{if(t<=Date.now())room.awake.delete(id)});drawOffice()},10000);
+const room={awake:new Map(),key:"",seats:[],people:new Map(),at:{x:0,y:0},pick:""};
 const seatAt=(bay,k,cols)=>{const x=(bay%cols)*BAY[0],y=Math.floor(bay/cols)*BAY[1],[i,j]=k<0?[10,26]:SEATS[k];return[x+i,y+j]};
 function buildRoom(cols,rows,desks){
   const I=cols*BAY[0]+16,J=rows*BAY[1]+16,at=room.at={x:J+4,y:WALL+8},box=$("office");
@@ -820,19 +824,18 @@ function buildRoom(cols,rows,desks){
   out.push(put("set",I-14,2,0,PLANT,I-8,at),put("set",2,J-14,0,PLANT,J-8,at),put("set",2,BAY[1]-4,0,COOLER,BAY[1]+10,at),put("set",0,J-46,0,SHELF(26),J-32,at));
   box.innerHTML=out.join("");box.style.setProperty("--w0",I+J+8);box.style.setProperty("--h0",(I+J)/2+WALL+20);room.people.clear();fitRoom();
   const u=parseFloat(box.style.getPropertyValue("--u")),wide=$("o-scroll");wide.scrollLeft=at.x*u-wide.clientWidth/2}
-// Whole and half steps keep the pixels even. A room that is nearly small enough shrinks a little to
-// fit, and a wider one scrolls sideways.
-function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),fit=($("o-scroll").clientWidth||0)/w;if(w)$("office").style.setProperty("--u",(fit>1.3&&fit<1.5?fit:Math.max(1.5,Math.min(3,Math.floor(fit*2)/2)))+"px")}
+// The room fills the width of the page. On a narrow screen it stays readable and scrolls sideways.
+function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),fit=($("o-scroll").clientWidth||0)/w;if(w)$("office").style.setProperty("--u",(fit>1.3?Math.min(3,fit):1.5)+"px")}
 addEventListener("resize",()=>{if(inOffice())drawOffice()});
 function drawOffice(){
   if(!inOffice())return;
-  const live=s=>s.status==="running"||s.wait||s.needs?1:0,max=innerWidth<=600?4:6;
+  const live=s=>s.status==="running"||s.wait||s.needs?1:0,cols=2,rows=3;   // six small offices, whether or not anyone is in
   const jobs=(S.tasks||[]).filter(t=>taskState(t)[0]==="run").map(t=>({id:t.id,title:t.name,status:"running",agents:[],last:Date.now()/1000,task:1}));
-  const all=[...jobs,...staff(S.chats),...staff(S.code)].sort((a,b)=>live(b)-live(a)||b.last-a.last),teams=all.slice(0,max),ids=teams.map(s=>s.id);
+  const all=[...jobs,...staff(S.chats),...staff(S.code)].sort((a,b)=>live(b)-live(a)||b.last-a.last),teams=all.slice(0,cols*rows),ids=teams.map(s=>s.id);
   // Everyone keeps a desk for as long as they are here.
   room.seats=room.seats.map(id=>ids.includes(id)?id:null);ids.forEach(id=>{if(room.seats.includes(id))return;const n=room.seats.indexOf(null);n<0?room.seats.push(id):room.seats[n]=id});
   while(room.seats.length&&room.seats.at(-1)===null)room.seats.pop();
-  const cols=innerWidth<=600?1:2,rows=Math.max(3-cols,Math.ceil(room.seats.length/cols)),desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?4:2),key=cols+"x"+rows+":"+desks;
+  const desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?4:2),key=cols+"x"+rows+":"+desks;
   if(room.key!==key){room.key=key;buildRoom(cols,rows,desks)}else fitRoom();
   const here=new Map(),box=$("office");
   teams.forEach(s=>{const bay=room.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,4);
@@ -841,7 +844,7 @@ function drawOffice(){
   room.people.forEach((v,id)=>{if(!here.has(id)){v.el.remove();v.tag?.remove();room.people.delete(id)}});
   here.forEach((p,id)=>{
     let v=room.people.get(id);if(!v){v={el:document.createElement("button")};v.el.type="button";v.el.className="who";v.el.dataset.who=id;box.append(v.el);if(p.k<0){v.tag=document.createElement("div");v.tag.className="name";box.append(v.tag)}room.people.set(id,v)}
-    if(room.pick===id&&p.st==="rest")p.st="";   // whoever is picked wakes up to talk
+    if(room.pick===id)stir(id);if(p.st==="rest"&&room.awake.get(id)>Date.now())p.st="";
     const look=[p.st,p.job,p.role,JSON.stringify(cast)].join();
     if(v.look!==look){v.look=look;v.el.innerHTML=animal(p.k<0,p.role||p.s.id,p.st,p.job)}
     const svg=v.el.firstElementChild.viewBox.baseVal,[x,y]=iso(...seatAt(p.bay,p.k,cols),6),X=x+room.at.x,Y=y+room.at.y,set=(el,o)=>Object.entries(o).forEach(([n,q])=>el.style.setProperty(n,q)),[i,j]=seatAt(p.bay,p.k,cols);
@@ -938,7 +941,7 @@ $("office").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-
 addEventListener("pointermove",e=>{
   if(!drag||e.pointerId!==drag.pointer)return;
   if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
-    const{p,el}=drag,g=drag.ghost=document.createElement("div"),r=el.getBoundingClientRect();closeBite();room.pick="";asking=null;drawOffice();
+    const{p,el}=drag,g=drag.ghost=document.createElement("div"),r=el.getBoundingClientRect();closeBite();room.pick="";asking=null;stir(drag.id);drawOffice();
     g.id="ghost";g.setAttribute("aria-hidden","true");g.style.width=Math.max(r.width,64)+"px";g.innerHTML=`<b>${T(...SHOUT[Math.floor(Math.random()*3)],1)}</b>${animal(p.k<0,p.role||p.s.id,"warn",p.job)}`;
     document.body.append(g);document.body.classList.add("dragging");el.classList.add("held");callPals();$("shark").classList.add("open")}
   const w=drag.ghost.offsetWidth;drag.ghost.style.transform=`translate(${Math.round(e.clientX-w*.4)}px,${Math.round(e.clientY-w*.3)}px)`;

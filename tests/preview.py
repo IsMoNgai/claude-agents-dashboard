@@ -135,6 +135,16 @@ def check_look(look, online, drawn, out):
                           &&[.1,.5,.9].every(x=>[.1,.5,.9].every(y=>c.contains(document.elementFromPoint(r.left+r.width*x,r.top+r.height*y))))}"""):
                     problems.append(f"{name}: whoever is picked should wake up and talk in a box that nothing covers")
                 page.screenshot(path=str(out / f"{name}-office-card.png"))
+                page.keyboard.press("Escape")
+                sleeper = page.locator("#office .who:has(svg.rest)").first.get_attribute("data-who")
+                sleeper = page.locator(f"#office [data-who='{sleeper}']")
+                sleeper.click()
+                page.locator("#o-card [data-more='']").click()
+                if sleeper.locator("svg.rest").count():
+                    problems.append(f"{name}: someone who was picked should stay awake for a while")
+                page.evaluate("{const now=Date.now;Date.now=()=>now()+601e3;setTimeout(()=>Date.now=now,10500)}")
+                sleeper.locator("svg.rest").wait_for(timeout=12000)
+                seat.click()
                 page.locator("#o-card [data-fire]").click()
                 page.wait_for_timeout(300)
                 if page.locator("#waiting figure").count():
@@ -147,7 +157,7 @@ def check_look(look, online, drawn, out):
                     problems.append(f"{name}: someone hired back should return to their desk")
             if view == "office" and connected:
                 def carry(status, place):
-                    pose = {"running": ".run", "done": ".rest"}[status]
+                    pose = {"running": ".run", "done": ".rest,svg.idle"}[status]
                     who = page.locator(f"#office [data-who*='/']:not([data-who^=chat]):has(svg{pose})").first.get_attribute("data-who")
                     seat = page.locator(f"#office [data-who='{who}']")
                     seat.scroll_into_view_if_needed()
