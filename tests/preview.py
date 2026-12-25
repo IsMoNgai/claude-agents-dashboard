@@ -334,8 +334,9 @@ def check_floors(page, name, out):
             page.wait_for_timeout(200)
             if page.evaluate("document.getElementById('o-card').getBoundingClientRect().top+scrollY") < 0:
                 problems.append(f"{name}: the open box of {who} runs off the top of the page")
-            more.click()
+            more.evaluate("s=>{s.click();document.querySelector('#o-card [data-more=\"\"]').click()}")   # at once, as on a slow computer
     if name.startswith("wide"):                     # the submarine takes a while, and every look has it at a desk
+        page.locator("#cave [data-who=camp]").click()
         page.locator("#o-card [data-fire]").click()
         page.locator("#waiting [data-hire=camp]").wait_for(state="attached", timeout=15000)
         if page.locator("#cave [data-who=camp]").count():

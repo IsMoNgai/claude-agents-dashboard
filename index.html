@@ -1124,7 +1124,7 @@ $("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(
   if(bite!==one)return ok?fire(one,one.id,true):undefined;
   if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
 addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
-$("stack").onclick=e=>{if(room.dragged){room.dragged=false;return}const other=e.target.closest(".floor:not(.on)");if(other)return ride(other.dataset.floor);const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<20)scrollBy(0,c.getBoundingClientRect().top-20)}};
+$("stack").onclick=e=>{if(room.dragged){room.dragged=false;return}const other=e.target.closest(".floor:not(.on)");if(other)return ride(other.dataset.floor);const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;open.delete("again");const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<20)scrollBy(0,c.getBoundingClientRect().top-20)}};
 $("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;location.hash="#dashboard";setTimeout(()=>see(id),60)};
 function hero(){
   drawTry();drawOffice();
