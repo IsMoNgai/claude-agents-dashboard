@@ -1,6 +1,14 @@
 # What's new
 
-The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/README.md#limits).
+The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
+
+## 0.8.0 (2026-12-25)
+
+### Changed
+- The dashboard is now called **Krilltown**, and its project on GitHub is `IsMoNgai/krilltown`. Old links lead to the new address. Nothing has to be set up again: the files, the `agent-monitor` entry and your saved choices keep their names.
+
+### Added
+- The name and version stand on the sand at the bottom of every page.
 
 ## 0.7.0 (2026-12-25)
 
@@ -21,7 +29,7 @@ The newest version is at the top. Versions are numbered `major.minor.patch`: pat
 
 ## 0.5.0 (2026-12-25)
 
-If you made your own artifact, ask Claude to add the tool `save_choices` to it. See [Update to a new version](https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/README.md#update-to-a-new-version).
+If you made your own artifact, ask Claude to add the tool `save_choices` to it. See [Update to a new version](https://github.com/IsMoNgai/krilltown/blob/main/README.md#update-to-a-new-version).
 
 ### Added
 - Who you fired, your stars, suggestions, characters, and day or night are now the same on the local page, in the Claude app and, with phone sync, on your phone.

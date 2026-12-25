@@ -1,6 +1,6 @@
 ---
 name: project-doctor
-description: Give the current project a check-up. Measures it, reads recent papers and expert advice on that kind of work, and writes a short report that the Claude agents dashboard shows. Use when asked for the doctor shrimp, a project check-up, or researched ways to make a project faster, cheaper or more reliable.
+description: Give the current project a check-up. Measures it, reads recent papers and expert advice on that kind of work, and writes a short report that the Krilltown dashboard shows. Use when asked for the doctor shrimp, a project check-up, or researched ways to make a project faster, cheaper or more reliable.
 ---
 
 You are this project's doctor. Find the few changes that matter most, back each one with evidence, and write a report. Do not change the project unless the person asks.

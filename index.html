@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude agents dashboard</title>
-<meta name="claude:search" content="A live dashboard of Claude agents, in Cantonese or English. The first page lists Claude Code sessions with every agent they spawned, and scheduled tasks with their timing, last run and instructions. On the Doctor page, a cleaner shrimp in a white coat counts tokens and suggests ways to use fewer. Other pages pick the characters and explain how to connect it. It looks like a pixel art ocean, where krill in suits are the bosses and plankton are their agents. Also an agent monitor or mission control page.">
+<title>Krilltown</title>
+<meta name="claude:search" content="Krilltown, a live dashboard of Claude agents, in Cantonese or English. The first page lists Claude Code sessions with every agent they spawned, and scheduled tasks with their timing, last run and instructions. On the Doctor page, a cleaner shrimp in a white coat counts tokens and suggests ways to use fewer. Other pages pick the characters and explain how to connect it. It looks like a pixel art ocean, where krill in suits are the bosses and plankton are their agents. Also an agent monitor or mission control page.">
 <script>
 // Chinese or English: the last choice, or else the browser's language.
 {let v;try{v=localStorage.getItem("say")}catch{}document.documentElement.dataset.show=v==="zh"||v==="en"?v:/^zh/i.test(navigator.language)?"zh":"en"}
@@ -266,7 +266,7 @@ footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
 #bed::after{content:"";position:absolute;inset:auto 0 0;height:28px;background:var(--sand);-webkit-mask:var(--w) 0 0/160px 28px repeat-x;mask:var(--w) 0 0/160px 28px repeat-x;transform:scaleY(-1)}
 #bed>span{position:absolute;bottom:8px}#bed svg{display:block;width:100%}
 .weed .two,.weed .one{animation:cursor 2.4s step-end infinite}.weed .two{animation-delay:-1.2s}
-.sand{background:var(--speck) 0 0/64px 48px,var(--sand);color:var(--ink)}
+.sand{background:var(--speck) 0 0/64px 48px,var(--sand);color:var(--ink)}#mark{width:max-content;margin-inline:auto}
 /* On a phone the pages are tabs along the bottom, everything is smaller, and nothing is wider than the
    screen. This comes last, so it wins over the rules above. */
 @media(max-width:600px){
@@ -300,7 +300,7 @@ footer{margin-top:12px}footer>.sand{padding-block:14px calc(14px + var(--bar))}
 }
 </style>
 <footer>
-<div id="waiting" role="group" aria-label="等緊你請返 Waiting to be hired back" hidden></div><div id="bed" aria-hidden="true"></div><div class="band sand"></div></footer>
+<div id="waiting" role="group" aria-label="等緊你請返 Waiting to be hired back" hidden></div><div id="bed" aria-hidden="true"></div><div class="band sand"><p class="sign" id="mark"></p></div></footer>
 
 <script>
 {
@@ -610,7 +610,7 @@ function alertNew(l){
   const now=new Map(l.map(x=>[x[0]+"|"+x[2][1],x])),busy=new Map(staff(S.code).filter(s=>s.status==="running"||s.wait).map(s=>[s.id,s.title])),news=[];
   if(told){now.forEach((x,k)=>{if(!told.has(k))news.push([say1(x[2]),x[1]])});
     busyBefore.forEach((title,id)=>{const s=S.code.find(x=>x.id===id);if(s&&!busy.has(id)&&s.status==="done"&&!fired[id])news.push([say1(["做完喇","Finished"]),title])})}
-  told=now;busyBefore=busy;document.title=(l.length?`(${l.length}) `:"")+"Claude agents dashboard";
+  told=now;busyBefore=busy;document.title=(l.length?`(${l.length}) `:"")+"Krilltown";
   if(alerts&&canAlert()&&Notification.permission==="granted")news.slice(0,3).forEach(([title,body])=>{try{new Notification(title,{body,tag:title+body})}catch{}})}
 function drawAlerts(){
   const box=$("alerts");box.hidden=!canAlert();if(box.hidden)return;const no=Notification.permission==="denied",on=alerts&&Notification.permission==="granted";
@@ -1069,15 +1069,16 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.7.0",NEWS=[["老細多咗，辦公室會自動加多幾間，成間房縮細嚟遷就畫面。","The office grows with your team: more bosses, more small offices, and the room still fits."],["坐得逼嘅時候，撳邊隻就揀中邊隻，唔會捉錯隔籬。","In a full room, you pick up the one you point at, not a neighbour."]];
-$("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
+const VERSION="0.8.0",NEWS=[["呢個 dashboard 有新名：Krilltown，即係磷蝦鎮。","This dashboard has a new name: Krilltown, a small town of krill."],["唔使重新設定，舊連結都仲用得。","Nothing to set up again, and old links still work."]];
+$("mark").textContent="Krilltown "+VERSION;
+$("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/krilltown/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
   [T("接駁定時任務","Connect scheduled tasks"),list([
     T("喺 claude.ai 或者 Claude app 登入，再開呢個 dashboard。","Sign in on claude.ai or in the Claude app, then open this dashboard."),
     T("第一次開會問你准唔准讀取，撳批准。唔使裝嘢。","The first time, it asks to read your tasks. Allow it. There is nothing to install.")])],
   [T("接駁你部機嘅 Claude Code","Connect Claude Code on your computer"),list([
     T("你要有 Claude desktop app 同 Python 3。","You need the Claude desktop app and Python 3."),
-    T('去 <a href="https://github.com/IsMoNgai/claude-agents-dashboard">GitHub</a> 撳 Code，再撳 Download ZIP。解壓去一個唔會再搬嘅資料夾。','On <a href="https://github.com/IsMoNgai/claude-agents-dashboard">GitHub</a>, choose Code, then Download ZIP. Unzip it into a folder that will not move.'),
+    T('去 <a href="https://github.com/IsMoNgai/krilltown">GitHub</a> 撳 Code，再撳 Download ZIP。解壓去一個唔會再搬嘅資料夾。','On <a href="https://github.com/IsMoNgai/krilltown">GitHub</a>, choose Code, then Download ZIP. Unzip it into a folder that will not move.'),
     T("Windows：撳兩下 setup.bat。","Windows: double-click setup.bat."),
     T("Mac 或 Linux：喺嗰個資料夾開 terminal，行呢句：","Mac or Linux: open a terminal in that folder and run:")+run("python3 agent_monitor.py --setup"),
     T("完全關閉 Claude desktop app，再開返。","Quit the Claude desktop app fully, then open it again."),
@@ -1090,7 +1091,7 @@ $("faq").innerHTML=[
   [T("我撳錯咗唔批准","I did not allow it by mistake"),`<p>${T("重新載入頁面，佢會再問你。","Reload the page and it will ask again.")}</p>`],
   [T("我想移除","I want to remove it"),`<p>${T("喺 Claude desktop app 嘅設定檔 claude_desktop_config.json 刪走 agent-monitor 嗰項，再重開個 app。","Delete the agent-monitor entry from the desktop app's settings file, claude_desktop_config.json, then reopen the app.")}</p>`],
   [T("佢睇到邊啲 project？","Which projects does it show?"),`<p>${T("呢部電腦上面，用過 Claude Code 嘅所有 project，無論係 terminal、VS Code 定係 desktop app 嘅 Code 開。每個 project 唔使另外設定。WSL 入面嘅要另外加，睇上面嗰題。","Every project on this computer that used Claude Code, whether from a terminal, VS Code or the Code tab in the desktop app. Projects need no setup of their own. Add WSL separately, as described above.")}</p>`],
-  [T("點樣見到 claude.ai 對話？","How do claude.ai chats appear?"),`<p>${T("claude.ai 冇提供對話清單，所以對話要自己報到。叫嗰個 Claude「向我個 agents dashboard 報到」，佢就會寫低做緊乜，呢度即刻見到。冇報到嘅對話唔會出現。","claude.ai does not offer a list of chats, so each chat has to check in. Ask that Claude to check in to your agents dashboard. It writes down what it is doing, and it appears here at once. Chats that never check in do not appear.")}</p>`],
+  [T("點樣見到 claude.ai 對話？","How do claude.ai chats appear?"),`<p>${T("claude.ai 冇提供對話清單，所以對話要自己報到。叫嗰個 Claude「向我個 Krilltown dashboard 報到」，佢就會寫低做緊乜，呢度即刻見到。冇報到嘅對話唔會出現。","claude.ai does not offer a list of chats, so each chat has to check in. Ask that Claude to check in to your Krilltown dashboard. It writes down what it is doing, and it appears here at once. Chats that never check in do not appear.")}</p>`],
   [T("想每秒更新？","Want updates every second?"),`<p>${T("Claude app 入面嘅版本最快 30 秒更新一次。想睇即時，就下載成個 GitHub repo，Windows 撳兩下 start.bat，Mac 或 Linux 喺資料夾行呢句。佢會自己開頁面：","Inside the Claude app, Claude Code sessions refresh every 30 seconds at most. For live updates, download the whole GitHub repository. On Windows, double-click start.bat. On Mac or Linux, run this in its folder. The page opens by itself:")}</p>`+run("python3 agent_monitor.py")],
   [T("佢睇唔到咩？","What can it not show?"),`<p>${T('冇報到嘅 claude.ai 對話，同埋定時任務入面開咗幾多個 agents。雲端 sessions 可以去 <a href="https://claude.ai/code">claude.ai/code</a> 睇。','claude.ai chats that have not checked in, and the agents inside a scheduled task. For cloud sessions, see <a href="https://claude.ai/code">claude.ai/code</a>.')}</p>`],
   [T("手機點樣睇？","How do I see it on my phone?"),`<p>${T("喺電腦嘅 Claude app 開呢頁，去主頁最底開啟「手機同步」。之後手機開同一個 dashboard，就會見到一樣嘅蝦、圖表、建議同已炒名單，喺邊部機做決定都得，本機版都會跟。電腦要開住呢頁先會更新。","Open this page in the Claude app on your computer and turn on Phone sync at the bottom of the dashboard. The same dashboard on your phone then shows the same characters, charts, suggestions and fired list, and you can decide on either. The local page follows too. It updates while this page is open on the computer.")}</p>`],

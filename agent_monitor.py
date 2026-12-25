@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Claude Code agent monitor.
+"""Krilltown: the monitor that reads Claude Code's records.
 
 Run:   python3 agent_monitor.py
 Opens: http://127.0.0.1:8787
 
-Feed the claude.ai dashboard too (Claude desktop app):
+Feed the dashboard in the Claude app too (Claude desktop app):
        python3 agent_monitor.py --setup     then restart the Claude app
 
 Reads (never writes) the transcripts Claude Code keeps in ~/.claude/projects.
@@ -44,7 +44,7 @@ LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed

@@ -1,12 +1,12 @@
-# Claude agents dashboard
+# Krilltown
 
 See what your Claude agents are doing, as a pixel art ocean. Krill in suits are the bosses. The plankton around them, such as diatoms, copepods and water fleas, are the agents they spawn.
 
 ![The office, with sample data](office.png)
 
-*The pictures show sample data. The dashboard speaks Cantonese and English.*
+*The pictures show sample data. The dashboard speaks Cantonese and English. It was called Claude agents dashboard until version 0.8.0.*
 
-**Latest version: 0.7.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.8.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -106,7 +106,7 @@ python agent_monitor.py --setup --root "\\wsl.localhost\Ubuntu\home\YOU\.claude\
 
 Ask Claude in any chat that can use your artifacts:
 
-> Check in to my Claude agents dashboard while you work: ARTIFACT LINK. In its database, keep one document in `checkins` for this chat, with `name`, `project`, `status` (running, done or stopped), `job` (read, write, run, find, web or spawn), `doing`, `result`, `started`, `updated` and `agents` (a list with `type`, `task`, `status`, `job`, `doing` and `result`). Times are ISO 8601. Update it when a step starts or ends, and set it to done when you finish. Leave out anything private.
+> Check in to my Krilltown dashboard while you work: ARTIFACT LINK. In its database, keep one document in `checkins` for this chat, with `name`, `project`, `status` (running, done or stopped), `job` (read, write, run, find, web or spawn), `doing`, `result`, `started`, `updated` and `agents` (a list with `type`, `task`, `status`, `job`, `doing` and `result`). Times are ISO 8601. Update it when a step starts or ends, and set it to done when you finish. Leave out anything private.
 
 A chat that says nothing for 30 minutes shows as quiet.
 
@@ -176,9 +176,11 @@ The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by Ta
 
 - The token counts are the ones Claude Code records. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
 - The dashboard cannot find chats that have not checked in, or the agents spawned inside a scheduled task.
-- The checks run on Windows, Linux and Mac, but `setup.bat` and phone sync have had little use on real computers yet. Please [report a problem](https://github.com/IsMoNgai/claude-agents-dashboard/issues) if you meet one.
+- The checks run on Windows, Linux and Mac, but `setup.bat` and phone sync have had little use on real computers yet. Please [report a problem](https://github.com/IsMoNgai/krilltown/issues) if you meet one.
 - Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.
 
 ## Licence
 
 [MIT](LICENSE). You may use, change and share it, also commercially, as long as you keep the copyright and licence notice.
+
+Krilltown is an independent project. It is not made or endorsed by Anthropic.

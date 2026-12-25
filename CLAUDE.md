@@ -1,8 +1,10 @@
-# Claude agents dashboard
+# Krilltown
 
 A pixel art ocean that shows what a person's Claude agents are doing. Other people use this public project, so keep it simple to set up and free of anyone's private details.
 
 ## Files
+
+The project was called Claude agents dashboard until 0.8.0. Keep these inner names, so that nobody has to set it up again: the server `agent-monitor`, `dashboard-choices.json`, and the names of the files.
 
 - `index.html`: the whole dashboard in one file, with its styles, sprites and script. It runs as a Claude artifact and has five pages: `#dashboard`, `#office`, `#doctor`, `#characters`, `#help`.
 - `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or, with no option, serves `index.html` itself and refreshes it every second.

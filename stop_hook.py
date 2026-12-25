@@ -12,7 +12,7 @@ from pathlib import Path
 
 STOPS = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "dashboard-stops"
 EXPIRES = 600
-WHY = "The owner stopped this work from the Claude agents dashboard."
+WHY = "The owner stopped this work from the Krilltown dashboard."
 
 
 def answer(call, folder=STOPS, now=None):
