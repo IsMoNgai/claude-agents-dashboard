@@ -31,6 +31,7 @@ python tests/check_private.py
 - **Pictures first:** show it as a picture before using words: hearts for health, a bar for conversation length, a grid for working hours. A card adds a title, a state and one short line. Everything else goes behind Details.
 - **Data is not markup:** pass anything from connectors or records through `esc()` before it goes into HTML.
 - **Readable text:** near-black writing on a pale sign (`--panel`), never straight on the water. Check both day and night.
+- **Phone:** all rules for screens up to 600px are in one block after `#bed`, near the end of the styles. The pages become tabs along the bottom, `--bar` high; anything fixed to the bottom must add `--bar`. Nothing may stick out of the screen: `PHONE` in `tests/preview.py` checks it at 390 and 320px.
 - **Pixel art only:** use sprite grids, flat colours and dithering. No smooth gradients. Movement goes in steps.
 - **Original characters only:** do not draw existing mascots, logos or characters.
 - **Artifact limits:** the page can load libraries and fonts from cdnjs or jsDelivr only, and has no `alert`, downloads or outside requests. Put `localStorage` in `try`/`catch`.
@@ -48,7 +49,7 @@ python tests/check_private.py
 ## How the office works
 
 - `#office` shows the same data as a room seen from a corner. `block()` and `panel()` draw every wall and piece of furniture from pixel boxes; `iso()` turns a place `(i, j, z)` into the screen. Keep lengths even, so edges stay clean.
-- `drawOffice()` runs on every refresh but touches only what changed, so nobody's animation restarts. `room.seats` keeps each boss at the same desk. There are always six small offices, empty or not, with up to four agents each; the rest are counted.
+- `drawOffice()` runs on every refresh but touches only what changed, so nobody's animation restarts. `room.seats` keeps each boss at the same desk. There are always six small offices, empty or not, with up to four agents each; the rest are counted. `PLANS` holds two plans, `wide` and a smaller one for `phone` with two agents each. `fitRoom()` always fits the room to the width, so it never scrolls sideways.
 - `stir()` keeps whoever was picked, picked up or hired back awake for ten minutes. It is a pose only, so never give them a tool.
 - Picking someone wakes them and opens `#o-card`, a speech box over their head. `placeCard()` puts it outside `#office`, whose own layers would otherwise cover it. `SAYS` holds what a boss says when it needs the owner.
 - `#waiting` is the walk outside. It holds those who were exiled, never those the shark ate.

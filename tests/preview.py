@@ -179,6 +179,17 @@ def browser_in(play):
         return play.chromium.launch(channel="chrome")
 
 
+# What a phone page must keep to. It returns what is wrong, in words.
+PHONE = """()=>{const wrong=[],box=e=>e.getBoundingClientRect(),name=e=>e.id||e.className||e.tagName,seen=e=>{const r=box(e);return r.width&&r.height&&getComputedStyle(e).visibility!=="hidden"};
+for(const e of document.querySelectorAll("#nav *,[data-view]:not([hidden]) *"))if(!e.closest("svg")&&seen(e)&&(box(e).right>innerWidth+1||box(e).left<-1))wrong.push(name(e)+" sticks out of the screen");
+for(const e of document.querySelectorAll("[data-view]:not([hidden]) *"))if(/auto|scroll/.test(getComputedStyle(e).overflowX)&&e.scrollWidth>e.clientWidth+1&&!e.closest("details,pre,code"))wrong.push(name(e)+" has to be scrolled sideways");
+const tabs=[...document.querySelectorAll("#nav nav a")].map(box);if(tabs.length!==5||tabs.some(r=>r.bottom>innerHeight+1||r.top!==tabs[0].top||r.height<44))wrong.push("the tabs should be one row along the bottom");
+if(scrollY)wrong.push("the page should open at its top");
+const signs=[...document.querySelectorAll("[data-view]:not([hidden]) .sign,#say")].filter(seen).map(box);
+if(signs.some((a,i)=>signs.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)))wrong.push("two signs overlap");
+return[...new Set(wrong)].slice(0,5)}"""
+
+
 def check_look(look, online, drawn, out):
     name, width, language, theme, connected = look
     problems = []
@@ -193,6 +204,11 @@ def check_look(look, online, drawn, out):
             page.wait_for_timeout(900)
             if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
                 problems.append(f"{name}/{view}: wider than the screen")
+            if width <= 600:
+                for size in (320, width):
+                    page.set_viewport_size({"width": size, "height": 1000})
+                    page.wait_for_timeout(200)
+                    problems += [f"{name}/{view} at {size}: {wrong}" for wrong in page.evaluate(PHONE)]
             if page.locator("[data-view]:visible").count() != 1:
                 problems.append(f"{name}/{view}: wrong number of pages showing")
             page.screenshot(path=str(out / f"{name}-{view}.png"), full_page=True)

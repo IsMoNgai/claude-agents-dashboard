@@ -1,10 +1,19 @@
 # What's new
 
-The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](README.md#limits).
+The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/README.md#limits).
+
+## 0.6.0 (2026-12-25)
+
+### Changed
+- The phone has its own layout. The five pages are tabs along the bottom, pictures and cards are smaller, and the first page is about 40% shorter.
+- On a phone the whole office fits the screen, with no scrolling sideways. Each of the six offices shows up to two agents there, and counts the rest.
+
+### Fixed
+- Opening a link straight to the office no longer jumps past its title.
 
 ## 0.5.0 (2026-12-25)
 
-If you made your own artifact, ask Claude to add the tool `save_choices` to it. See [Update to a new version](README.md#update-to-a-new-version).
+If you made your own artifact, ask Claude to add the tool `save_choices` to it. See [Update to a new version](https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/README.md#update-to-a-new-version).
 
 ### Added
 - Who you fired, your stars, suggestions, characters, and day or night are now the same on the local page, in the Claude app and, with phone sync, on your phone.

@@ -7,17 +7,17 @@
 {let v;try{v=localStorage.getItem("say")}catch{}document.documentElement.dataset.show=v==="zh"||v==="en"?v:/^zh/i.test(navigator.language)?"zh":"en"}
 // The pixel font is drawn on a 12-dot grid, so sizes are whole multiples of 12 screen dots.
 {const fit=()=>{const dot=1/(devicePixelRatio||1),step=12*dot,near=(want,lo,hi)=>{const v=step*Math.max(1,Math.round(want/step));return v>=lo&&v<=hi?v:want},
-  set=(n,v)=>document.documentElement.style.setProperty(n,v.toFixed(3)+"px"),f=near(17,15,20.5),small=innerWidth<600;
-  set("--f",f);set("--h2",near(small?25:28,22,34));set("--h1",near(small?36:48,30,56));set("--bold",Math.max(1,Math.round(f/12/dot))*dot)};
+  set=(n,v)=>document.documentElement.style.setProperty(n,v.toFixed(3)+"px"),small=innerWidth<=600,f=small?near(15,13.5,16.5):near(17,15,20.5);
+  set("--f",f);set("--h2",near(small?20:28,small?17:22,34));set("--h1",near(small?28:48,small?23:30,56));set("--bold",Math.max(1,Math.round(f/12/dot))*dot)};
 fit();addEventListener("resize",fit)}
 </script>
 <style>
-:root{color-scheme:light dark;--top:light-dark(#a5ecf5,#1f6391);--mid:light-dark(#79d3ec,#16507a);--deep:light-dark(#5bbbe3,#0d3557);--ink:#050d14;--dim:#0d2536;--sky:light-dark(#f2fdff,#0a2740);--ray:light-dark(#ffffff,#8fd3f5);--far:light-dark(#4aaed6,#2a759f);--panel:#effcff;--line:#9fdcec;--foam:light-dark(#0d2536,#b3d9ee);--zz:light-dark(#050d14,#eaf8ff);--red:#a00f24;--sand:light-dark(#f4dca3,#6f5c3a);--k:light-dark(#2b1720,#06101c)}
+:root{--side:max(5vw,16px);--bar:0px;color-scheme:light dark;--top:light-dark(#a5ecf5,#1f6391);--mid:light-dark(#79d3ec,#16507a);--deep:light-dark(#5bbbe3,#0d3557);--ink:#050d14;--dim:#0d2536;--sky:light-dark(#f2fdff,#0a2740);--ray:light-dark(#ffffff,#8fd3f5);--far:light-dark(#4aaed6,#2a759f);--panel:#effcff;--line:#9fdcec;--foam:light-dark(#0d2536,#b3d9ee);--zz:light-dark(#050d14,#eaf8ff);--red:#a00f24;--sand:light-dark(#f4dca3,#6f5c3a);--k:light-dark(#2b1720,#06101c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 @font-face{font-family:"Fusion Pixel TC";font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/fusion-pixel-12px-proportional-tc@5.3.1/files/fusion-pixel-12px-proportional-tc-latin-400-normal.woff2) format("woff2")}
 body{margin:0;background:var(--mid);color:var(--ink);position:relative;font:var(--f,17px)/1.6 "Fusion Pixel TC","PingFang HK","Microsoft JhengHei",sans-serif;font-synthesis:none;-webkit-font-smoothing:none;overflow-x:clip;overflow-wrap:anywhere}
-.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+.band{padding:clamp(24px,4vw,48px) var(--side)}.band>*{max-width:1160px;margin-inline:auto}
 h1,h2,h3,p{margin:0}h2{font-size:var(--h2,26px);line-height:1.2}h3{font-size:var(--f,17px);line-height:1.35}
 .dim{color:var(--dim)}small{font-size:var(--f,17px)}
 summary:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -64,7 +64,7 @@ svg.d{display:block;width:100%;height:auto}
 .sad .body{animation:sob 1.2s step-end infinite}.tear{animation:tear 1.2s steps(4) infinite}.pack{animation:pack .6s steps(6) both}
 /* The one who was fired packs, then walks off to the right. */
 #leave{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
-#leave figure{position:absolute;bottom:12px;left:calc(3vw + var(--n)*min(230px,47vw));margin:0;width:min(220px,45vw);padding:8px 10px;text-align:center;overflow:hidden;background:var(--panel);color:var(--ink);border:3px solid var(--dim);border-radius:2px}
+#leave figure{position:absolute;bottom:calc(12px + var(--bar));left:calc(3vw + var(--n)*min(230px,47vw));margin:0;width:min(220px,45vw);padding:8px 10px;text-align:center;overflow:hidden;background:var(--panel);color:var(--ink);border:3px solid var(--dim);border-radius:2px}
 #leave svg{animation:leave 8s steps(100) both}#leave figcaption{margin-top:6px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}.tiles>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;align-items:center}.tiles svg{width:44px;height:44px;grid-row:span 2}.tiles b{font-size:var(--h2,26px);line-height:1.1}
 @media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}#overview .tank{margin-top:16px}#overview .tank>div{flex-basis:300px}#needs{margin-top:20px}#n-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}#n-list .card{border-left:8px solid var(--red);grid-template-columns:64px minmax(0,1fr) auto;gap:0 14px;padding:10px 14px;margin:0;align-items:center}.old{display:block;margin-top:12px;max-width:none}.old .card{padding-inline:0}#try{width:fit-content;max-width:100%}#try .line{gap:8px 20px}#n-list .card svg{max-width:64px;height:auto}
@@ -79,7 +79,6 @@ svg.d{display:block;width:100%;height:auto}
 .jobs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:14px}#ranking .jobs li{display:block;border-left:4px solid #b5d3de;padding-left:12px}.jobs b{font-weight:400}
 #ranking ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}#ranking li{display:grid;grid-template-columns:40px 64px minmax(0,1fr);gap:0 12px;align-items:center}#ranking li>svg{width:40px;height:40px}#ranking ol>li>b{text-align:center;font-size:var(--h2,26px)}#ranking .boss svg{width:64px;height:auto;display:block}
 .race{display:grid;grid-template-columns:24px minmax(0,1fr) 9.5em;gap:0 10px;align-items:center;margin-top:4px}.race svg{width:24px;height:24px}.race div{height:12px;background:var(--c0,#d8f0f7)}.race i{display:block;height:100%;min-width:4px;background:#1d6a96}.race.tokens i{background:#c98a12}
-@media(max-width:600px){#ranking li{grid-template-columns:32px minmax(0,1fr)}#ranking li>svg{width:32px;height:32px}#ranking .boss{display:none}.race{grid-template-columns:20px minmax(0,1fr) 7.5em}.race svg{width:20px;height:20px}}
 .gone{display:flex;align-items:center;gap:12px;min-width:0}.gone svg{width:72px;flex:none}.gone .pack{animation:none}
 @keyframes sob{40%{transform:translateY(1px)}60%{transform:none}80%{transform:translateY(1px)}}
 @keyframes tear{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px)}}
@@ -132,7 +131,6 @@ pre{white-space:pre-wrap;font:inherit;font-size:var(--f,17px);margin:0 0 8px;max
 .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px 24px;margin-top:14px}
 .crew>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px}
 .crew p{font-size:var(--f,17px);line-height:1.45}
-@media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:16px 12px}.crew{margin-left:-88px}}
 </style>
 <style>
 .card.plain{display:block}.card.plain h3{margin-bottom:6px}.card.plain ol,.card.plain ul{margin:0;padding-left:1.6em}.card.plain li{margin:10px 0}.card.plain li>.t,.card.plain li>.t>span{display:inline}.card a,.sign a{color:var(--red)}
@@ -143,12 +141,10 @@ pre{white-space:pre-wrap;font:inherit;font-size:var(--f,17px);margin:0 0 8px;max
 /* Pictures before words: a grid of working hours, hearts for health, and a bar for conversation length. */
 .grid{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:8px 14px;align-items:center}.cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
 .cells i{height:26px;background:#d8f1f8}.cells i.a{background:#86bfd9}.cells i.b{background:#3a87b1}.cells i.c{background:#0f4a70}.cells i:hover{outline:2px solid var(--ink)}
-.ticks{display:flex;justify-content:space-between;color:var(--dim);white-space:nowrap}@media(max-width:600px){.grid{grid-template-columns:minmax(0,110px) minmax(0,1fr)}.ticks>:nth-child(2){display:none}}.key{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;margin-top:10px;min-height:28px}.key i{display:inline-block;width:14px;height:14px;margin-right:3px;background:#d8f1f8}.key i.a{background:#86bfd9}.key i.b{background:#3a87b1}.key i.c{background:#0f4a70}
+.ticks{display:flex;justify-content:space-between;color:var(--dim);white-space:nowrap}.key{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;margin-top:10px;min-height:28px}.key i{display:inline-block;width:14px;height:14px;margin-right:3px;background:#d8f1f8}.key i.a{background:#86bfd9}.key i.b{background:#3a87b1}.key i.c{background:#0f4a70}
 .hearts{display:flex;gap:4px;align-items:center;margin-top:8px}.hearts svg{width:28px;height:24px}.hearts span{margin-left:6px}
 .tank{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:8px}.tank>div{display:flex;gap:2px;flex:0 1 240px}.tank i{flex:1;height:16px;background:#cdeaf3}.tank i.on{background:#1f6391}.tank i.over{background:var(--red)}.tank i.max{margin-right:5px;box-shadow:4px 0 0 -1px var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:0 12px;justify-content:space-between;align-items:flex-start}.row>details{flex:1 1 240px}.ask-me{padding-block:6px}.ask-me[open]{padding-bottom:18px}
-/* On a phone: two bosses side by side, and buttons next to Details. */
-@media(max-width:600px){#stage{gap:20px 12px}#stage .boss{width:155px}#stage figure{width:120px}.under{gap:12px}.team:has(.under){width:100%}.row{flex-wrap:nowrap}.row>details{flex:1 1 0;min-width:0}.row:has(>details[open]){flex-wrap:wrap}.row>details[open]{flex-basis:100%}.row:has(>.ask){flex-wrap:wrap}}
 a.go{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:6px;background:#a00f24;color:#fff;text-decoration:none}
 button.quiet{background:none;color:var(--red);border:2px solid var(--red);border-radius:4px;padding:4px 12px;margin:6px 0 0}
 #fired .line,#share .line{justify-content:space-between}.proj{margin:24px 0 0}#projects:empty{display:none}
@@ -158,7 +154,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #nav{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding-top:68px;padding-bottom:0}#nav>*{margin:0}
 #nav nav{display:flex;flex-wrap:wrap;gap:8px}
 #nav a{display:flex;align-items:center;min-height:44px;padding:6px 16px;background:var(--panel);color:var(--ink);text-decoration:none;border:2px solid var(--dim);border-radius:2px}
-#nav a[aria-current]{background:#a00f24;color:#fff;border-color:transparent}
+#nav a[aria-current]{background:#a00f24;color:#fff;border-color:transparent}#nav a svg{display:none}
 [data-view][hidden]{display:none}
 </style>
 <header class="band" id="nav"><nav aria-label="頁面 Pages"><a href="#dashboard"><span class="t"><span lang="zh-HK">主頁</span><span lang="en">Dashboard</span></span></a><a href="#office"><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></a><a href="#doctor"><span class="t"><span lang="zh-HK">醫生蝦</span><span lang="en">Doctor</span></span></a><a href="#characters"><span class="t"><span lang="zh-HK">角色</span><span lang="en">Characters</span></span></a><a href="#help"><span class="t"><span lang="zh-HK">接駁說明</span><span lang="en">Help</span></span></a></nav>
@@ -194,14 +190,13 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 .tag{display:inline-block;background:#d8f1f8;padding:2px 8px;margin-right:8px}
 .case h4{font:inherit;margin:14px 0 4px;color:var(--red)}
 .src{margin:4px 0 0;padding-left:1.4em}
-@media(max-width:600px){#clinic{grid-template-columns:minmax(0,1fr)}#clinic>svg{max-width:190px}}
 </style>
 <style>
 /* The office: a room of pixel blocks seen from a corner, as in an old role-playing game. --u is the
    size of one drawn pixel. Everything inside is placed in those units. */
 :root{--o-a:light-dark(#f0d3a2,#8d744f);--o-b:light-dark(#e6c48d,#806844);--o-l:light-dark(#dff1e4,#476a70);--o-r:light-dark(#c4e2d2,#395a61);--o-s:light-dark(#8a6240,#4c3826)}
-.band.room{padding-bottom:84px}.room>#o-scroll{max-width:none;overflow-x:auto;margin:12px calc(-1*max(5vw,16px)) 0}
-#office{position:relative;isolation:isolate;margin:auto;width:calc(var(--u)*var(--w0));height:calc(var(--u)*var(--h0))}
+.band.room{padding-bottom:84px}.room>#o-floor{max-width:none;margin:12px calc(-1*var(--side)) 0}
+#office{scroll-margin-top:100vh;position:relative;isolation:isolate;margin:auto;width:calc(var(--u)*var(--w0));height:calc(var(--u)*var(--h0))}
 #office>*{position:absolute;left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y))}
 #office svg{display:block;width:100%;height:auto;overflow:visible}#office>.set{width:calc(var(--u)*var(--n));pointer-events:none}
 #office .who{width:calc(var(--u)*var(--n));min-height:0;margin:0;padding:0;background:none;border:0;border-radius:2px;--zz:light-dark(#050d14,#eaf8ff)}
@@ -224,7 +219,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #shark .wide,#shark.open .grin{display:none}#shark.open .wide{display:block}
 #shark.chomp .wide{display:block;animation:cursor .3s step-end infinite}#shark.chomp .grin{display:block;animation:cursor .3s step-end -.15s infinite}
 .pal.over>svg,.pal.over .craft>svg{animation:none;transform:translateY(-6px)}.pal.over .sign{background:#a00f24;color:#fff}
-.near .pal{position:fixed;bottom:12px;z-index:20}
+.near .pal{position:fixed;bottom:calc(12px + var(--bar));z-index:20}
 .craft{position:relative;isolation:isolate}.craft>svg{display:block;width:100%;height:auto;animation:sway2 2.4s step-end infinite;overflow:visible}.craft.busy>svg{animation:none}
 #shark .bit{position:absolute;left:0;top:0;z-index:1;pointer-events:none}#shark .bit svg{display:block;width:100%;height:auto}
 .craft .fly svg{display:block;width:100%;height:auto}.craft .pack{animation:none}
@@ -237,12 +232,12 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #bite{position:absolute;left:0;bottom:calc(100% + 10px);width:min(320px,calc(100vw - 24px));text-align:left;padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px}#bite .line{justify-content:flex-start}#bite button{margin:0}
 @keyframes sway2{50%{transform:translateY(3px)}}
 body.dragging{user-select:none;cursor:grabbing}
-@media(max-width:600px){.pal{--p:2.6px}.band.room{padding-bottom:170px}}#o-more{position:relative;z-index:2;margin:12px auto 0!important}
+#o-more{position:relative;z-index:2;margin:12px auto 0!important}
 @keyframes say{from{opacity:0;margin-top:9px}}@keyframes hop{50%{transform:translateY(-3px)}}
 </style>
 <div data-view="office" hidden>
 <section class="band room"><div class="sign" id="o-head"><h2><span class="t"><span lang="zh-HK">辦公室</span><span lang="en">Office</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。</span><span lang="en">Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the submarine.</span></span></p></div>
-<div id="o-scroll"><div id="office"></div></div><p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
+<div id="o-floor"><div id="office"></div></div><p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
 </div>
 <div data-view="doctor" hidden>
 <section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">心心越多越健康。建議由你決定接受定跳過。</span><span lang="en">More hearts, better health. Accept or skip each suggestion.</span></span></p><p id="d-note"></p></div></div>
@@ -255,7 +250,7 @@ body.dragging{user-select:none;cursor:grabbing}
 <div class="pick" id="sky" role="group" aria-label="海嘅時間 Time of day"><button class="pickb" type="button" id="sky-day" data-sky="light"><span class="t i"><span lang="zh-HK">天光</span><span lang="en">Day</span></span></button><button class="pickb" type="button" id="sky-night" data-sky="dark"><span class="t i"><span lang="zh-HK">天黑</span><span lang="en">Night</span></span></button><button class="pickb" type="button" id="sky-auto" data-sky=""><span class="t i"><span lang="zh-HK">跟裝置</span><span lang="en">Match device</span></span></button></div>
 <div class="sign more"><h2><span class="t"><span lang="zh-HK">食物鏈</span><span lang="en">Food chain</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">磷蝦喺頂層，着西裝做 boss。下面嘅浮游生物做 agents。</span><span lang="en">Krill are at the top, in suits, as the bosses. The plankton below are the agents.</span></span></p></div>
 <div id="chain"><div class="tier" id="top"></div><p class="feeds"><span><span class="t i"><span lang="zh-HK">開出 agents</span><span lang="en">spawns agents</span></span></span></p><div class="tier" id="low"></div><p class="feeds"><span><span class="t"><span lang="zh-HK">每種 project 有唔同品種嘅醫生蝦</span><span lang="en">a different breed of doctor for each kind of project</span></span></span></p><div class="tier" id="clean"></div></div>
-<div class="sign more"><h2><span class="t"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同職位。揀完即刻換，會記住喺呢個瀏覽器。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between jobs. Changes show at once and are remembered in this browser.</span></span></p></div><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></section>
+<div class="sign more"><h2><span class="t"><span lang="zh-HK">揀角色</span><span lang="en">Pick characters</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">左邊係 agent，右邊係 boss。Boss 揀一隻，agents 可以揀幾隻，會分畀唔同職位。揀完即刻換，其他裝置都會跟。</span><span lang="en">The agent is on the left and the boss on the right. Pick one boss and as many agents as you like; they are shared out between jobs. Changes show at once, and your other devices follow.</span></span></p></div><div><button class="pickb" type="button" id="use-chain" data-chain="1"><span class="t i"><span lang="zh-HK">用返磷蝦食物鏈</span><span lang="en">Back to the krill food chain</span></span></button></div><div id="pets"></div></section>
 </div>
 <div data-view="help" hidden>
 <section class="band" id="guide"><div class="sign"><h2><span class="t"><span lang="zh-HK">點樣接駁</span><span lang="en">How to connect</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">呢個 dashboard 有兩個資料來源，要分開接駁。</span><span lang="en">This dashboard has two sources, connected separately.</span></span></p></div>
@@ -272,6 +267,37 @@ footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
 #bed>span{position:absolute;bottom:8px}#bed svg{display:block;width:100%}
 .weed .two,.weed .one{animation:cursor 2.4s step-end infinite}.weed .two{animation-delay:-1.2s}
 .sand{background:var(--speck) 0 0/64px 48px,var(--sand);color:var(--ink)}
+/* On a phone the pages are tabs along the bottom, everything is smaller, and nothing is wider than the
+   screen. This comes last, so it wins over the rules above. */
+@media(max-width:600px){
+:root{--side:14px;--bar:calc(54px + env(safe-area-inset-bottom,0px))}
+.band{padding-block:12px}main>div>.band:first-child{padding-top:12px}
+#nav{padding-top:8px;justify-content:flex-end}#say .pickb{min-height:34px;padding:2px 10px}
+#nav nav{position:fixed;inset:auto 0 0;z-index:15;height:var(--bar);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--panel);border-top:3px solid var(--dim)}
+#nav a{flex-direction:column;justify-content:center;gap:3px;min-height:0;padding:0;border:0;border-radius:0;font-size:12px;line-height:1.2;white-space:nowrap}#nav a svg{display:block;width:24px;height:24px}
+.sign,#pets h3{padding:6px 10px}.sign.more,#cast>.sign.more{margin-top:20px}.hero>.sign:first-child p{display:none}.hero>.sign:first-child{max-width:calc(100% - 140px);margin-top:-46px}
+button,a.go,summary{min-height:38px}button{padding:5px 14px}.pickb{min-height:38px;padding:4px 10px}button.quiet{padding:3px 10px;margin-top:4px}details{margin-top:2px}.pick{gap:6px;margin-top:8px}
+.card{grid-template-columns:52px minmax(0,1fr);gap:0 10px;padding:10px 12px;margin-top:8px}.list{margin-top:10px}.crew{margin:8px 0 0 -62px;gap:10px}.crew>div{grid-template-columns:52px minmax(0,1fr);gap:10px}.proj{margin-top:14px}
+.row{flex-wrap:nowrap}.row>details{flex:1 1 0;min-width:0}.row:has(>details[open]),.row:has(>.ask){flex-wrap:wrap}.row>details[open]{flex-basis:100%}
+#needs{margin-top:12px}#n-list{gap:8px;margin-top:8px}#n-list .card{grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;padding:6px 10px}
+/* Two teams side by side. The agents show their jobs; what each one does is in the list below. */
+#stage{gap:14px 10px;margin-top:14px;min-height:0}.team{width:calc(50% - 5px)}#stage .boss{width:96px}#stage .boss figcaption{width:max-content;max-width:min(170px,45vw);position:relative;left:50%;transform:translateX(-50%)}
+.under{gap:8px 4px;margin-top:8px;padding-top:8px;width:100%}#stage .under figure{width:64px}#stage .under svg{max-width:52px;margin:auto}#stage figcaption{padding:3px 6px;margin-top:4px}#stage .under figcaption{padding:1px 2px;font-size:12px;width:max-content;max-width:100%;margin-inline:auto}#stage .under b{display:none}
+.tiles{gap:8px 12px}.tiles>div{grid-template-columns:32px minmax(0,1fr);gap:0 8px;line-height:1.35}.tiles svg{width:32px;height:32px}#overview .tank{margin-top:10px}.tank i{height:12px}
+#ranking ol{gap:10px;margin-top:10px}#ranking li{grid-template-columns:28px minmax(0,1fr);gap:0 8px;align-items:start}#ranking li>svg{width:28px;height:28px}#ranking .boss{display:none}
+#ranking ol>li>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:center}#ranking ol>li>div>*{grid-column:1/-1}#ranking ol>li>div>:is(.race,p.dim,details:not([open])){grid-column:auto}#ranking ol>li>div>p:empty{display:none}
+.race{grid-template-columns:16px minmax(0,1fr) auto;gap:0 6px;margin-top:2px}.race svg{width:16px;height:16px}.race div{height:8px}.stars{margin-top:0}.stars button.star{padding:6px 5px}.stars .star svg{width:22px;height:22px}
+.grid{grid-template-columns:minmax(0,96px) minmax(0,1fr);gap:4px 10px}.cells i{height:20px}.ticks>:nth-child(2){display:none}
+#clinic{grid-template-columns:84px minmax(0,1fr);gap:0 10px}.hearts{margin-top:4px}.hearts svg{width:22px;height:19px}.tank{margin-top:6px}.point{margin-top:6px}.case .line{margin-top:6px}
+.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.shelf figure{padding:8px}#pets h3{margin-top:14px}#pets .pair{gap:4px}#pets figcaption{margin:4px 0;line-height:1.3}
+#pets .shelf figure{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px;align-content:space-between}#pets .shelf figure>:is(.pair,figcaption){grid-column:1/-1}#pets .shelf .pickb{margin:0;padding:2px 0;white-space:nowrap}#pets .shelf [data-boss]{order:1}
+.tier,#top{gap:10px 8px;grid-template-columns:repeat(3,minmax(0,1fr))}.tier svg{max-width:64px}.tier figcaption{padding:3px 6px;margin-top:4px}.feeds{margin:10px 0;gap:8px}
+#signs{grid-template-columns:minmax(0,1fr);gap:6px}#signs figure{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:6px 10px}#signs figcaption{margin:0}.ask-me{padding-block:2px}.card.plain li{margin:6px 0}
+/* The whole office fits the width. The names are small, and the box over someone's head has the rest. */
+#office .name{max-width:98px;padding:0 5px;font-size:12px}#office .who::after{content:"";position:absolute;inset:-5px}
+.pal{--p:2px}.pal .sign{font-size:12px;padding:2px 6px}.band.room{padding-bottom:122px}
+footer{margin-top:12px}footer>.sand{padding-block:14px calc(14px + var(--bar))}
+}
 </style>
 <footer>
 <div id="waiting" role="group" aria-label="等緊你請返 Waiting to be hired back" hidden></div><div id="bed" aria-hidden="true"></div><div class="band sand"></div></footer>
@@ -558,8 +584,8 @@ function drawRanking(){
   const most=k=>Math.max(1,...l.map(s=>s.team[k])),top={actions:most("actions"),tokens:most("tokens")};
   const bar=(s,k,pic,text)=>`<div class="race ${k}">${scene(pic,ICOL)}<div><i style="width:${Math.round(s.team[k]/top[k]*100)}%"></i></div><span>${text}</span></div>`;
   const row=(s,i)=>`<li>${race==="stars"&&!mark(s.id)?"<b>–</b>":i<3&&(race!=="stars"||mark(s.id)>3)?scene(MEDAL,{k:"#050d14",r:"#d3203a",w:"#ffffff",m:["#f3b52c","#b9c7d1","#c97f45"][i]}):`<b>${i+1}</b>`}<span class="boss">${animal(true,s.id,pose(s.status))}</span><div><h3 class="clamp one">${esc(s.title)}</h3>${whole(s)}${bar(s,"actions",TOOL,T(`${big(s.team.actions)} 個動作`,big(s.team.actions)+(s.team.actions===1?" action":" actions"),1))}${bar(s,"tokens",ICONS.tokens,T(big(s.team.tokens)+" token",big(s.team.tokens)+" tokens",1))}<p class="dim">${facts(s.team.files&&T(`改咗 ${s.team.files} 個檔案`,`${count(s.team.files,"file")} changed`,1),s.team.agents&&T(`${s.team.agents} 個 agents 幫手`,`${count(s.team.agents,"agent")} helped`,1))}</p>${report(s)}</div></li>`;
-  const rows=l.map(row);
-  box.innerHTML=`<h3>${T(`老細排行榜 · 最近 ${p[0]}`,`Boss ranking · last ${p[1]}`,1)}</h3><div class="pick">${[["stars",T("你嘅評分","Your rating",1)],["actions",T("做嘢最多","Most work",1)],["tokens",T("用 token 最多","Most tokens",1)]].map(([k,x])=>`<button class="pickb" type="button" data-race="${k}" aria-pressed="${race===k}">${x}</button>`).join("")}</div><ol>${rows.slice(0,5).join("")}</ol>${rows.length>5?`<details data-k="ranks"${open.has("ranks")?" open":""}><summary>${T(`仲有 ${rows.length-5} 個`,`${rows.length-5} more`,1)}</summary><ol>${rows.slice(5).join("")}</ol></details>`:""}<p class="dim">${T("由你評分，低分嘅會有多啲醫生蝦跟進。動作即係用咗幾多次工具，做得多唔等於做得好。","You give the stars, and low ones get more doctors. An action is one use of a tool. More is not always better.")}</p>`}
+  const rows=l.map(row),n=innerWidth<=600?3:5;
+  box.innerHTML=`<h3>${T(`老細排行榜 · 最近 ${p[0]}`,`Boss ranking · last ${p[1]}`,1)}</h3><div class="pick">${[["stars",T("你嘅評分","Your rating",1)],["actions",T("做嘢最多","Most work",1)],["tokens",T("用 token 最多","Most tokens",1)]].map(([k,x])=>`<button class="pickb" type="button" data-race="${k}" aria-pressed="${race===k}">${x}</button>`).join("")}</div><ol>${rows.slice(0,n).join("")}</ol>${rows.length>n?`<details data-k="ranks"${open.has("ranks")?" open":""}><summary>${T(`仲有 ${rows.length-n} 個`,`${rows.length-n} more`,1)}</summary><ol>${rows.slice(n).join("")}</ol></details>`:""}<p class="dim">${T("由你評分，低分嘅會有多啲醫生蝦跟進。動作即係用咗幾多次工具，做得多唔等於做得好。","You give the stars, and low ones get more doctors. An action is one use of a tool. More is not always better.")}</p>`}
 $("ranking").addEventListener("click",e=>{const k=e.target.closest("[data-race]")?.dataset.race;if(!k)return;race=k;try{localStorage.setItem("race",k)}catch{}drawRanking()});
 // Things that wait for the owner. Each is [picture key, title, what it needs].
 const NEED={answer:["等緊你答問題","Waiting for your answer"],allow:["好似等緊你批准","Probably waiting for your permission"],limit:["撞咗用量上限","Reached the usage limit"]};
@@ -834,7 +860,9 @@ function block(i,j,z,a,b,h,top,left,right,line=INK){
   return fill(top,t)+(h?fill(left,l)+fill(right,r):"")+(line?fill(line,o):"")}
 // A flat piece on a back wall: side "j" is the left wall and "i" the right one.
 function panel(side,from,len,z0,z1,c){let d="";for(let s=from;s<from+len;s+=2)d+=`M${side==="j"?-s-2:s} ${s/2-z1}h2v${z1-z0}h-2z`;return fill(c,d)}
-const BAY=[112,80],WALL=46,SEATS=[[46,12],[46,44],[80,12],[80,44]],RUGS=["#7fb8d6","#e79aa6","#8cc9a0","#d9b45f","#b39ad6","#e0a070"];
+// Two plans with six offices each: the size of one, where the boss sits, and where the agents sit.
+const PLANS={wide:{bay:[112,80],boss:[10,26],seats:[[46,12],[46,44],[80,12],[80,44]]},phone:{bay:[72,56],boss:[8,20],seats:[[40,8],[40,36]]}},plan=()=>PLANS[innerWidth<=600?"phone":"wide"];
+const WALL=46,RUGS=["#7fb8d6","#e79aa6","#8cc9a0","#d9b45f","#b39ad6","#e0a070"];
 const wood=["#c98f56","#8a5a34","#a56f42"],dark=["#53648f","#26314f","#38466c"],screen=["#3b4252","#20242f","#2c3240"];
 const DESK=(b,lamp)=>block(0,0,0,4,b,12,...wood)+block(12,0,0,4,b,12,...wood)+block(-2,-2,12,20,b+4,3,"#e0ab72","#9c6a3e","#b98050")+block(8,6,15,4,2,2,...screen)+block(8,2,17,2,12,10,...screen)+(lamp?block(4,b-6,15,4,4,3,"#f3b52c","#b77f12","#d69a1c")+block(4,b-6,18,4,4,4,"#fff3b8","#e6c95e","#f7de82"):block(6,b-8,15,6,4,1,"#ffffff","#b9c6cf","#dbe5ea"));
 const CHAIR=block(4,4,0,4,4,5,...dark)+block(0,0,5,12,12,3,...dark)+block(-2,0,8,3+1,12,12,...dark);
@@ -848,23 +876,22 @@ const put=(cls,i,j,z,html,deep,at)=>{const[x,y]=iso(i,j,z);return`<div class="${
 const AWAKE=600e3,stir=id=>room.awake.set(id,Date.now()+AWAKE);
 setInterval(()=>{room.awake.forEach((t,id)=>{if(t<=Date.now())room.awake.delete(id)});drawOffice()},10000);
 const room={awake:new Map(),key:"",seats:[],people:new Map(),at:{x:0,y:0},pick:""};
-const seatAt=(bay,k,cols)=>{const x=(bay%cols)*BAY[0],y=Math.floor(bay/cols)*BAY[1],[i,j]=k<0?[10,26]:SEATS[k];return[x+i,y+j]};
+const seatAt=(n,k,cols)=>{const{bay,boss,seats}=plan(),x=(n%cols)*bay[0],y=Math.floor(n/cols)*bay[1],[i,j]=k<0?boss:seats[k];return[x+i,y+j]};
 function buildRoom(cols,rows,desks){
-  const I=cols*BAY[0]+16,J=rows*BAY[1]+16,at=room.at={x:J+4,y:WALL+8},box=$("office");
+  const BAY=plan().bay,I=cols*BAY[0]+16,J=rows*BAY[1]+16,at=room.at={x:J+4,y:WALL+8},box=$("office");
   let a="",b="";for(let i=0;i<I;i+=16)for(let j=0;j<J;j+=16){const[X,Y]=iso(i,j);let d="";for(let s=-16;s<16;s+=2){const up=(s<0?-s-2:s)/2;d+=`M${X+s} ${Y+up}h2v${15-2*up}h-2z`}if((i+j)/16%2)b+=d;else a+=d}
   let set=block(0,0,-8,I,J,8,"var(--o-a)","var(--o-s)","var(--o-s)")+fill("var(--o-a)",a)+fill("var(--o-b)",b);
-  for(let n=0;n<cols*rows;n++){const x=(n%cols)*BAY[0],y=Math.floor(n/cols)*BAY[1],c=RUGS[n%RUGS.length];set+=block(x+6,y+8,0,104,66,0,shade(c,-.18),"","","")+block(x+10,y+12,0,96,58,0,c,"","","")}
+  for(let n=0;n<cols*rows;n++){const x=(n%cols)*BAY[0],y=Math.floor(n/cols)*BAY[1],c=RUGS[n%RUGS.length];set+=block(x+6,y+8,0,BAY[0]-8,BAY[1]-14,0,shade(c,-.18),"","","")+block(x+10,y+12,0,BAY[0]-16,BAY[1]-22,0,c,"","","")}
   for(const[side,len,c]of[["j",J,"var(--o-l)"],["i",I,"var(--o-r)"]]){
     set+=panel(side,0,len,0,WALL,c)+panel(side,0,len,0,4,"var(--o-s)")+panel(side,0,len,WALL,WALL+3,"var(--o-s)");
     for(let s=20;s+40<=len;s+=64)set+=panel(side,s,40,14,38,INK)+panel(side,s+2,36,16,36,"var(--mid)")+panel(side,s+2,36,16,21,"var(--deep)")+panel(side,s+8,2,22,34,"var(--ray)")+panel(side,s+12,4,20,32,"var(--ray)")+panel(side,s+19,2,14,38,INK)}
   const out=[put("set",0,0,0,set,0,at)];
   for(let n=0;n<cols*rows;n++)for(let k=-1;k<desks[n];k++){const[i,j]=seatAt(n,k,cols),boss=k<0,w=boss?28:18;
     out.push(put("set",i-6,j-6,0,CHAIR,i+j-2,at),put("set",i+16,j-w/2,0,DESK(w,boss),i+j+22,at))}
-  out.push(put("set",I-14,2,0,PLANT,I-8,at),put("set",2,J-14,0,PLANT,J-8,at),put("set",2,BAY[1]-4,0,COOLER,BAY[1]+10,at),put("set",0,J-46,0,SHELF(26),J-32,at));
-  box.innerHTML=out.join("");box.style.setProperty("--w0",I+J+8);box.style.setProperty("--h0",(I+J)/2+WALL+20);room.people.clear();fitRoom();
-  const u=parseFloat(box.style.getPropertyValue("--u")),wide=$("o-scroll");wide.scrollLeft=at.x*u-wide.clientWidth/2}
-// The room fills the width of the page. On a narrow screen it stays readable and scrolls sideways.
-function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),fit=($("o-scroll").clientWidth||0)/w;if(w)$("office").style.setProperty("--u",(fit>1.3?Math.min(3,fit):1.5)+"px")}
+  out.push(put("set",I-14,2,0,PLANT,I-8,at),put("set",2,J-14,0,PLANT,J-8,at),put("set",2,BAY[1]-4,0,COOLER,BAY[1]+10,at));if(BAY[1]>=80)out.push(put("set",0,J-46,0,SHELF(26),J-32,at));
+  box.innerHTML=out.join("");box.style.setProperty("--w0",I+J+8);box.style.setProperty("--h0",(I+J)/2+WALL+20);room.people.clear();fitRoom()}
+// The room always fits the width of the page, so nobody has to scroll sideways.
+function fitRoom(){const w=+$("office").style.getPropertyValue("--w0"),wide=$("o-floor").clientWidth;if(w&&wide)$("office").style.setProperty("--u",Math.min(3,wide/w)+"px")}
 addEventListener("resize",()=>{if(inOffice())drawOffice()});
 function drawOffice(){
   if(!inOffice())return;
@@ -874,10 +901,10 @@ function drawOffice(){
   // Everyone keeps a desk for as long as they are here.
   room.seats=room.seats.map(id=>ids.includes(id)?id:null);ids.forEach(id=>{if(room.seats.includes(id))return;const n=room.seats.indexOf(null);n<0?room.seats.push(id):room.seats[n]=id});
   while(room.seats.length&&room.seats.at(-1)===null)room.seats.pop();
-  const desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?4:2),key=cols+"x"+rows+":"+desks;
+  const desks=Array.from({length:cols*rows},(_,n)=>(teams.find(s=>s.id===room.seats[n])?.agents.length||0)>2?plan().seats.length:2),key=[plan().bay,desks].join();
   if(room.key!==key){room.key=key;buildRoom(cols,rows,desks)}else fitRoom();
   const here=new Map(),box=$("office");
-  teams.forEach(s=>{const bay=room.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,4);
+  teams.forEach(s=>{const bay=room.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,plan().seats.length);
     here.set(s.id,{s,bay,k:-1,name:s.title,more:s.agents.length-crew.length,hot:!!need,st:need?"warn":s.wait?"run":pose(s.status),job:s.wait||s.task?"list":jobOf(s)});
     s.agents.filter(a=>crew.includes(a)).forEach((a,k)=>here.set(s.id+"/"+a.id,{s,a,bay,k,name:a.task,st:pose(a.status),job:jobOf(a),role:roleOf(a)}))});
   room.people.forEach((v,id)=>{if(!here.has(id)){v.el.remove();v.tag?.remove();room.people.delete(id)}});
@@ -901,7 +928,6 @@ function placeCard(){
   const card=$("o-card"),el=room.people.get(room.pick)?.el;if(card.hidden||!el)return;
   const home=card.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect(),u=parseFloat($("office").style.getPropertyValue("--u")),mid=r.left+12*u,w=card.offsetWidth,left=Math.max(12,Math.min(mid-34,document.documentElement.clientWidth-w-12));
   card.style.left=left-home.left+"px";card.style.top=r.top-home.top-12+"px";card.style.setProperty("--tip",Math.max(16,Math.min(w-22,mid-left))+"px")}
-$("o-scroll").addEventListener("scroll",placeCard);
 // The shark and the submarine, drawn by rule because they are round.
 function shark(open){
   const W=50,H=36,g=Array.from({length:H},()=>Array(W).fill(".")),far=(x,y)=>((x-29)/18)**2+((y-20)/13)**2;
@@ -1033,7 +1059,7 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.5.0",NEWS=[["你嘅決定同角色造型會跟住你走：本機版、Claude app 同手機都一樣。","Your choices and characters follow you: the local page, the Claude app and your phone show the same."],["兩部機同時改唔同嘅嘢，兩邊都會留低。","Change different things on two devices at once, and both are kept."],["修正：撳天光或者夜晚，唔會再搞亂 agent 嘅造型。","Fixed: choosing day or night no longer upsets the agents' characters."]];
+const VERSION="0.6.0",NEWS=[["手機版重新設計：選單喺底部，圖同卡片細咗，唔使碌咁耐。","A new layout for phones: tabs along the bottom, smaller pictures and cards, and less scrolling."],["手機上成間辦公室一個畫面睇晒，唔使左右碌。","On a phone the whole office fits the screen, with no scrolling sideways."],["修正：直接開辦公室嗰頁，唔會再跳過標題。","Fixed: opening the office page directly no longer jumps past its title."]];
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
   [T("接駁定時任務","Connect scheduled tasks"),list([
@@ -1071,6 +1097,13 @@ const link=(id,on)=>$(id).innerHTML=on?T("已連接","Connected"):T("未連接",
 {const views=document.querySelectorAll("[data-view]"),tabs=document.querySelectorAll("#nav a"),show=first=>{const h=location.hash.slice(1),v=[...views].some(x=>x.dataset.view===h)?h:"dashboard";
   views.forEach(x=>x.hidden=x.dataset.view!==v);tabs.forEach(x=>x.hash==="#"+v?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));v==="office"?$("o-head").after($("try")):$("needs").before($("try"));$("o-card").hidden=true;letGo();closeBite();document.body.classList.remove("near");drawWaiting();drawOffice();if(!first)scrollTo(0,0)};
 addEventListener("hashchange",()=>show());show(true)}
+// Pictures for the tabs on a phone.
+{const TABS={dashboard:".....kk.....|....kkkk....|...kkkkkk...|..kkkkkkkk..|.kkkkkkkkkk.|kkkkkkkkkkkk|..kkkkkkkk..|..kkk..kkk..|..kkk..kkk..|..kkk..kkk..|............|............",
+  office:"...kkkkkk...|...k....k...|...k....k...|...kkkkkk...|.....kk.....|kkkkkkkkkkkk|kkkkkkkkkkkk|.k........k.|.k........k.|.k........k.|............|............",
+  doctor:"............|....kkkk....|....kkkk....|....kkkk....|.kkkkkkkkkk.|.kkkkkkkkkk.|.kkkkkkkkkk.|.kkkkkkkkkk.|....kkkk....|....kkkk....|....kkkk....|............",
+  characters:"..k......k..|...k....k...|..kkkkkkkk..|.kkkkkkkkkk.|.kk..kk..kk.|.kk..kk..kk.|.kkkkkkkkkk.|.kkk....kkk.|..kkkkkkkk..|...k.kk.k...|............|............",
+  help:"...kkkkkk...|..kkk..kkk..|..kk....kk..|.......kkk..|.....kkkk...|.....kk.....|............|.....kk.....|.....kk.....|............|............|............"};
+for(const a of document.querySelectorAll("#nav nav a"))a.insertAdjacentHTML("afterbegin",scene(TABS[a.hash.slice(1)],{k:"currentColor"}).replace("<svg",'<svg aria-hidden="true"'))}
 
 const read=ev=>{let p=ev.result.payload??ev.result.content?.find(c=>c.type==="text")?.text;return typeof p==="string"?JSON.parse(p):p};
 const stamp=(ev,live)=>{const d=new Date(ev.result.cache?.storedAt||Date.now());const c=[d.getHours(),d.getMinutes(),d.getSeconds()].map(p2).join(":");return [`${c} 更新`,`Updated ${c}`]};
