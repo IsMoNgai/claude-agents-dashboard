@@ -8,6 +8,7 @@ A pixel art ocean that shows what a person's Claude agents are doing. Other peop
 - `agent_monitor.py`: reads Claude Code's records in `~/.claude/projects`. It serves them to the dashboard as a local MCP server (`--mcp`), connects itself to the Claude desktop app (`--setup`), or, with no option, serves `index.html` itself and refreshes it every second.
 - `stop_hook.py`: run by Claude Code before each tool call, only if the owner allowed it. It stops work that was fired.
 - `start.bat`: opens the live page on Windows. `setup.bat` calls it with `--setup`.
+- `CHANGELOG.md`: what each version brought. The version is also in `README.md`, and `VERSION` in `agent_monitor.py` and `index.html`, where `NEWS` holds up to three lines about it; `tests/test_version.py` fails if they differ. A pushed tag such as `v0.4.0` makes a GitHub release.
 - `tests/`: `sample.py` holds made-up records. Never use real ones in tests, screenshots or examples.
 
 ## Checks
@@ -20,7 +21,7 @@ python tests/preview.py
 python tests/check_private.py
 ```
 
-`preview.py` needs Playwright and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png`.
+`preview.py` needs Playwright and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png` and `office.png`.
 
 ## Rules
 

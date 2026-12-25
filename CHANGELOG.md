@@ -1,0 +1,42 @@
+# What's new
+
+The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](README.md#limits).
+
+## 0.4.0 (2026-12-25)
+
+### Added
+- **Office**: your agents as a cartoon, in a room with six small offices. Bosses sit with their team around them.
+- Pick anyone and they wake up and tell you what they are doing. They stay awake for ten minutes.
+- Pick someone up and drag them. The shark stops their work, and asks first if it is not finished. The submarine only hides them, and puts them out on the seabed.
+- Version numbers, this list, and the news of the latest version on the Help page.
+
+### Changed
+- Those who are hidden walk along the seabed, and keep their place when someone joins them.
+
+## 0.3.0 (2026-12-25)
+
+### Added
+- **Needs you**, a summary of the period, and alerts on the computer.
+- A ranking of the bosses, a report for each one, and your own marks from 1 to 5 stars. Low marks bring more doctors.
+- **Start**, which opens a new conversation with the text already typed in. You press send.
+- Phone sync, off until you turn it on.
+- Real stop, off until you allow it with `--allow-stop on`.
+- An example for newcomers, `start.bat`, and the MIT licence.
+
+## 0.2.0 (2026-12-25)
+
+### Added
+- A doctor shrimp for each project, in six breeds, and the `/project-doctor` check-up.
+- **Fire** and **Hire back**.
+- Accept or skip each suggestion.
+
+### Changed
+- Pictures in place of much of the text, and a real job for every agent.
+
+## 0.1.0 (2026-12-24)
+
+### Added
+- The pixel art ocean, with bosses in suits and the agents they spawn.
+- Scheduled tasks, Claude Code sessions in every project, and chats that check in.
+- The local page that refreshes every second.
+- Cantonese and English, day and night, and a choice of characters.

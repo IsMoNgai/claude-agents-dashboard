@@ -1,10 +1,12 @@
 # Claude agents dashboard
 
-A live dashboard of Claude agents, drawn as a pixel art food chain in a pixel art ocean. Krill in suits are the bosses. The plankton below them, such as diatoms, copepods and water fleas, are the agents they spawn.
+See what your Claude agents are doing, as a pixel art ocean. Krill in suits are the bosses. The plankton around them, such as diatoms, copepods and water fleas, are the agents they spawn.
 
-![The dashboard with sample data](screenshot.png)
+![The office, with sample data](office.png)
 
-*The picture shows sample data. A switch at the top changes the dashboard between Cantonese and English.*
+*The pictures show sample data. The dashboard speaks Cantonese and English.*
+
+**Latest version: 0.4.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -13,41 +15,54 @@ You need [Python 3](https://www.python.org/downloads/). On this page choose **Co
 - **Windows:** double-click `start.bat`.
 - **Mac or Linux:** open a terminal in the folder and run `python3 agent_monitor.py`.
 
-Your browser opens a live page with the Claude Code work on this computer. There is nothing to install and nothing leaves your computer. If you have not used Claude Code yet, choose **Show an example**.
+Your browser opens a live page with the Claude Code work on this computer. There is nothing to install and your records stay on your computer. If you have not used Claude Code yet, choose **Show an example**.
 
 To see it in the Claude app, on your phone, or with your scheduled tasks and chats, continue with [Set up](#set-up).
 
-## Pages
+## What you can do
 
-- **Dashboard:** what your agents are doing right now, and your scheduled tasks.
-- **Office:** the same work as a cartoon. Bosses sit at their desks with their team around them, and those who were exiled walk outside. Pick anyone and they wake up and tell you what they are doing. Drag them to the shark to [stop their work](#really-stop-work), or to the submarine, which puts them out on the seabed, to hide them.
-- **Doctor:** every project has its own doctor shrimp, and its breed follows the work: coding, web pages, data, writing, research or general. Hearts show the project's health, a bar shows how long the conversation is, and one line gives a suggestion. Accept it to copy it for Claude Code, or skip it to see the next. Details holds the token counts, the evidence and the sources.
-- **Characters:** pick who plays the bosses and the agents, and whether the sea is in day or night.
-- **Help:** how to connect everything, what the characters mean, and fixes for common problems.
+| Page | What it is for |
+| --- | --- |
+| **Dashboard** | Who is at work, what needs you, a summary, and a ranking of your bosses |
+| **Office** | The same work as a cartoon you can play with |
+| **Doctor** | How healthy each project is, and how to use fewer tokens |
+| **Characters** | Who plays the bosses and agents, and day or night |
+| **Help** | How to connect, what the characters mean, and fixes |
 
-## What it shows
+### Dashboard
 
-- **Scheduled tasks** in your Claude account: when each runs, how the last run went, and its instructions.
-- **Claude Code sessions** on your computer, in every project: every agent each session spawned, and what it is doing now.
-- **Claude chats** that check in: chats on claude.ai cannot be listed, so each one has to report for itself. See [Let chats check in](#3-let-chats-check-in).
+![The dashboard, with sample data](screenshot.png)
 
-**Needs you** comes first: work waiting for your answer or, probably, your permission, work that has gone quiet, and usage limits.
+- **Needs you** comes first: work waiting for your answer or, probably, your permission, work that has gone quiet, and usage limits.
+- **Summary** counts sessions, agents, hours and new tokens for 24 hours, 7 days or 30 days, next to the period before. Claude Code does not record the real size of your usage limit, so treat that bar as a guide.
+- **Boss ranking** compares what each team did and the tokens it took. Open a boss's **report** to see each job and its result in one line, and give it 1 to 5 stars. Projects with low marks get more doctors and more reminders for a check-up.
+- **Start**, on the live page, opens a new conversation in the Claude desktop app with the text already typed in. You press send.
 
-**Summary** counts sessions, agents, hours with work and new tokens for the last 24 hours, 7 days or 30 days, next to the period before. A bar compares the last five hours with the point where you last hit a five-hour limit, or with your own highest if that is not known. Claude Code does not record the real size of the limit, so treat the bar as a guide. A grid shows when each project was worked on. Work that ended over an hour ago is folded away. **Details** on a session holds the line that reopens it in a terminal.
+### Office
 
-**Boss ranking** puts the bosses side by side: your stars, how many times each team used a tool, and the new tokens it took. Open a boss's **report** to see each thing you asked for, what came of it in one line, and what it took, agents included. More actions do not mean better work, so your rating comes first: rate the jobs one by one, or the boss as a whole. Give 1 to 5 stars, and for 3 or fewer say what went wrong. A project averaging under 2.5 stars gets three doctors and a daily reminder for a check-up, under 4 gets two and a weekly one. It only reminds you: a check-up uses tokens, so you start it.
+There are six small offices. Bosses sit with up to four of their agents, and anyone who does not fit is counted below.
 
-On the live page, **Start** opens a new conversation in the Claude desktop app, in the right folder and with an accepted suggestion or a check-up already typed in. You confirm the folder and press send. Elsewhere, copy the text instead.
+- **Pick anyone** and they wake up and tell you what they are doing. They stay awake for ten minutes.
+- **Drag them to the submarine** to hide them. It puts them out on the seabed, where they walk with their box until you press **Hire back**. Their work goes on and still uses tokens.
+- **Drag them to the shark** to stop their work. It asks first if the work is not finished. This needs the live page and [your permission](#really-stop-work).
+
+The **Fire** button on the dashboard does the same as these two.
+
+### Doctor
+
+Every project has its own doctor shrimp, and its breed follows the work: coding, web pages, data, writing, research or general. Hearts show the project's health, and one line gives a suggestion to accept or skip. **Details** holds the token counts, the evidence and the sources.
+
+### What the characters mean
+
+Every agent has a job, judged from its type, task and tools: checker, planner, researcher, data analyst, writer or builder. Those at work hold a matching item, such as a pencil for editing or a laptop for commands. ZZZ means finished or waiting for the next run. A red exclamation mark means no update for a while. If your system asks for reduced motion, they stay still.
+
+## What it can see
 
 | | Claude app or claude.ai | Local page |
 | --- | --- | --- |
-| Claude Code sessions | every 30 seconds, desktop app only | every second |
-| Claude chats | as soon as a chat checks in | not shown |
+| Claude Code sessions, in every project | every 30 seconds, desktop app only | every second |
+| Claude chats that [check in](#3-let-chats-check-in) | as soon as a chat checks in | not shown |
 | Scheduled tasks | every 30 seconds | not shown |
-
-Every agent has a job, judged from its type, task and tools: checker, planner, researcher, data analyst, writer or builder. The characters show what each agent is doing. A sleeping one with ZZZ has finished or is waiting for its next run. A working one blinks and holds a matching item: a report for reading, a pencil for editing, a laptop for commands, a magnifying glass for searching, or a globe for web pages. A red exclamation mark means no update for a while. You can pick from 29 characters: one for the bosses and as many as you like for the agents. The sea has a day and a night look, chosen on the Characters page. If your system asks for reduced motion, the characters stay still.
-
-**Fire** hides a boss or an agent from the screen. It paces along the seabed at the foot of the page, outside the office, with its box until you press **Hire back**. It does not stop the work unless you [allow that](#really-stop-work).
 
 ## Files
 
@@ -55,6 +70,7 @@ Every agent has a job, judged from its type, task and tools: checker, planner, r
 | --- | --- |
 | `index.html` | The dashboard page, published as a private Claude artifact |
 | `agent_monitor.py` | Reads Claude Code's records on this computer and passes them to the dashboard. Standard library only, and it never changes the records |
+| `CHANGELOG.md` | What each version brought |
 | `.claude/skills/project-doctor/` | The `/project-doctor` check-up. Setup copies it to `~/.claude/skills` so it works in every project |
 | `start.bat` | Windows: double-click to open the live page |
 | `setup.bat` | Windows: double-click to connect `agent_monitor.py` to the Claude desktop app |
@@ -108,7 +124,7 @@ Fire normally only hides someone. To let it stop work too, run this once, then o
 python agent_monitor.py --allow-stop on
 ```
 
-This adds `stop_hook.py` to your Claude Code settings, and Claude Code runs it before every tool call. When you fire someone who is working, the page asks whether to stop the work or only hide it. The work stops at its next tool call, and changes already made stay. Use `--allow-stop off` to take it out. It works on the local page, not in the artifact or on a phone.
+This adds `stop_hook.py` to your Claude Code settings, and Claude Code runs it before every tool call. When you fire someone who is working, or drag them to the shark, the page asks before it stops the work. The work stops at its next tool call, and changes already made stay. Use `--allow-stop off` to take it out. It works on the local page, not in the artifact or on a phone.
 
 ### Ask a doctor for a full check-up
 
@@ -119,6 +135,14 @@ It uses tokens, so it never starts by itself. If you did not use `--setup`, copy
 ### Live, without the Claude app
 
 Double-click `start.bat` on Windows, or run `python3 agent_monitor.py`. The same dashboard opens at http://127.0.0.1:8787 and refreshes every second. Turn on **Computer alerts** there to get a pop-up when work finishes, needs you or hits a limit. Alerts need that page open, and do not reach a phone.
+
+## Update to a new version
+
+The Help page shows which version you have. See [what's new](CHANGELOG.md), then:
+
+1. Download the ZIP again and replace the files in the same folder, or run `git pull`.
+2. Restart `start.bat` or `agent_monitor.py`. If you connected the Claude desktop app, quit it fully and open it again.
+3. If you made your own artifact, attach the new `index.html` to a chat with Claude and ask it to update that same artifact without changing its connectors.
 
 ## Privacy
 
@@ -149,6 +173,7 @@ The text uses [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) by Ta
 
 - The token counts are the ones Claude Code records. The doctor's verdicts follow fixed rules of thumb and its savings are rough estimates. It cannot see tokens used by scheduled tasks or claude.ai chats.
 - The dashboard cannot find chats that have not checked in, or the agents spawned inside a scheduled task.
+- The checks run on Windows, Linux and Mac, but `setup.bat` and phone sync have had little use on real computers yet. Please [report a problem](https://github.com/IsMoNgai/claude-agents-dashboard/issues) if you meet one.
 - Agent status is inferred. An agent with no new record for 10 minutes shows as quiet, even if it is running a long command.
 
 ## Licence

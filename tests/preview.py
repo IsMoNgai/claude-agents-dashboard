@@ -1,7 +1,7 @@
 """Open the dashboard with sample data, check every page, and save pictures to .preview/.
 
 Needs Playwright once:  pip install playwright && playwright install chromium
-Run:                    python tests/preview.py            (add --readme to refresh screenshot.png)
+Run:                    python tests/preview.py            (add --readme to refresh screenshot.png and office.png)
 """
 import json
 import re
@@ -120,6 +120,13 @@ def check_look(look, online, drawn, out):
             if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "dashboard"):
                 page.locator("#say-en").click()
                 page.screenshot(path=str(ROOT / "screenshot.png"))
+                page.locator("#say-zh").click()
+            if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "office"):
+                page.locator("#say-en").click()
+                page.locator("#office .who").nth(2).click()
+                page.wait_for_timeout(500)
+                page.locator(".room").screenshot(path=str(ROOT / "office.png"))
+                page.keyboard.press("Escape")
                 page.locator("#say-zh").click()
             if view == "office" and connected:
                 people = page.locator("#office .who")

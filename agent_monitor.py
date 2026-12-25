@@ -37,6 +37,7 @@ LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
+VERSION = "0.4.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
@@ -815,7 +816,7 @@ def serve_mcp(monitor):
             reply["result"] = {
                 "protocolVersion": params.get("protocolVersion", "2025-06-18"),
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": SERVER_NAME, "version": "1.0.0"}}
+                "serverInfo": {"name": SERVER_NAME, "version": VERSION}}
         elif method == "ping":
             reply["result"] = {}
         elif method == "tools/list":

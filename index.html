@@ -135,7 +135,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:var(--f,17px);margin:0 0 8px;max
 @media(max-width:600px){.card{grid-template-columns:76px minmax(0,1fr);gap:0 12px;padding:16px 12px}.crew{margin-left:-88px}}
 </style>
 <style>
-.card.plain{display:block}.card.plain h3{margin-bottom:6px}.card.plain ol{margin:0;padding-left:1.6em}.card.plain li{margin:10px 0}.card.plain li>.t,.card.plain li>.t>span{display:inline}.card a,.sign a{color:var(--red)}
+.card.plain{display:block}.card.plain h3{margin-bottom:6px}.card.plain ol,.card.plain ul{margin:0;padding-left:1.6em}.card.plain li{margin:10px 0}.card.plain li>.t,.card.plain li>.t>span{display:inline}.card a,.sign a{color:var(--red)}
 .sign.more{margin-top:44px}#signs figcaption{margin-top:8px;line-height:1.45}#signs figure{margin:0}#signs svg{max-width:150px}#signs{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
 .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.line code{background:#d8f1f8;padding:8px 12px}.line button{margin:0}
 [hidden]{display:none!important}
@@ -260,6 +260,7 @@ body.dragging{user-select:none;cursor:grabbing}
 <div data-view="help" hidden>
 <section class="band" id="guide"><div class="sign"><h2><span class="t"><span lang="zh-HK">點樣接駁</span><span lang="en">How to connect</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">呢個 dashboard 有兩個資料來源，要分開接駁。</span><span lang="en">This dashboard has two sources, connected separately.</span></span></p></div>
 <div class="card plain"><h3><span class="t"><span lang="zh-HK">而家嘅連接</span><span lang="en">Connections now</span></span></h3><p><span class="t"><span lang="zh-HK">定時任務</span><span lang="en">Scheduled tasks</span></span>: <b id="s-link"></b></p><p>Claude Code: <b id="c-link"></b></p></div>
+<div id="news"></div>
 <div id="steps"></div>
 <div class="sign more"><h2><span class="t"><span lang="zh-HK">角色做緊乜</span><span lang="en">What the characters mean</span></span></h2></div><div id="signs" class="shelf"></div>
 <div class="sign more"><h2><span class="t"><span lang="zh-HK">有問題？</span><span lang="en">Something wrong?</span></span></h2></div><div id="faq"></div></section>
@@ -993,6 +994,9 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 // The help page.
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+// The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
+const VERSION="0.4.0",NEWS=[["新增辦公室：六間小辦公室，老細同團隊坐埋一齊。","A new Office: six small offices, where bosses sit with their team."],["撳任何一隻，佢會醒，同你講做緊乜。","Pick anyone and they wake up and tell you what they are doing."],["捉起佢：餵鯊魚就係停工，上潛水艇就係收起。","Pick them up: the shark stops their work, the submarine hides them."]];
+$("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/claude-agents-dashboard/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
   [T("接駁定時任務","Connect scheduled tasks"),list([
     T("喺 claude.ai 或者 Claude app 登入，再開呢個 dashboard。","Sign in on claude.ai or in the Claude app, then open this dashboard."),
