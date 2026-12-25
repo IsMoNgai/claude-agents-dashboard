@@ -2,6 +2,19 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.13.0 (2026-12-26)
+
+The town now asks about the projects you left behind, once a week and no more.
+
+### Added
+- **Who should wake up?** Once a week the first page asks about at most three projects or paused tasks that lie under the ice. Wake up sends one home for a week to wait for you, Sleep on leaves it, and Done takes it out of the town. You can take an answer back, or turn the question off.
+- On the local page, Wake up opens a new conversation in the project's folder with a first message filled in. It asks where you stopped and what one small next step is, and nothing is sent until you press send. In the Claude app you get the message to copy.
+- Every project has its own pace, in its speech box: every day, week, month or year, or whenever. It decides how long a project may rest before it goes under the ice. Until you choose, that is two weeks, as before. Scheduled tasks follow their own timetable.
+- Whoever is done is listed below the ice. You can bring it back there, and it comes back by itself when you work on it again.
+
+### Changed
+- Your answers and paces are the same on every device, like your other choices. Close and reopen the local page and the Claude app after updating, or they stay in one place.
+
 ## 0.12.0 (2026-12-25)
 
 The first step towards a town that looks after all your projects, so that none is forgotten.

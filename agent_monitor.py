@@ -48,7 +48,7 @@ WORTH = 5                # percent of the usage; whatever would save less is not
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
@@ -211,7 +211,7 @@ def clean_choices(table):
     """Choices as {key: [when in ms, value]}. Pages send these, so keep only what has the right shape."""
     latest, kept = (time.time() + 86400) * 1000, {}
     for key, entry in table.items() if isinstance(table, dict) else ():
-        if not re.fullmatch(r"(?s)[fprl]:.{1,300}", key) or not isinstance(entry, list) or len(entry) != 2:
+        if not re.fullmatch(r"(?s)[fprlnt]:.{1,300}", key) or not isinstance(entry, list) or len(entry) != 2:
             continue
         at, value = entry
         if type(at) not in (int, float) or not 0 < at < latest or at % 1 or not isinstance(value, (dict, str, type(None))):

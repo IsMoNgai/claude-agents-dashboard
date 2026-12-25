@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import traceback
+from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -101,6 +102,14 @@ def check_local(browser, out):
         page.goto(f"http://127.0.0.1:{port}/#doctor")
         page.locator("[data-pick=yes]:visible").first.click()
         link = page.locator("#d-list a.go:visible").first.get_attribute("href") or ""
+        page.evaluate("document.addEventListener('click',e=>e.preventDefault())")       # no test may open the real app
+        page.evaluate("location.hash='#dashboard'")
+        wake = page.locator("#t-list article[data-id='project:sample-camp'] a[data-nap=wake]:visible")
+        start = wake.get_attribute("href")
+        wake.click()
+        page.locator("#t-list [data-nap=undo]").wait_for()
+        if not start.startswith("claude://code/new?q=I%20want") or "summer%20camp" not in start or not start.endswith("&folder=%2Fprojects%2Fsample-camp"):
+            problems.append(f"local: Wake up should open a new conversation in the project's folder, not {start[:80]}")
         if not link.startswith("claude://code/new?q=") or "&folder=%2Fprojects%2F" not in link:
             problems.append(f"local: Start should open Claude Code in the project's folder, not {link[:80]}")
         page.screenshot(path=str(out / "local-doctor.png"), full_page=True)
@@ -170,6 +179,24 @@ def check_sync(browser):
             everywhere(f"firing on {name}", gone, who)
             page.locator(f"#fired [data-hire='{who}']").evaluate("b=>b.click()")
             everywhere(f"hiring back on {name}", f"id=>!({gone})(id)", who)
+        camp = "#t-list article[data-id='project:sample-camp'] "
+        phone.locator(camp + "[data-nap=wake]").click()
+        everywhere("waking someone", "at=>document.querySelector(at+'p a.go')||/Awake/.test(document.querySelector(at).innerText)", camp)
+        if "Back at your computer" not in phone.locator(camp).inner_text():
+            problems.append("sync: a phone cannot open the project, and should say so")
+        phone.locator(camp + "[data-nap=undo]").click()
+        everywhere("taking that back", "at=>document.querySelector(at+'[data-nap=sleep]')", camp)
+        app.locator("[data-nudge=off]:visible").click()
+        everywhere("turning off the weekly question", "()=>document.getElementById('thaw').hidden", None)
+        app.evaluate("location.hash='#office'")
+        app.locator("#floors [data-floor=ice]").click()
+        app.locator("#o-ice [data-nudge=on]").click()
+        everywhere("turning it on again", "()=>!document.getElementById('thaw').hidden", None)
+        app.locator("#cave .who").first.click()
+        app.locator("#o-card [data-k=pace] summary").click()
+        app.locator("#o-card [data-pace=free]").click()
+        everywhere("another pace", "()=>document.getElementById('thaw').hidden", None)
+        app.evaluate("location.hash='#dashboard'")
         phone.locator("#sky-night").evaluate("b=>b.click()")
         local.locator("#boss-lobster").evaluate("b=>b.click()")         # at the same time, on another device
         everywhere("night", "()=>document.documentElement.style.colorScheme==='dark'", None)
@@ -356,7 +383,7 @@ def check_floors(page, name, out):
             problems.append(f"{name}: {who} should wake up and talk in a box on the screen")
         problems += [f"{name}/{floor}: {wrong}" for wrong in page.evaluate(SIGNS)]
         page.screenshot(path=str(out / f"{name}-{floor}-card.png"))
-        more = page.locator("#o-card summary")
+        more = page.locator("#o-card summary").first
         if more.count():                            # the box grows upwards, and must not leave the page
             more.click()
             page.wait_for_timeout(200)
@@ -442,6 +469,94 @@ def check_life(browser, agents, out):
     if before != page.evaluate(where):
         problems.append("life: nobody should move for those who asked for less movement")
     page.context.close()
+    return problems
+
+
+def check_thaw(browser, agents, out):
+    """Once a week the page asks about at most three who lie under the ice, and does what the owner answers."""
+    problems, day, camp = [], 86400, "project:sample-camp"
+    today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    monday = (today + timedelta(days=7 - today.weekday())).timestamp()          # the next one, so that every sample is older
+
+    def visit(now, book=None, data=agents, width=1100, view="office"):
+        page = browser.new_context(viewport={"width": width, "height": 1000}, locale="en-US").new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: problems.append(f"ice: {error}"))
+        page.clock.set_fixed_time(datetime.fromtimestamp(now))
+        page.add_init_script(CALM)
+        page.add_init_script(FAKE % ("[]", json.dumps(sample.tasks()), '{type:"data",result:{payload:%s}}' % json.dumps(data)))
+        page.add_init_script("if(!localStorage.getItem('book'))localStorage.setItem('book',%s)" % json.dumps(json.dumps(book or {})))
+        page.goto((ROOT / "index.html").as_uri() + "#" + view)
+        page.wait_for_timeout(500)
+        return page
+    asked = lambda page: page.locator("#t-list article:has([data-nap=sleep])").evaluate_all("l=>l.map(e=>e.dataset.id).sort().join()")
+    lives = lambda page, who=camp: page.evaluate("who=>document.querySelector(`.iso [data-who='${who}']`)?.parentNode.id||''", who)
+    said = lambda v, at: {"n:" + camp: [1, {"v": v, "at": round(at)}]}
+    both, other = camp + ",task-two", "task-two"
+    quiet = {**agents, "sessions": [], "resting": {**agents["resting"], "list": [s for s in agents["resting"]["list"] if s["project"] == "sample-camp"]}}
+    resting = lambda *days: {**agents, "sessions": [], "resting": {"more": 0, "partial": False, "list": [
+        {"id": f"old-{i}", "title": "Old work", "project": f"old-{i}", "cwd": "", "last": monday - n * day, "count": 2} for i, n in enumerate(days)]}}
+    for what, now, book, data, who, floor in (
+            ("nobody was answered", 0, {}, quiet, both, "cave"),
+            ("the answer came on Thursday", 0, said("sleep", monday - 3.5 * day), quiet, both, "cave"),
+            ("the answer came on Saturday", 0, said("sleep", monday - 1.5 * day), quiet, other, "cave"),
+            ("the answer came this week", 2, said("sleep", monday + 3600), quiet, other, "cave"),
+            ("the next week begins", 7, said("sleep", monday + 3600), quiet, both, "cave"),
+            ("it was woken this week", 2, said("wake", monday + 3600), quiet, other, "homes"),
+            ("it was woken and nothing came of it", 14, said("wake", monday + 3600), quiet, both, "cave"),
+            ("it is done", 30, said("done", monday), quiet, other, ""),
+            ("it had news after it was done", 0, said("done", monday - 100 * day), quiet, both, "cave"),
+            ("the question is off", 0, {"l:ice": [1, "off"]}, quiet, "", "cave"),
+            ("its pace is once a month", 0, {"t:" + camp: [1, "month"]}, quiet, both, "cave"),
+            ("its pace is once a year", 0, {"t:" + camp: [1, "year"]}, quiet, other, "homes"),
+            ("someone lay down on Tuesday", 3, {}, resting(13), other, ""),
+            ("the Monday after that", 7, {}, resting(13), "project:old-0," + other, "")):
+        page = visit(monday + now * day + 8 * 3600, book, data)
+        if (asked(page), lives(page)) != (who, floor):
+            problems.append(f"ice: when {what}, the page asks about {asked(page) or 'nobody'} and {camp} is in {lives(page) or 'no room'}")
+        page.context.close()
+
+    page = visit(monday + 9 * 3600, data=resting(20, 30, 40, 50, 60), view="dashboard")
+    if asked(page).count(",") != 2:
+        problems.append(f"ice: at most three should be asked about, not {asked(page)}")
+    page.locator("#t-list [data-nap=sleep]").first.click()
+    page.reload()
+    page.locator("#t-list article").first.wait_for()
+    if asked(page).count(",") != 1 or page.locator("#t-list article").count() != 2:
+        problems.append("ice: an answer should count towards the three of that week")
+    page.context.close()
+
+    for name, width in (("computer", 1100), ("phone", 390)):
+        page = visit(monday + 9 * 3600, width=width, view="dashboard")
+        page.locator("#thaw").screenshot(path=str(out / f"ice-{name}-ask.png"))
+        card = page.locator(f"#t-list article[data-id='{camp}']")
+        card.locator("[data-nap=wake]").click()
+        page.locator("#t-list article[data-id=task-two] [data-nap=done]").click()
+        if "/projects/sample-camp" not in card.inner_text() or "won't come up again" not in page.locator("#t-list").inner_text():
+            problems.append(f"ice, {name}: an answer should say what happens next")
+        problems += [f"ice, {name}: {wrong}" for wrong in page.evaluate(SIGNS) + (page.evaluate(PHONE) if width <= 600 else [])]
+        page.locator("#thaw").screenshot(path=str(out / f"ice-{name}-answer.png"))
+        page.evaluate("location.hash='#office'")
+        page.locator("#floors [data-floor=ice]").click()
+        page.wait_for_timeout(600)
+        page.locator("#o-ice summary").click()
+        if lives(page) != "homes" or lives(page, other) or "Weekly tidy up" not in page.locator("#o-ice").inner_text():
+            problems.append(f"ice, {name}: whoever was woken should wait at home, and whoever is done should be listed below the ice")
+        page.locator("#o-ice [data-nap=undo]").click()
+        if lives(page, other) != "cave" or not page.locator("#floors .hot").count():
+            problems.append(f"ice, {name}: whoever is brought back should be under the ice, with a mark on the floor's button")
+        page.screenshot(path=str(out / f"ice-{name}-floor.png"), full_page=True)
+        page.locator("#floors [data-floor=home]").click()
+        page.locator("#homes [data-who='project:sample-album']").click()
+        page.locator("#o-card [data-k=pace] summary").click()
+        page.locator("#o-card [data-pace=day]").click()             # the box goes along to the other floor
+        page.wait_for_timeout(900)
+        box = page.locator("#o-card").bounding_box() or {"y": -1, "height": 0}
+        if lives(page, "project:sample-album") != "cave" or "Pace: every day" not in page.locator("#o-card").inner_text() or not 0 <= box["y"] <= 1000 - box["height"]:
+            problems.append(f"ice, {name}: a quicker pace should send a project under the ice sooner, and keep its box open")
+        problems += [f"ice, {name}, pace: {wrong}" for wrong in page.evaluate(SIGNS) + (page.evaluate(PHONE) if width <= 600 else [])]
+        page.screenshot(path=str(out / f"ice-{name}-pace.png"))
+        page.context.close()
     return problems
 
 
@@ -647,7 +762,7 @@ def main():
         jobs = {look[0]: pool.submit(check_look, look, online, drawn, out) for look in LOOKS}
         jobs.update(local=pool.submit(check_live, check_local, out), sync=pool.submit(check_live, check_sync),
                     crowd=pool.submit(check_live, check_crowd, agents, out), markup=pool.submit(check_live, check_markup, agents),
-                    life=pool.submit(check_live, check_life, agents, out))
+                    life=pool.submit(check_live, check_life, agents, out), ice=pool.submit(check_live, check_thaw, agents, out))
         for name, job in jobs.items():
             try:
                 problems += job.result()

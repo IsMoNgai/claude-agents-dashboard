@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English. It was called Claude agents dashboard until version 0.8.0.*
 
-**Latest version: 0.12.0.** See [what's new](CHANGELOG.md).
+**Latest version: 0.13.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -55,7 +55,15 @@ The office is one of four floors, joined by stairs. Pick a floor, and those abov
 - **Hospital**, on top: a bed and a screen with the health of each project, and its doctor. Doctors take the stairs to the office to talk with their team. Pick one to read its advice.
 - **Office**: today's work. Bosses and agents who have finished walk about and chat. Those at work, or waiting for you, stay at their desks.
 - **Homes**: a project without news for a day walks home. A scheduled task waits here between two runs. They sleep, and play with their little ones, who are only there for fun and stand for nothing.
-- **Under the ice**: projects without news for two weeks, and scheduled tasks that were paused and have missed two runs, after at least a week.
+- **Under the ice**: projects without news for two weeks, or for longer than the pace you chose, and scheduled tasks that were paused and have missed two runs, after at least a week.
+
+**Who should wake up?** Once a week the first page asks about those under the ice, at most three of them:
+
+- **Wake up** sends the project home for a week, to wait for you. On the local page this opens a new conversation in its folder with a first message filled in, which asks where you stopped and what one small next step is. Nothing is sent until you press send. Elsewhere you get the message to copy.
+- **Sleep on** leaves it where it is, until a later week.
+- **Done** takes it out of the town, and it does not come up again. It stays in a list below the ice, and comes back by itself if you work on it again.
+
+You can take an answer back, or turn the question off. Every project also has its own **pace**, in its speech box: every day, week, month or year, or whenever. A quicker pace sends it under the ice sooner, and "whenever" keeps it out. Scheduled tasks follow their own timetable.
 
 Pick someone at home or under the ice to see what they were working on and when. Write in one of the project's conversations, or start a new one, and they walk back to work by themselves.
 
@@ -127,7 +135,7 @@ A chat that says nothing for 30 minutes shows as quiet.
 
 A phone cannot reach your computer. In the Claude app on your computer, open the dashboard and turn on **Phone sync** at the bottom of the first page. The same dashboard on your phone then shows the same characters, charts and suggestions. It updates while the dashboard is open on the computer.
 
-Who you fired, your stars, suggestions, characters, and day or night are the same everywhere. The local page and the Claude app share them through a small file on your computer, `~/.claude/dashboard-choices.json`, even without phone sync. The Claude app passes them on to your phone. A change can take about 30 seconds to arrive. The language is chosen on each device.
+Who you fired, your stars, suggestions, characters, who you woke, the pace of each project, and day or night are the same everywhere. The local page and the Claude app share them through a small file on your computer, `~/.claude/dashboard-choices.json`, even without phone sync. The Claude app passes them on to your phone. A change can take about 30 seconds to arrive. The language is chosen on each device.
 
 It saves the titles of projects, conversations and agents, with up to 100 projects that rest at home or under the ice, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
 
@@ -163,7 +171,7 @@ The Help page shows which version you have. See [what's new](CHANGELOG.md), then
 
 - This repository holds code only. Your data is read live and is never saved into these files.
 - Check-ins, and phone sync if you turn it on, are saved in your own artifact's database. The rule above lets only you read them.
-- Your choices, with the titles of the work you fired, stay in `~/.claude/dashboard-choices.json`. Marking work as stopped there cannot stop anything on another device.
+- Your choices, with the titles of the work you fired and the names of projects you answered about, stay in `~/.claude/dashboard-choices.json`. Marking work as stopped there cannot stop anything on another device.
 - The name and folder of each project, and when you last used it, stay in `~/.claude/dashboard-projects.json`, also after its conversations were deleted. A project from a throwaway folder is named after its conversation. Nothing else you said is kept.
 - Check-up reports stay in `~/.claude/doctor` on your computer. The check-up searches the web, and is told never to put names, private code or file contents in a search.
 - `agent_monitor.py` only reads Claude Code's records, and never changes them. The local page answers this computer only.

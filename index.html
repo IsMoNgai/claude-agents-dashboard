@@ -67,7 +67,7 @@ svg.d{display:block;width:100%;height:auto}
 #leave figure{position:absolute;bottom:calc(12px + var(--bar));left:calc(3vw + var(--n)*min(230px,47vw));margin:0;width:min(220px,45vw);padding:8px 10px;text-align:center;overflow:hidden;background:var(--panel);color:var(--ink);border:3px solid var(--dim);border-radius:2px}
 #leave svg{animation:leave 8s steps(100) both}#leave figcaption{margin-top:6px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}.tiles>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;align-items:center}.tiles svg{width:44px;height:44px;grid-row:span 2}.tiles b{font-size:var(--h2,26px);line-height:1.1}
-@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}#overview .tank{margin-top:16px}#overview .tank>div{flex-basis:300px}#needs{margin-top:20px}#n-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}#n-list .card{border-left:8px solid var(--red);grid-template-columns:64px minmax(0,1fr) auto;gap:0 14px;padding:10px 14px;margin:0;align-items:center}.old{display:block;margin-top:12px;max-width:none}.old .card{padding-inline:0}#try{width:fit-content;max-width:100%}#try .line{gap:8px 20px}#n-list .card svg{max-width:64px;height:auto}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}#overview .tank{margin-top:16px}#overview .tank>div{flex-basis:300px}#needs{margin-top:20px}#n-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}#n-list .card{border-left:8px solid var(--red);grid-template-columns:64px minmax(0,1fr) auto;gap:0 14px;padding:10px 14px;margin:0;align-items:center}#thaw{margin-top:20px}#t-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:12px 0}#t-list .card{border-left:8px solid #3a87b1;grid-template-columns:64px minmax(0,1fr);gap:0 14px;padding:10px 14px;margin:0;align-items:center}#t-list .card>svg{max-width:64px;height:auto}#thaw .line{gap:4px 10px;justify-content:flex-start}#thaw .line{margin-top:8px}#thaw .line :is(button,a),#o-card .line :is(button,a){margin:0}#thaw .sign.line{margin:0;width:fit-content}#thaw p{overflow-wrap:anywhere}.old{display:block;margin-top:12px;max-width:none}.old .card{padding-inline:0}#try{width:fit-content;max-width:100%}#try .line{gap:8px 20px}#n-list .card svg{max-width:64px;height:auto}
 .ask{flex:1 1 100%;margin-top:6px}
 /* Those only hidden pace along the seabed with their box until they are hired back. The strip
    overlaps the bed, so that their feet touch the sand. */
@@ -166,6 +166,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 
 <div class="sign more" id="try" hidden></div>
 <div id="needs" hidden><h2 class="sign"><span class="t"><span lang="zh-HK">要你理</span><span lang="en">Needs you</span></span></h2><div id="n-list"></div></div>
+<div id="thaw" hidden><h2 class="sign"><span class="t"><span lang="zh-HK">邊個要叫醒？</span><span lang="en">Who should wake up?</span></span></h2><div id="t-list"></div><div class="sign line"><span class="t i"><span lang="zh-HK">佢哋瞓緊喺冰層。每星期最多問三個。</span><span lang="en">They sleep under the ice. At most three questions a week.</span></span><button class="quiet" type="button" data-nudge="off"><span class="t i"><span lang="zh-HK">唔好再問</span><span lang="en">Stop asking</span></span></button></div></div>
 <div id="stage"></div></section>
 <section class="band"><div class="sign"><h2><span class="t"><span lang="zh-HK">總結</span><span lang="en">Summary</span></span></h2></div><div class="pick" id="range" role="group" aria-label="時間範圍 Time range"><button class="pickb" type="button" data-days="1"><span class="t"><span lang="zh-HK">24 個鐘</span><span lang="en">24 hours</span></span></button><button class="pickb" type="button" data-days="7"><span class="t"><span lang="zh-HK">7 日</span><span lang="en">7 days</span></span></button><button class="pickb" type="button" data-days="30"><span class="t"><span lang="zh-HK">30 日</span><span lang="en">30 days</span></span></button></div><div class="card plain" id="overview" hidden></div><div class="card plain" id="ranking" hidden></div><div class="card plain" id="activity" hidden></div></section>
 <section class="band" id="chats"><div class="sign"><h2><span class="t"><span lang="zh-HK">Claude 對話</span><span lang="en">Claude chats</span></span></h2><p class="dim" id="k-note"><span class="t"><span lang="zh-HK">連接緊…</span><span lang="en">Connecting…</span></span></p></div><div class="list" id="k-list"></div></section>
@@ -232,7 +233,7 @@ code{font:inherit}button{font:inherit;min-height:44px;padding:8px 18px;border:0;
 #bite{position:absolute;left:0;bottom:calc(100% + 10px);width:min(320px,calc(100vw - 24px));text-align:left;padding:12px 16px;background:var(--panel);border:3px solid var(--ink);border-radius:2px}#bite .line{justify-content:flex-start}#bite button{margin:0}
 @keyframes sway2{50%{transform:translateY(3px)}}
 body.dragging{user-select:none;cursor:grabbing}
-#o-more{position:relative;z-index:2;margin:12px auto 0!important}
+#o-more,#o-ice{position:relative;z-index:2;margin:12px auto 0!important}#o-card .pick{gap:6px}#floors .hot{position:relative}#floors .hot::after{content:"!";position:absolute;right:-6px;top:-10px;min-width:22px;line-height:22px;text-align:center;background:#a00f24;color:#fff}
 @keyframes say{from{opacity:0;margin-top:9px}}@keyframes hop{50%{transform:translateY(-3px)}}
 /* The town has four floors, stacked like a building, and none of them ever moves. Pick one, and those
    above it turn nearly invisible; those below look out from under it, in the dark. */
@@ -253,7 +254,7 @@ body.dragging{user-select:none;cursor:grabbing}
 <section class="band room" id="town"><div class="sign" id="o-head"></div>
 <div class="pick" id="floors" role="group" aria-label="樓層 Floor"></div>
 <div id="stack"><div class="floor" data-floor="ward"><div class="iso" id="ward"></div><b class="level"></b></div><div class="floor" data-floor="office"><div class="iso" id="office"></div><b class="level"></b></div><div class="floor" data-floor="home"><div class="iso" id="homes"></div><b class="level"></b></div><div class="floor" data-floor="ice"><div class="iso" id="cave"></div><b class="level"></b></div></div>
-<div class="sign" id="o-more" hidden></div><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
+<div class="sign" id="o-more" hidden></div><div class="sign" id="o-ice" hidden></div><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
 </div>
 <div data-view="doctor" hidden>
 <section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">心心越多越健康。建議由你決定接受定跳過。</span><span lang="en">More hearts, better health. Accept or skip each suggestion.</span></span></p><p id="d-note"></p></div></div>
@@ -295,7 +296,7 @@ footer{margin-top:40px}#bed{position:relative;height:150px;overflow:hidden}
 button,a.go,summary{min-height:38px}button{padding:5px 14px}.pickb{min-height:38px;padding:4px 10px}button.quiet{padding:3px 10px;margin-top:4px}details{margin-top:2px}.pick{gap:6px;margin-top:8px}
 .card{grid-template-columns:52px minmax(0,1fr);gap:0 10px;padding:10px 12px;margin-top:8px}.list{margin-top:10px}.crew{margin:8px 0 0 -62px;gap:10px}.crew>div{grid-template-columns:52px minmax(0,1fr);gap:10px}.proj{margin-top:14px}
 .row{flex-wrap:nowrap}.row>details{flex:1 1 0;min-width:0}.row:has(>details[open]),.row:has(>.ask){flex-wrap:wrap}.row>details[open]{flex-basis:100%}
-#needs{margin-top:12px}#n-list{gap:8px;margin-top:8px}#n-list .card{grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;padding:6px 10px}
+#needs{margin-top:12px}#n-list{gap:8px;margin-top:8px}#n-list .card{grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;padding:6px 10px}#thaw{margin-top:12px}#t-list{gap:8px;margin:8px 0}#t-list .card{grid-template-columns:40px minmax(0,1fr);gap:0 10px;padding:6px 10px}
 /* Two teams side by side. The agents show their jobs; what each one does is in the list below. */
 #stage{gap:14px 10px;margin-top:14px;min-height:0}.team{width:calc(50% - 5px)}#stage .boss{width:96px}#stage .boss figcaption{width:max-content;max-width:min(170px,45vw);position:relative;left:50%;transform:translateX(-50%)}
 .under{gap:8px 4px;margin-top:8px;padding-top:8px;width:100%}#stage .under figure{width:64px}#stage .under svg{max-width:52px;margin:auto}#stage figcaption{padding:3px 6px;margin-top:4px}#stage .under figcaption{padding:1px 2px;font-size:12px;width:max-content;max-width:100%;margin-inline:auto}#stage .under b{display:none}
@@ -513,6 +514,10 @@ let days=7;try{const v=+localStorage.getItem("days");if([1,7,30].includes(v))day
 const lately=()=>days===1?["最近 24 個鐘","in the last 24 hours"]:[`最近 ${days} 日`,`in the last ${days} days`];
 // Firing takes someone off the screen, and nothing more: this page can only look, so the work goes on.
 let fired={};try{const v=JSON.parse(localStorage.getItem("fired")||"{}");if(v&&typeof v==="object"&&!Array.isArray(v))fired=v}catch{}
+// What the owner answered about a boss under the ice, {v: wake, sleep or done, at: when}, and how often each project is
+// normally worked on. nudge is "off" if the page should not ask. PACE: after how many days without news it is under the ice.
+let naps={},paces={},nudge="";
+const PACE={day:[3,"每日","Every day"],week:[14,"每星期","Every week"],month:[45,"每個月","Every month"],year:[400,"每年","Every year"],free:[1/0,"冇所謂","Whenever"]};
 // The boss who speaks for a conversation in the town: one for each project. A chat without a project has its own.
 const bossOf=s=>s.chat&&(!s.project||s.project==="claude.ai")?s.id:"project:"+nameOf(s),hidden=s=>!!(fired[s.id]||fired[bossOf(s)]);
 const staff=l=>(l||[]).filter(s=>!hidden(s)).map(s=>{const agents=s.agents.filter(a=>!fired[s.id+"/"+a.id]),x={...s,agents};x.wait=waiting(x);return x});
@@ -633,7 +638,8 @@ function alertNew(l){
   if(told){now.forEach((x,k)=>{if(!told.has(k))news.push([say1(x[2]),x[1]])});
     busyBefore.forEach((title,id)=>{const s=S.code.find(x=>x.id===id);if(s&&!busy.has(id)&&s.status==="done"&&!hidden(s))news.push([say1(["做完喇","Finished"]),title])})}
   told=now;busyBefore=busy;document.title=(l.length?`(${l.length}) `:"")+"Krilltown";
-  if(alerts&&canAlert()&&Notification.permission==="granted")news.slice(0,3).forEach(([title,body])=>{try{new Notification(title,{body,tag:title+body})}catch{}})}
+  popUp(news)}
+const popUp=news=>{if(alerts&&canAlert()&&Notification.permission==="granted")news.slice(0,3).forEach(([title,body])=>{try{new Notification(title,{body,tag:title+body})}catch{}})};
 function drawAlerts(){
   const box=$("alerts");box.hidden=!canAlert();if(box.hidden)return;const no=Notification.permission==="denied",on=alerts&&Notification.permission==="granted";
   box.innerHTML=`<div class="line"><span>${on?T("電腦通知：開緊","Computer alerts: on",1):T("電腦通知：未開","Computer alerts: off",1)}</span>${no?"":`<button class="quiet" type="button">${on?T("關閉","Turn off",1):T("開啟","Turn on",1)}</button>`}</div><p class="dim">${no?T("瀏覽器封鎖咗通知，要喺網站設定改返。","The browser blocks alerts for this page. Change it in the site settings."):T("做完、等你答或者撞上限就彈提示。要開住呢頁。","Tells you when work finishes, needs you or hits a limit. Keep this page open.")}</p>`}
@@ -710,8 +716,11 @@ function advice(p){return p.report.tips.map((t,i)=>picks[tipId(p,t.title)]?.v===
 // folder and the request filled in. The owner still presses send, so nothing starts by itself.
 function start(p,zh,en){
   const s=p.sessions.map(id=>(S.code||[]).find(x=>x.id===id)).filter(x=>x?.cwd).sort((a,b)=>b.last-a.last)[0];if(!window.LIVE||!S.live||!s)return"";
-  const folder=s.cwd.split(/[\\/]\.claude[\\/]worktrees[\\/]/)[0],link=(q,label)=>`<a class="go" href="claude://code/new?q=${encodeURIComponent(q.slice(0,9000))}&amp;folder=${encodeURIComponent(folder)}">${label}</a>`;
-  return T(link(zh,"開始做"),link(en,"Start"),1)}
+  return opens(rootOf(s.cwd),zh,en,"開始做","Start")}
+const rootOf=cwd=>cwd.split(/[\\/]\.claude[\\/]worktrees[\\/]/)[0];
+function opens(folder,zh,en,a,b,more=""){
+  const link=(q,label)=>`<a class="go" ${more}href="claude://code/new?q=${encodeURIComponent(q.slice(0,9000))}&amp;folder=${encodeURIComponent(folder)}">${label}</a>`;
+  return T(link(zh,a),link(en,b),1)}
 // The check-up command, with the owner's low marks so the doctor starts from what went wrong.
 const named=key=>{const[id,job]=key.split("|"),s=(S.code||[]).find(x=>x.id===id);return s?.jobs?.find(j=>j.id===job)?.ask||s?.title||"?"};
 function follow(p){
@@ -790,24 +799,26 @@ const TIDY={
   f:v=>({name:cut(firedName(v),120),role:cut(v?.role,20),...(v?.stopped===true?{stopped:true}:{}),...(v?.eaten===true?{eaten:true}:{})}),
   p:v=>v?.v==="yes"||v?.v==="no"?{v:v.v,...pair(v)}:null,
   r:v=>cleanRates({x:v}).x||null,
-  l:(v,k)=>k==="sky"?["light","dark"].includes(v)?v:null:k==="cast"&&plain(v)&&(v.boss==="chain"||Object.hasOwn(every,v.boss))&&(v.crew==="chain"||Array.isArray(v.crew)&&v.crew.length)?{boss:v.boss,crew:v.crew==="chain"?"chain":v.crew.filter(x=>typeof x==="string"&&Object.hasOwn(every,x)).slice(0,60)}:null};
-const tidy=(k,x)=>{if(!/^[fprl]:[^]{1,300}$/.test(k)||!Array.isArray(x)||!Number.isInteger(x[0])||x[0]<1)return null;if(x[1]===null)return[x[0],null];const v=TIDY[k[0]](x[1],k.slice(2));return v&&!(Array.isArray(v.crew)&&!v.crew.length)?[x[0],v]:null};
+  n:v=>["wake","sleep","done"].includes(v?.v)&&num(v.at)>0?{v:v.v,at:Math.round(v.at)}:null,
+  t:v=>typeof v==="string"&&Object.hasOwn(PACE,v)?v:null,
+  l:(v,k)=>k==="ice"?v==="off"?v:null:k==="sky"?["light","dark"].includes(v)?v:null:k==="cast"&&plain(v)&&(v.boss==="chain"||Object.hasOwn(every,v.boss))&&(v.crew==="chain"||Array.isArray(v.crew)&&v.crew.length)?{boss:v.boss,crew:v.crew==="chain"?"chain":v.crew.filter(x=>typeof x==="string"&&Object.hasOwn(every,x)).slice(0,60)}:null};
+const tidy=(k,x)=>{if(!/^[fprlnt]:[^]{1,300}$/.test(k)||!Array.isArray(x)||!Number.isInteger(x[0])||x[0]<1)return null;if(x[1]===null)return[x[0],null];const v=TIDY[k[0]](x[1],k.slice(2));return v&&!(Array.isArray(v.crew)&&!v.crew.length)?[x[0],v]:null};
 const tidyBook=b=>Object.fromEntries(Object.entries(plain(b)?b:{}).map(([k,x])=>[k,tidy(k,x)]).filter(([,x])=>x));
 const wins=(a,b)=>!b||a[0]>b[0]||a[0]===b[0]&&JSON.stringify(a[1])>JSON.stringify(b[1]);
 const trim=b=>Object.fromEntries(Object.entries(b).sort(([a,x],[b,y])=>y[0]-x[0]||(a<b?-1:1)).slice(0,800));
 let book={};
 const file={send:null,theirs:null,text:"",at:0};
-const looks=()=>({...(sky?{"l:sky":sky}:{}),...(book["l:cast"]||cast.boss!=="chain"||cast.crew!=="chain"?{"l:cast":cast}:{})});
+const looks=()=>({...(sky?{"l:sky":sky}:{}),...(nudge?{"l:ice":nudge}:{}),...(book["l:cast"]||cast.boss!=="chain"||cast.crew!=="chain"?{"l:cast":cast}:{})});
 const keep=()=>{try{localStorage.setItem("book",JSON.stringify(book))}catch{}};
 // Compare what is on the screen with the book, and write down what is different.
 function jot(at=Date.now()){
-  const now={...looks()};for(const[t,l]of[["f",fired],["p",picks],["r",rates]])for(const[k,v]of Object.entries(l))now[t+":"+k]=v;
+  const now={...looks()};for(const[t,l]of[["f",fired],["p",picks],["r",rates],["n",naps],["t",paces]])for(const[k,v]of Object.entries(l))now[t+":"+k]=v;
   for(const k of new Set([...Object.keys(now),...Object.keys(book)])){const x=tidy(k,[Math.max(at,(book[k]?.[0]||0)+1),now[k]??null]);if(x&&!same(x[1],book[k]?.[1]??null))book[k]=x}
   book=trim(book);keep()}
 // Put the book on the screen, oldest choice first.
 function unpack(){
-  const lists={f:{},p:{},r:{}};for(const[k,[,v]]of Object.entries(book).reverse())if(v&&lists[k[0]])lists[k[0]][k.slice(2)]=v;
-  fired=lists.f;picks=lists.p;rates=lists.r;
+  const lists={f:{},p:{},r:{},n:{},t:{}};for(const[k,[,v]]of Object.entries(book).reverse())if(v&&lists[k[0]])lists[k[0]][k.slice(2)]=v;
+  fired=lists.f;picks=lists.p;rates=lists.r;naps=lists.n;paces=lists.t;nudge=book["l:ice"]?.[1]||"";
   if(book["l:sky"]){sky=book["l:sky"][1]||"";drawSky()}
   if(book["l:cast"])Object.assign(cast,structuredClone(book["l:cast"][1]||{boss:"chain",crew:"chain"}));try{localStorage.setItem("sky",sky)}catch{}}
 // Take what is newer from another copy. True if that copy lacks something this one has.
@@ -829,7 +840,7 @@ function fileChoices(){
   if(text==="{}"||text===file.text&&Date.now()-file.at<5000)return;
   file.text=text;file.at=Date.now();file.send(news).catch(()=>{})}
 function readFile(theirs){if(!plain(theirs))return;const before=book;file.theirs=tidyBook(theirs);merge(file.theirs);if(book!==before&&!same(book,before))shareChoices();fileChoices()}
-setInterval(()=>{share();drawPhone()},60000);
+setInterval(()=>{share();drawPhone();drawThaw()},60000);
 function drawPhone(){
   if(S.demo){$("share").hidden=true;return}
   const d=phone.data,ready=phone.on&&Array.isArray(d?.code)&&Array.isArray(d.projects),age=ready?(Date.now()-Date.parse(d.updated))/1000:0;
@@ -864,12 +875,12 @@ function example(){
   const trip=L("示範：旅行計劃","Example: trip plan");
   S.resting=[["d",trip,L("揀酒店","Choose a hotel"),3,4],["e",L("示範：相簿","Example: photo album"),L("執好舊相","Sort the old photos"),6,1],["f",L("示範：求職季","Example: job hunt"),L("寄暑期工申請","Apply for summer jobs"),93,7]].map(([id,project,title,d,count])=>({id:"example-"+id,project,title,cwd:"",last:now-d*DAY,count}));S.restingMore=0;where={["project:"+trip]:["office",3]};   // so that one goes home while you watch
   const time=t=>new Date((now+t)*1000).toISOString(),ok=t=>({status:"SUCCEEDED",fired_at:time(t),finished_at:time(t+60)});
-  S.made=[["m",L("示範：朝早新聞","Example: morning news"),true,"0 7 * * *",-7200,79200],["n",L("示範：每週大掃除","Example: weekly clean-up"),true,"0 10 * * 6",-4*DAY,3*DAY],["o",L("示範：溫書提醒","Example: study reminder"),false,"30 18 * * 2,4",-12*DAY]].map(([id,name,enabled,cron_expression,ran,next])=>({id:"example-"+id,name,enabled,cron_expression,last_run:ok(ran),next_run_at:next&&time(next)}));
+  S.made=[["m",L("示範：朝早新聞","Example: morning news"),true,"0 7 * * *",-7200,79200],["n",L("示範：每週大掃除","Example: weekly clean-up"),true,"0 10 * * 6",-4*DAY,3*DAY],["o",L("示範：溫書提醒","Example: study reminder"),false,"30 18 * * 2,4",-20*DAY]].map(([id,name,enabled,cron_expression,ran,next])=>({id:"example-"+id,name,enabled,cron_expression,last_run:ok(ran),next_run_at:next&&time(next)}));
   S.code.forEach(s=>s.wait=waiting(s))}
 function tryOut(on){
   only="";asking=null;
-  if(on){kept={fired,picks,rates};fired={};picks={};rates={"example-b":{n:5,why:[]},"example-c":{n:4,why:[]},"example-a":{n:2,why:["cost"]}};S.demo=true;S.live=S.remote=S.canStop=false;example();note("c-note");$("hint").hidden=true}
-  else{({fired,picks,rates}=kept);S.demo=false;where=S.made=null;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
+  if(on){kept={fired,picks,rates,naps,paces,nudge};fired={};picks={};naps={};paces={};nudge="";rates={"example-b":{n:5,why:[]},"example-c":{n:4,why:[]},"example-a":{n:2,why:["cost"]}};S.demo=true;S.live=S.remote=S.canStop=false;example();note("c-note");$("hint").hidden=true}
+  else{({fired,picks,rates,naps,paces,nudge}=kept);S.demo=false;where=S.made=null;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
   if(S.code)drawCode();drawDoctor();drawFired();drawPhone();hero()}
 function drawTry(){
   const box=$("try");box.hidden=!S.demo&&(!tried||!!S.code?.length||!!S.chats?.length);
@@ -981,12 +992,12 @@ function stairs(a,b,wide,step,n){
     down:[-1,...Array(N).keys()].map(k=>{const p=from+k*6+(k<0?8:3),h=k<0?0:z(k);return left?[p,a.J+7,h]:[a.I+7,p,h]})}}
 addEventListener("resize",()=>{if(inOffice())drawOffice()});
 // Where a boss is depends on how long ago it last said something: at a desk for a day, then at home,
-// and after two weeks under the ice. Any news brings it back to its desk at the next refresh.
-const DAY=86400,WINTER=14*DAY,idle=s=>Date.now()/1000-s.last,atDesk=s=>idle(s)<DAY;
+// and under the ice once it has rested longer than its pace allows, two weeks unless the owner chose another. Any news brings it back to its desk at the next refresh.
+const DAY=86400,idle=s=>Date.now()/1000-s.last,atDesk=s=>idle(s)<DAY;
 const FLOORS={ward:[["醫院","Hospital"],["每個 project 有自己嘅醫生蝦。佢哋會行樓梯落辦公室，同跟開嗰隊傾偈。","Every project has its own doctor shrimp. They take the stairs to the office to talk with their team."]],
   office:[["辦公室","Office"],["每個 project 一隻老細。撳佢，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。","One boss for each project. Pick one and they wake up and tell you what they are doing. Drag them to the shark or the submarine."]],
   home:[["屋企","Homes"],["一日冇郁過嘅 project，同等緊下次開工嘅定時任務。有新對話，佢就返工。","Projects without news for a day, and scheduled tasks between two runs. A new message brings them back to work."]],
-  ice:[["冰底","Under the ice"],["兩個禮拜冇郁過嘅 project，同停咗好耐嘅定時任務。有新對話，佢就返工。","Projects without news for two weeks, and scheduled tasks that were paused long ago. A new message brings them back to work."]]};
+  ice:[["冰底","Under the ice"],["太耐冇郁嘅 project（預設兩個星期），同停咗好耐嘅定時任務。有新對話，佢就返工。","Projects without news for too long, two weeks unless you chose another pace, and scheduled tasks that were paused long ago. A new message brings them back to work."]]};
 // Everyone who lives in the town: a boss for each project, who speaks for all its conversations, and one
 // for each scheduled task. lead is the conversation that needs the owner most, or else the newest.
 const urgent=s=>atDesk(s)?s.needs?3:s.status==="running"?2:s.wait?1:0:0,atWork=s=>s.all.filter(x=>x.status==="running"||x.wait);
@@ -1006,7 +1017,50 @@ const made=()=>(S.demo?S.made:S.tasks)||[],duties=()=>made().filter(t=>!fired[t.
 const shifts=()=>duties().filter(t=>t.enabled||!/fired/.test(t.ended_reason||"")).map(t=>{const state=taskState(t)[0];   // a task for one time is gone once it is done
   return{id:t.id,title:t.name,task:t,state,status:state==="run"?"running":"done",agents:[],all:[],cwd:"",last:(Date.parse(t.last_run?.fired_at||t.last_fired_at)||0)/1000}});
 // A task that is on stays at home between two runs. One that was paused goes under the ice after it has missed two, and at least a week.
-const floorOf=s=>s.state==="run"||s.state==="bad"||atDesk(s)?"office":idle(s)>=(s.task?s.state==="off"?Math.max(7,2*beat(s.task))*DAY:1/0:WINTER)?"ice":"home";
+const mayRest=s=>s.task?s.task.enabled?1/0:Math.max(7,2*beat(s.task))*DAY:(PACE[paces[s.id]]||PACE.week)[0]*DAY;
+// The owner's answer counts until there is news. Whoever was woken waits at home for a week. Whoever is done lives on no floor.
+const nap=(s,v)=>naps[s.id]?.v===v&&naps[s.id].at>=s.last,AWAIT=7*DAY;
+const floorOf=s=>s.state==="run"||s.state==="bad"||atDesk(s)?"office":s.task?.enabled?"home":nap(s,"done")?"done":idle(s)<mayRest(s)||nap(s,"wake")&&Date.now()/1000-naps[s.id].at<AWAIT?"home":"ice";
+// Once a week the page asks about those under the ice: at most three, counting those already answered, and only
+// whoever lay there on Monday, so that nothing new comes up in between. An answer from Friday on also covers the next week.
+const monday=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d/1000};
+function asked(all){
+  if(nudge==="off")return[];const from=monday(),said=s=>naps[s.id]?.at||0;
+  return all.filter(s=>floorOf(s)==="ice"&&s.last+mayRest(s)<=from&&said(s)+(naps[s.id]?.v==="wake"?AWAIT:3*DAY)<=from).sort((a,b)=>said(a)-said(b)||b.last-a.last).slice(0,Math.max(0,3-Object.values(naps).filter(n=>n.at>=from).length))}
+const everyone=()=>[...shifts(),...bosses()].sort((a,b)=>b.last-a.last);
+// The first message for a project that is picked up again. It asks for the next step, and for nothing to be changed yet.
+const hello=s=>{const t=!s.task&&!s.gone&&s.id!==s.lead.id?cut(s.lead.title,70):"";return[`我想做返呢個 project。${t?`上次做到「${t}」。`:""}睇下檔案同最近嘅紀錄，用幾句話我知上次做到邊、仲差啲乜，同埋今日可以做嘅第一小步。未好改任何嘢，等我答咗先。`,`I want to pick this project up again.${t?` We last worked on "${t}".`:""} Look at the files and the recent history, then tell me in a few sentences where we stopped, what is left, and one small first step for today. Change nothing until I answer.`]};
+const placeOn=s=>rootOf(s.all?.find(x=>!x.chat&&x.cwd)?.cwd||""),canOpen=s=>!!window.LIVE&&S.live&&!!placeOn(s);
+const napButton=(s,v,zh,en,quiet=" class=\"quiet\"")=>`<button${quiet} type="button" data-nap="${v}" data-id="${esc(s.id)}">${T(zh,en,1)}</button>`;
+const wakeButton=s=>canOpen(s)?opens(placeOn(s),...hello(s),"叫醒","Wake up",`data-nap="wake" data-id="${esc(s.id)}" `):napButton(s,"wake","叫醒","Wake up","");
+// How to start work with someone who was woken. Only the local page can open a conversation by itself.
+function howTo(s){
+  if(s.task)return`<p>${T('去 <a href="https://claude.ai/code/routines">claude.ai 嘅定時任務</a>開返佢。','Turn it on again under <a href="https://claude.ai/code/routines">scheduled tasks</a> on claude.ai.')}</p>`;
+  if(s.chat)return`<p>${T("去 claude.ai 開返嗰個對話。","Open that chat again on claude.ai.")}</p>`;
+  const[zh,en]=hello(s),at=placeOn(s);
+  return canOpen(s)?`<div class="line">${opens(at,zh,en,"開工","Start work")}</div>`:S.remote?`<p>${T("返到電腦，喺佢個資料夾開新對話就得。","Back at your computer, start a new conversation in its folder.")}</p>`:`<p>${T(`喺 Claude Code 揀${at?`資料夾 ${esc(at)}`:"佢個資料夾"}，再貼上開場白。`,`In Claude Code, choose ${at?`the folder ${esc(at)}`:"its folder"} and paste the first message.`)}</p><button class="quiet" type="button" data-zh="${esc(zh)}" data-en="${esc(en)}">${T("複製開場白","Copy the first message",1)}</button>`}
+// The question on the first page. replied: who was answered since this page was opened, and what was there before, so that a slip can be taken back.
+const replied=new Map();let week=monday();
+function drawThaw(){
+  const all=everyone(),ask=new Set(asked(all).map(s=>s.id)),l=all.filter(s=>ask.has(s.id)||naps[s.id]&&(nap(s,"wake")&&floorOf(s)==="home"||replied.has(s.id)&&floorOf(s)!=="office")),box=$("thaw");
+  if(week!==monday()){week=monday();if(ask.size&&!S.demo)popUp([[say1(["邊個要叫醒？","Who should wake up?"]),all.filter(s=>ask.has(s.id)).map(s=>s.title).join(", ")]])}
+  box.hidden=!l.length;
+  const html=l.map(s=>{const v=ask.has(s.id)?"":naps[s.id].v,past=span(idle(s)),undo=replied.has(s.id)?napButton(s,"undo","收回","Undo"):"";
+    return`<article class="card" data-id="${esc(s.id)}">${offDuty(s,v==="wake"?"":"rest")}<div><h3 class="clamp one">${esc(s.title)}</h3><p class="dim clamp one">${facts(s.last?T(`${past[0]}冇郁`,`${past[1]} without news`,1):T("未開過工","Never at work",1),s.task?T("停咗嘅定時任務","Paused task",1):s.gone||s.id===s.lead.id?"":T(`上次做到「${esc(cut(s.lead.title,70))}」`,`last: ${esc(cut(s.lead.title,70))}`,1))}</p>${
+      v==="wake"?`<p>${T("起咗身，等緊你開工。","Awake, and waiting for you to start.")}</p>${howTo(s)}${undo&&`<div class="line">${undo}</div>`}`:v?`<div class="line"><span>${v==="done"?T("完成咗，唔會再問。","Done. It won't come up again.",1):T("好，佢繼續瞓。","All right, it sleeps on.",1)}</span>${undo}</div>`
+      :`<div class="line">${wakeButton(s)}${napButton(s,"sleep","繼續瞓","Sleep on")}${napButton(s,"done","完成","Done")}</div>`}</div></article>`}).join("");
+  if(box.said!==html)$("t-list").innerHTML=box.said=html}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-nap],[data-pace],[data-nudge]");if(!b)return;const{nap:v,pace,nudge:on,id}=b.dataset,picked=room.pick===id;
+  const act=()=>{
+    if(on)nudge=on==="off"?on:"";
+    else if(pace)pace==="week"?delete paces[id]:paces[id]=pace;
+    else if(v==="undo"){const was=replied.get(id);replied.delete(id);if(was)naps[id]=was;else delete naps[id]}
+    else{if(!replied.has(id))replied.set(id,naps[id]||null);naps[id]={v,at:Math.round(Date.now()/1000)};if(v==="wake")stir(id)}
+    // Whoever was picked keeps talking, also when the answer sends them to another floor.
+    const s=picked&&everyone().find(x=>x.id===id),to=s&&floorOf(s);if(floors[to]&&to!==room.floor){if(where)delete where[id];ride(to);room.pick=id}
+    saveChoices();if(picked)bring()};
+  b.href?setTimeout(act):act()});      // a link has to open first
 // Puts a list of bosses on a floor: a place for each, which they keep for as long as they are here.
 function settle(kind,all,info){
   const f=floors[kind],most=plan().most,need=ROOMS.slice(0,most).findIndex(([c,r])=>c*r>=all.length),[cols,rows]=ROOMS[f.size=Math.min(most-1,Math.max(f.size,need<0?most:need))];
@@ -1041,8 +1095,8 @@ function stand(v){
   if(v.tag){v.tag.hidden=v.picked;put2(v.tag,f,at,1,[0,2-svg.height]);v.tag.style.removeProperty("z-index")}}
 function drawOffice(){
   if(!inOffice()){for(const f of Object.values(floors))f.size=0;room.floor="office";room.pick="";return}
-  const live=s=>s.status==="running"||s.wait||s.needs||s.state==="bad"?1:0,all={office:[],home:[],ice:[]};
-  [...shifts(),...bosses()].sort((a,b)=>b.last-a.last).forEach(s=>all[floorOf(s)].push(s));all.office.sort((a,b)=>live(b)-live(a)||b.last-a.last);
+  const live=s=>s.status==="running"||s.wait||s.needs||s.state==="bad"?1:0,all={office:[],home:[],ice:[],done:[]},town=everyone(),ask=new Set(asked(town).map(s=>s.id));
+  town.forEach(s=>all[floorOf(s)].push(s));all.office.sort((a,b)=>live(b)-live(a)||b.last-a.last);
   // Six offices, houses and dens or more, whether or not anyone is in. A floor shrinks only once the page has been left.
   const teams=settle("office",all.office,s=>(s?.agents.length||0)>2?plan().seats.length:2),desk=new Map();
   teams.forEach(s=>{const bay=floors.office.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,plan().seats.length);
@@ -1052,31 +1106,37 @@ function drawOffice(){
   const docs=(S.projects||[]).filter(p=>p.sessions.length||p.report).map(p=>({id:"doc:"+p.name,title:p.name,p,...keyPoint(p)})),duty=settle("ward",docs,d=>d?d.health+1:0),shown={office:teams.length,ward:duty.length};
   people("ward",new Map(duty.map(s=>{const n=floors.ward.seats.indexOf(s.id);return[s.id,{s,n,doc:s.p.kind||"general",ids:s.p.sessions,health:s.health,at:wardAt(n),k:-1,name:s.title,st:s.verdict==="none"&&!s.p.report?"":"run"}]})));
   for(const kind of["home","ice"]){const list=settle(kind,all[kind],s=>s?kind==="home"?kidsOf(s.id):1:0);shown[kind]=list.length;
-    people(kind,new Map(list.map(s=>{const n=floors[kind].seats.indexOf(s.id);return[s.id,{s,off:1,n,at:bedAt(n,kind==="home"?12:4),k:-1,name:s.title,st:"rest"}]})))}
+    people(kind,new Map(list.map(s=>{const n=floors[kind].seats.indexOf(s.id);return[s.id,{s,off:1,n,at:bedAt(n,kind==="home"?12:4),k:-1,name:s.title,hot:ask.has(s.id),st:"rest"}]})))}
   // The signs: how many are on each floor, and what the chosen one is.
   const total={ward:docs.length,office:all.office.length,home:all.home.length,ice:all.ice.length+(S.restingMore||0)},now=room.floor,[title,text]=FLOORS[now];
   const say=(el,html)=>{if(el.said!==html)el.innerHTML=el.said=html};
   say($("o-head"),`<h2>${T(...title)}</h2><p class="dim">${T(...text)}</p>`);
   if(!$("floors").children.length)$("floors").innerHTML=Object.keys(FLOORS).map(k=>`<button class="pickb" type="button" data-floor="${k}"></button>`).join("");
-  for(const b of $("floors").children){const k=b.dataset.floor;b.setAttribute("aria-pressed",k===now);say(b,T(`${FLOORS[k][0][0]} ${total[k]}`,`${FLOORS[k][0][1]} ${total[k]}`,1));say(floors[k].el.lastElementChild,T(...FLOORS[k][0],1))}
+  for(const b of $("floors").children){const k=b.dataset.floor;b.setAttribute("aria-pressed",k===now);b.classList.toggle("hot",k==="ice"&&ask.size>0);say(b,T(`${FLOORS[k][0][0]} ${total[k]}`,`${FLOORS[k][0][1]} ${total[k]}`,1));say(floors[k].el.lastElementChild,T(...FLOORS[k][0],1))}
   stackUp();moved();
+  $("o-ice").hidden=now!=="ice";
+  if(now==="ice")say($("o-ice"),`<div class="line"><span>${nudge?T("每星期提醒：熄咗","Weekly question: off",1):T("每星期提醒：開緊，最多問三個","Weekly question: on, at most three",1)}</span><button class="quiet" type="button" data-nudge="${nudge?"on":"off"}">${nudge?T("開啟","Turn on",1):T("關閉","Turn off",1)}</button></div>${all.done.length?`<details data-k="finished"${open.has("finished")?" open":""}><summary>${T(`已完成 ${all.done.length} 個`,`${all.done.length} done`,1)}</summary>${all.done.map(s=>`<div class="line"><span class="clamp">${esc(s.title)}</span>${napButton(s,"undo","放返入嚟","Bring back")}</div>`).join("")}</details>`:""}`);
   const extra=total[now]-shown[now];$("o-more").hidden=!extra;
   if(extra)say($("o-more"),now==="office"?T(`仲有 ${extra} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(extra,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1):now==="ward"?T(`仲有 ${extra} 個醫生，<a href="#doctor">喺醫生頁睇晒</a>`,`${count(extra,"more doctor")}, <a href="#doctor">all on the Doctor page</a>`,1):`<details data-k="left"${open.has("left")?" open":""}><summary>${T(`仲有 ${extra} 隻瞓緊`,`${extra} more asleep`,1)}</summary><p>${all[now].slice(shown[now]).map(s=>esc(s.title)).join(" · ")}</p></details>`);
   drawCard()}
 const talks=n=>T(`${n} 個對話`,count(n,"conversation"),1);
+// How often a project is normally worked on, in its speech box. A scheduled task has its timetable for that.
+function pacer(s){const now=PACE[paces[s.id]]?paces[s.id]:"week",[n,...name]=PACE[now];
+  return`<details data-k="pace"${open.has("pace")?" open":""}><summary>${T("節奏："+name[0],"Pace: "+name[1].toLowerCase(),1)}</summary><p class="dim">${n<1e3?T(`${n} 日冇郁，我就落冰層。`,`After ${n} days without news I go under the ice.`):T("幾耐冇郁都得，我唔會落冰層。","However long it takes, I stay out of the ice.")}</p><div class="pick">${Object.entries(PACE).map(([k,p])=>`<button class="pickb" type="button" data-pace="${k}" data-id="${esc(s.id)}" aria-pressed="${k===now}">${T(p[1],p[2],1)}</button>`).join("")}</div></details>`}
 // What whoever was picked says, in a box over their head.
 function drawCard(){
   const p=standing(room.pick),card=$("o-card");card.hidden=!p;if(!p){room.pick="";room.card=card.innerHTML="";return}
   const x=p.a||p.s,text=x.text?" "+esc(x.text):"",ask=!p.a&&Object.hasOwn(SAYS,p.s.needs)&&SAYS[p.s.needs],close=`<button class="quiet" type="button" data-more="">${T("閂咗佢","Close",1)}</button>`,details=`<button class="quiet" type="button" data-more="${esc(p.s.id)}">${T("詳情","Details",1)}</button>`;
+  const lives=p.doc||p.a?"":floorOf(p.s),up=lives==="home"&&nap(p.s,"wake"),moves=lives==="ice"?wakeButton(p.s)+napButton(p.s,"done","完成","Done"):lives==="home"&&!p.s.task?.enabled?napButton(p.s,"done","完成","Done"):"";
   let html;
   if(p.doc){const d=DOCTORS[p.doc]||DOCTORS.general,m=p.s.point;
     html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${T(d[0][0]+" · "+d[1][0],d[0][1]+" · "+d[1][1],1)}</p>${hearts(p.health)}<p class="clamp says">${T(esc(m.zh),esc(m.en),1)}</p><div class="line">${details}${close}</div>`}
   else if(p.s.task){const t=p.s.task,past=span(idle(p.s)),next=at(t.next_run_at);
-    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${T("定時任務","Scheduled task",1)}${p.s.last?" · "+T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1):""}</p><p class="says">${p.s.state==="run"?T("我開緊工。","I'm at work.",1):p.s.state==="bad"?T("我上次開工失敗咗，去睇下出咗咩事。","My last run failed. Please see what went wrong.",1):t.enabled?next[0]?T(`我等緊下次開工：${next[0]}。`,`I'm waiting for my next run: ${next[1]}.`,1):T("我等緊下次開工。","I'm waiting for my next run.",1):T("我俾人暫停咗，唔會自己開工。想我返工，就去 claude.ai 嘅定時任務開返我。","I was paused, so I won't start by myself. To bring me back, turn me on again under scheduled tasks on claude.ai.",1)}</p><div class="line">${S.demo?"":details}${fireButton(p.s.id,p.name)}${close}</div>`}
+    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${T("定時任務","Scheduled task",1)}${p.s.last?" · "+T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1):""}</p><p class="says">${p.s.state==="run"?T("我開緊工。","I'm at work.",1):p.s.state==="bad"?T("我上次開工失敗咗，去睇下出咗咩事。","My last run failed. Please see what went wrong.",1):t.enabled?next[0]?T(`我等緊下次開工：${next[0]}。`,`I'm waiting for my next run: ${next[1]}.`,1):T("我等緊下次開工。","I'm waiting for my next run.",1):T("我俾人暫停咗，唔會自己開工。想我返工，就去 claude.ai 嘅定時任務開返我。","I was paused, so I won't start by myself. To bring me back, turn me on again under scheduled tasks on claude.ai.",1)}</p>${up?howTo(p.s):""}<div class="line">${moves}${S.demo?"":details}${fireButton(p.s.id,p.name)}${close}</div>`}
   else if(p.off){const s=p.s,again=resume(s.lead),past=span(idle(s)),cold=room.floor==="ice"?T("好凍呀… ","Brrr… ",1):"",there=s.all.some(x=>(S.code||[]).some(y=>y.id===x.id))?s.id:(S.chats||[]).some(x=>x.id===s.lead.id)?s.lead.id:"";
-    html=`<h3 class="clamp">${esc(s.title)}</h3><p class="dim">${T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1)}${s.gone?"":" · "+talks(s.count)}</p><p class="says">${cold}${s.gone?T("舊對話已經俾 Claude Code 刪咗，但我記得呢個 project。喺佢個資料夾開新對話，我就返工。","Claude Code has deleted my old conversations, but I remember this project. Start a new one in its folder and I'll come to work.",1):(s.id===s.lead.id?"":T(`上次做到「${esc(cut(s.lead.title,70))}」。`,`We last worked on “${esc(cut(s.lead.title,70))}”. `,1))+T("同我講句嘢，我就返工。","Write to me and I'll come to work.",1)}</p>${again?`<details data-k="again"${open.has("again")?" open":""}><summary>${T("喺 terminal 繼續","Carry on in a terminal",1)}</summary>${again}</details>`:""}<div class="line">${there?details.replace(/data-more="[^"]*"/,()=>`data-more="${esc(there)}"`):""}${fireButton(s.id,s.title)}${close}</div>`}
+    html=`<h3 class="clamp">${esc(s.title)}</h3><p class="dim">${T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1)}${s.gone?"":" · "+talks(s.count)}</p><p class="says">${cold}${up?T("我起咗身喇，等緊你開工。","I'm up, and waiting for you to start. ",1):""}${s.gone?T("舊對話已經俾 Claude Code 刪咗，但我記得呢個 project。喺佢個資料夾開新對話，我就返工。","Claude Code has deleted my old conversations, but I remember this project. Start a new one in its folder and I'll come to work.",1):(s.id===s.lead.id?"":T(`上次做到「${esc(cut(s.lead.title,70))}」。`,`We last worked on “${esc(cut(s.lead.title,70))}”. `,1))+(up?"":T("同我講句嘢，我就返工。","Write to me and I'll come to work.",1))}</p>${up?howTo(s):""}${again?`<details data-k="again"${open.has("again")?" open":""}><summary>${T("喺 terminal 繼續","Carry on in a terminal",1)}</summary>${again}</details>`:""}${pacer(s)}<div class="line">${moves}${there?details.replace(/data-more="[^"]*"/,()=>`data-more="${esc(there)}"`):""}${fireButton(s.id,s.title)}${close}</div>`}
   else{const says=ask?T(...ask,1):!p.a&&p.s.wait?T("我等緊班 agents 做完。","I'm waiting for my agents.",1):x.status==="running"?(x.current?T("我而家","Right now:",1)+" "+act(x.current):T("等陣，我諗緊下一步…","One moment, I'm thinking…",1)):x.status==="quiet"?T("我好耐冇更新喇，可能卡住咗。","I've been quiet for a while. I may be stuck.",1):x.status==="stopped"?T("我停咗手喇。","I've stopped.",1)+text:T("我瞓醒喇！份工做完咗。","I'm awake! The job is done.",1)+text;
-    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.count>1?" · "+talks(p.s.count):""}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p>${p.a||p.s.id===p.s.lead.id?"":`<p class="clamp one">${esc(p.s.lead.title)}</p>`}<p class="clamp says">${says}</p><div class="line">${details}${fireButton(room.pick,p.name,p.a?p.role:"",p.a?x.status==="running":atWork(p.s).length>0)}${close}</div>`}
+    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.count>1?" · "+talks(p.s.count):""}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p>${p.a||p.s.id===p.s.lead.id?"":`<p class="clamp one">${esc(p.s.lead.title)}</p>`}<p class="clamp says">${says}</p>${p.a?"":pacer(p.s)}<div class="line">${details}${fireButton(room.pick,p.name,p.a?p.role:"",p.a?x.status==="running":atWork(p.s).length>0)}${close}</div>`}
   if(room.card!==html)card.innerHTML=room.card=html;placeCard()}
 // Looks at another floor. Nobody stays picked, and whoever was out on the old one is back in place.
 function ride(kind){if(!floors[kind]||kind===room.floor)return;floors[room.floor].people.forEach(v=>{if(!v.todo?.moving)rest(v)});room.floor=kind;room.pick="";asking=null;drawOffice()}
@@ -1196,6 +1256,8 @@ function climb(v,old,n,wait){
 $("floors").onclick=e=>{const b=e.target.closest("[data-floor]");if(b)ride(b.dataset.floor)};
 const offDuty=(s,st)=>cast.boss==="chain"?pet("krill",0,s.task?nightKrill:s.chat?chatKrill:"",st):pet(cast.boss,0,"",st);   // nobody wears a suit at home
 const SAYS={answer:["我有嘢問你，等緊你答呀！","I have a question for you!"],allow:["可能要你批准，我先繼續到。","I probably need your permission to go on."],limit:["撞到用量上限，要等陣先。","I hit the usage limit and have to wait."]};
+// Scrolls to whoever was picked, and to the top of what they say.
+function bring(){const c=$("o-card");if(room.pick)floors[room.floor].box.querySelector(".talk")?.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<20)scrollBy(0,c.getBoundingClientRect().top-20)}
 // The box follows the head of whoever talks, and stays on the screen.
 function placeCard(){
   const card=$("o-card"),f=floors[room.floor],el=f.box.querySelector(".talk");if(card.hidden||!el)return;
@@ -1313,10 +1375,10 @@ $("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(
   if(bite!==one)return ok?fire(one,one.id,true):undefined;
   if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
 addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
-$("stack").onclick=e=>{if(room.dragged){room.dragged=false;return}const other=e.target.closest(".floor:not(.on)");if(other)return ride(other.dataset.floor);const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;open.delete("again");const c=$("o-card");c.hidden=true;drawOffice();if(room.pick)b.scrollIntoView({block:"nearest",inline:"center"});placeCard();if(!c.hidden&&c.getBoundingClientRect().top<20)scrollBy(0,c.getBoundingClientRect().top-20)}};
+$("stack").onclick=e=>{if(room.dragged){room.dragged=false;return}const other=e.target.closest(".floor:not(.on)");if(other)return ride(other.dataset.floor);const b=hit(e);if(b){room.pick=room.pick===b.dataset.who?"":b.dataset.who;asking=null;open.delete("again");open.delete("pace");$("o-card").hidden=true;drawOffice();bring()}};
 $("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;const id=b.dataset.more;room.pick="";asking=null;if(!id)return drawOffice();$("o-card").hidden=true;if(id.startsWith("doc:"))return void(location.hash="#doctor");location.hash="#dashboard";setTimeout(()=>see(id),60)};
 function hero(){
-  drawTry();drawOffice();
+  drawTry();drawThaw();drawOffice();
   const run=[],rest=[];
   duties().forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,T("定時任務","Scheduled task")]);else if(t.enabled)rest.push([true,t.id,t.name,T(...((n)=>["下次 "+n[0],"Next "+n[1]])(at(t.next_run_at)))])});
   [...staff(S.chats),...staff(S.code)].forEach(s=>{const w=s.agents.filter(a=>a.status==="running");
@@ -1342,7 +1404,7 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.12.0",NEWS=[["小鎮改為一個 project 一隻老細，佢代表晒嗰個 project 嘅對話。","The town now has one boss for each project, who speaks for all its conversations."],["定時任務搬入小鎮長住。暫停咗好耐嘅會喺冰層。","Scheduled tasks now live in the town. Those paused long ago are under the ice."],["Claude Code 刪咗舊對話，小鎮都會記得個 project。","The town remembers a project after Claude Code has deleted its old conversations."]];
+const VERSION="0.13.0",NEWS=[["每星期問一次冰層邊個要叫醒，最多三個。可以叫醒、繼續瞓或者完成。","Once a week the page asks who under the ice should wake up, at most three. Wake them, let them sleep on, or call them done."],["喺本機版叫醒，會開個新對話，填好開場白，等你撳 send。","On the local page, waking a project opens a new conversation with the first message filled in, for you to send."],["每個 project 可以揀自己嘅節奏，由每日到冇所謂。","Every project can have its own pace, from every day to whenever."]];
 $("mark").textContent="Krilltown "+VERSION;
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/krilltown/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
