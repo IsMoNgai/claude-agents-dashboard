@@ -94,7 +94,7 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual([s["id"] for s in data["resting"]["list"]], ["album", "camp"])       # newest first
         self.assertEqual([s["project"] for s in data["sessions"]], ["sample-app"])            # a new file is not news
         self.assertEqual({s["id"] for s in monitor.snapshot(168)["sessions"]}, {"session", "album"})
-        self.assertEqual(set(data["resting"]["list"][0]), {"id", "title", "project", "cwd", "last"})
+        self.assertEqual(set(data["resting"]["list"][0]), {"id", "title", "project", "cwd", "last", "count"})
         with (self.root / "sample-camp" / "camp.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(sample.user(1, "One more form", "sample-camp")) + "\n")
         self.assertIn("camp", [s["id"] for s in monitor.snapshot(24)["sessions"]])
@@ -116,6 +116,46 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual((len(data["list"]), data["more"]), (1, 1))
         finally:
             agent_monitor.READ_FOR, agent_monitor.MAX_RESTING = before
+
+    def resting(self, monitor=None):
+        return (monitor or agent_monitor.Monitor(self.root)).snapshot(24)["resting"]["list"]
+
+    def test_a_project_rests_once_with_all_its_conversations(self):
+        sample.write_resting(self.root)
+        folder = self.root / "sample-camp"
+        old = sample.user(90 * 86400, "Ask about the dates", "sample-camp")
+        (folder / "older.jsonl").write_text(json.dumps(old) + "\n", encoding="utf-8")
+        camp = [p for p in self.resting() if p["project"] == "sample-camp"]
+        self.assertEqual([(p["id"], p["count"]) for p in camp], [("camp", 2)])
+        new = sample.user(60, "Pack the bags", "sample-camp")
+        (folder / "newer.jsonl").write_text(json.dumps(new) + "\n", encoding="utf-8")
+        self.assertEqual([p["project"] for p in self.resting()], ["sample-album"])      # one new message is enough
+
+    def test_a_project_is_remembered_after_its_conversations_are_deleted(self):
+        sample.write_resting(self.root)
+        before = self.resting()
+        shutil.rmtree(self.root / "sample-camp")
+        after = self.resting()
+        self.assertEqual([p["project"] for p in after], [p["project"] for p in before])
+        self.assertEqual((after[1]["count"], after[1]["id"]), (0, ""))
+        kept = (self.root.parent / "dashboard-projects.json").read_text(encoding="utf-8")
+        self.assertNotIn("Apply for", kept)                                             # nothing of what was said
+        for broken in ("[", "[]", '{"a": 1, "b": ["x", "y", "z"], "c": ["/x", "y", -1]}'):
+            (self.root.parent / "dashboard-projects.json").write_text(broken, encoding="utf-8")
+            self.assertEqual([p["project"] for p in self.resting()], ["sample-album"])
+
+    def test_projects_with_the_same_name_stay_apart(self):
+        for owner, days in (("ann", 3), ("bob", 4)):
+            folder = self.root / f"{owner}-site"
+            folder.mkdir()
+            row = {**sample.user(days * 86400, "Build it"), "cwd": f"/work/{owner}/site"}
+            (folder / f"{owner}.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+        self.assertEqual([p["project"] for p in self.resting()], ["ann/site", "bob/site"])
+        week = agent_monitor.Monitor(self.root).snapshot(168)
+        self.assertEqual({s["project"] for s in week["sessions"]}, {"sample-app", "ann/site", "bob/site"})
+        self.assertEqual({p["name"] for p in week["projects"]}, {"sample-app", "ann/site", "bob/site"})
+        self.assertEqual(agent_monitor.labels(["/a/x/app", "/b/x/app", "/c", "C:\\c"]),
+                         {"/a/x/app": "a/x/app", "/b/x/app": "b/x/app", "/c": "c", "c:/c": "C:/c"})
 
     def test_local_page_is_the_full_dashboard(self):
         page = agent_monitor.local_page()

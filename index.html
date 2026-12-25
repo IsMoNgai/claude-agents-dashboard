@@ -253,7 +253,7 @@ body.dragging{user-select:none;cursor:grabbing}
 <section class="band room" id="town"><div class="sign" id="o-head"></div>
 <div class="pick" id="floors" role="group" aria-label="樓層 Floor"></div>
 <div id="stack"><div class="floor" data-floor="ward"><div class="iso" id="ward"></div><b class="level"></b></div><div class="floor" data-floor="office"><div class="iso" id="office"></div><b class="level"></b></div><div class="floor" data-floor="home"><div class="iso" id="homes"></div><b class="level"></b></div><div class="floor" data-floor="ice"><div class="iso" id="cave"></div><b class="level"></b></div></div>
-<p class="sign" id="o-more" hidden></p><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
+<div class="sign" id="o-more" hidden></div><div id="o-card" role="status" hidden></div><div class="pal" id="shark"></div><div class="pal" id="sub"></div></section>
 </div>
 <div data-view="doctor" hidden>
 <section class="band"><div id="clinic"><div class="sign"><h2><span class="t"><span lang="zh-HK">醫生蝦效率部門</span><span lang="en">Doctor Shrimp, efficiency department</span></span></h2><p class="dim"><span class="t"><span lang="zh-HK">心心越多越健康。建議由你決定接受定跳過。</span><span lang="en">More hearts, better health. Accept or skip each suggestion.</span></span></p><p id="d-note"></p></div></div>
@@ -467,7 +467,7 @@ const roleOf=a=>{const type=String(a.type||""),task=String(a.task||""),keys=Obje
   return(!plain&&keys.find(k=>ROLES[k][3].test(type)))||keys.find(k=>ROLES[k][4].test(task))||WORK[a.work]||"help"};
 function animal(boss,key,st,job){
   if(boss){if(cast.boss!=="chain")return pet(cast.boss,1,"",st,pick(ties,key),job);
-    const night=(S.tasks||[]).some(t=>t.id===key),chat=String(key).startsWith("chat:");return pet("krill",1,night?nightKrill:chat?chatKrill:"",st,night?"#d3203a":"#f3b52c",job)}
+    const night=[...(S.tasks||[]),...(S.made||[])].some(t=>t.id===key),chat=String(key).startsWith("chat:");return pet("krill",1,night?nightKrill:chat?chatKrill:"",st,night?"#d3203a":"#f3b52c",job)}
   const l=cast.crew,n=Math.max(0,Object.keys(ROLES).indexOf(key));
   return l==="chain"?pet((ROLES[key]||ROLES.help)[0],0,"",st,"",job):pet(l[n%l.length],0,n<l.length?"":tints[n%tints.length],st,"",job)}
 const day="日一二三四五六",dayEN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],months="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),p2=n=>String(n).padStart(2,"0");
@@ -505,20 +505,22 @@ const more=(id,title,text)=>text?`<details data-k="${esc(id)}"${open.has(id)?" o
 function last(t,r){const a=ago(r?.fired_at||t.last_fired_at),ok=/SUCC/.test(r?.status||""),u=r?.finished_at?span((Date.parse(r.finished_at)-Date.parse(r.fired_at))/1000):0;
   return `<span>${T("上次："+a[0]+(ok?"，成功":"")+(u?"，用咗 "+u[0]:""),"Last: "+a[1]+(ok?", succeeded":"")+(u?", took "+u[1]:""))}</span>`}
 function drawTasks(){
-  const rank={run:0,bad:1,"":2,off:3},l=[...S.tasks].map(t=>[t,...taskState(t)]).sort((a,b)=>rank[a[1]]-rank[b[1]]);
+  const rank={run:0,bad:1,"":2,off:3},l=S.tasks.filter(t=>!fired[t.id]).map(t=>[t,...taskState(t)]).sort((a,b)=>rank[a[1]]-rank[b[1]]);
   $("s-list").innerHTML=l.map(([t,c,s])=>{const pr=t.derived_state?.prompt||"",r=t.last_run;
-    return `<article class="card ${c}">${animal(true,t.id,c==="run"?"run":c==="bad"?"warn":"rest","list")}<div><h3 class="clamp">${esc(t.name)}</h3><p>${facts(`<span class="state">${s}</span>`,t.enabled&&t.next_run_at&&T("下次："+at(t.next_run_at)[0],"Next: "+at(t.next_run_at)[1],1))}</p><details data-k="${esc(t.id)}"${open.has(t.id)?" open":""}><summary>${T("詳情","Details",1)}</summary><p>${when(t)}</p><p>${r?.fired_at||t.last_fired_at?last(t,r):T("未行過","Never run")}</p><pre>${esc(pr)}</pre></details></div></article>`}).join("")}
+    return `<article class="card ${c}" data-id="${esc(t.id)}">${animal(true,t.id,c==="run"?"run":c==="bad"?"warn":"rest","list")}<div><h3 class="clamp">${esc(t.name)}</h3><p>${facts(`<span class="state">${s}</span>`,t.enabled&&t.next_run_at&&T("下次："+at(t.next_run_at)[0],"Next: "+at(t.next_run_at)[1],1))}</p><details data-k="${esc(t.id)}"${open.has(t.id)?" open":""}><summary>${T("詳情","Details",1)}</summary><p>${when(t)}</p><p>${r?.fired_at||t.last_fired_at?last(t,r):T("未行過","Never run")}</p><pre>${esc(pr)}</pre></details></div></article>`}).join("")}
 // How far back to look. Everything on the dashboard follows it.
 let days=7;try{const v=+localStorage.getItem("days");if([1,7,30].includes(v))days=v}catch{}
 const lately=()=>days===1?["最近 24 個鐘","in the last 24 hours"]:[`最近 ${days} 日`,`in the last ${days} days`];
 // Firing takes someone off the screen, and nothing more: this page can only look, so the work goes on.
 let fired={};try{const v=JSON.parse(localStorage.getItem("fired")||"{}");if(v&&typeof v==="object"&&!Array.isArray(v))fired=v}catch{}
-const staff=l=>(l||[]).filter(s=>!fired[s.id]).map(s=>{const agents=s.agents.filter(a=>!fired[s.id+"/"+a.id]),x={...s,agents};x.wait=waiting(x);return x});
+// The boss who speaks for a conversation in the town: one for each project. A chat without a project has its own.
+const bossOf=s=>s.chat&&(!s.project||s.project==="claude.ai")?s.id:"project:"+nameOf(s),hidden=s=>!!(fired[s.id]||fired[bossOf(s)]);
+const staff=l=>(l||[]).filter(s=>!hidden(s)).map(s=>{const agents=s.agents.filter(a=>!fired[s.id+"/"+a.id]),x={...s,agents};x.wait=waiting(x);return x});
 let asking=null;   // the one being fired while the page asks how: {id, failed}
 const ask=(id,at)=>`<div class="ask"><p>${asking.failed?T("停唔到，佢可能已經做完。","Could not stop it. It may have finished."):T("真係停咗佢份工？做到一半嘅嘢唔會還原。","Really stop its work? Half-done changes stay as they are.")}</p><div class="line"><button type="button" data-end="stop" ${at}>${T("停工","Stop work",1)}</button><button class="quiet" type="button" data-end="hide" ${at}>${T("只係收起","Only hide",1)}</button><button class="quiet" type="button" data-end="">${T("取消","Cancel",1)}</button></div></div>`;
 const fireButton=(id,name,role="",busy=false)=>asking?.id===id?ask(id,`data-id="${esc(id)}" data-name="${esc(name)}" data-role="${role}"`):`<button class="quiet" type="button" data-fire="${esc(id)}"${busy&&S.canStop&&window.stopWork?" data-busy":""} data-role="${role}" data-name="${esc(name)}">${T("炒咗佢","Fire",1)}</button>`;
 // An entry is {name, role}, or only a name in an older browser copy. A boss has no role.
-const firedName=v=>String(v?.name??v),sad=(id,v)=>{const role=ROLES[v?.role]?v.role:id.includes("/")?"help":"";return animal(!role,role||id,"sad")};
+const firedName=v=>String(v?.name??v),sad=(id,v)=>{const role=ROLES[v?.role]?v.role:id.includes("/")&&!id.startsWith("project:")?"help":"";return animal(!role,role||id,"sad")};
 function leave(id,v){
   const box=$("leave"),f=document.createElement("figure");while(box.children.length>1)box.firstChild.remove();
   f.dataset.id=id;f.style.setProperty("--n",box.children.length);f.innerHTML=`${sad(id,v)}<figcaption><b class="clamp one">${esc(firedName(v))}</b>${T("執緊嘢走…","Packing up…")}</figcaption>`;
@@ -535,7 +537,7 @@ function drawFired(){
   drawWaiting();
   const l=Object.entries(fired).reverse();$("fired").hidden=!l.length;
   $("fired").innerHTML=`<details data-k="fired"${open.has("fired")?" open":""}><summary>${T(`已炒 ${l.length} 個`,`${l.length} fired`,1)}</summary><p>${T("冇寫「叫咗停工」嘅只係收起，工作會繼續。要停佢，喺 Claude Code 嗰個對話撳 Esc。","Those not marked as told to stop are only hidden, and their work goes on. To stop one, press Esc in its Claude Code conversation.")}</p>${l.map(([id,name])=>`<div class="line"><span class="gone">${sad(id,name)}<span class="clamp">${esc(firedName(name))}${name?.stopped?" · "+T("叫咗停工","told to stop",1):name?.eaten?" · "+T("俾鯊魚食咗","eaten by the shark",1):""}</span></span><button class="quiet" type="button" data-hire="${esc(id)}">${T("請返佢","Hire back",1)}</button></div>`).join("")}</details>`}
-const redraw=()=>{drawFired();if(S.code){drawCode();drawDoctor()}drawChats();hero()};
+const redraw=()=>{drawFired();if(S.tasks)drawTasks();if(S.code){drawCode();drawDoctor()}drawChats();hero()};
 const saveChoices=()=>{if(!S.demo){jot();sendChoices()}redraw()};
 // how: true when the work was told to stop, "eaten" when there was nothing left to stop.
 function fire(d,id,how){const v={name:d.name.slice(0,120),role:d.role};if(how===true)v.stopped=true;if(how==="eaten")v.eaten=true;fired[id]=v;const l=Object.keys(fired);if(l.length>200)delete fired[l[0]];!inOffice()?leave(id,v):how?chomp(id,v):exile(id,v);asking=null;saveChoices()}
@@ -543,7 +545,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-fire
   if(d.hire){delete fired[d.hire];stir(d.hire);[...$("leave").children].filter(f=>f.dataset.id===d.hire).forEach(f=>f.remove());return saveChoices()}
   if(d.fire){if("busy"in d){asking={id:d.fire};return redraw()}return fire(d,d.fire)}
   if(d.end==="hide")return fire(d,d.id);
-  if(d.end==="stop"){b.disabled=true;let ok=false;try{ok=await window.stopWork(d.id)}catch{}if(ok)return fire(d,d.id,true);asking={id:d.id,failed:true};return redraw()}
+  if(d.end==="stop"){b.disabled=true;const ok=await halt(d.id);if(ok)return fire(d,d.id,true);asking={id:d.id,failed:true};return redraw()}
   asking=null;redraw()});
 // Working hours as a grid: one row for each project, one cell for each hour or day, darker for more steps.
 function drawActivity(){
@@ -619,8 +621,8 @@ function drawNeeds(){
   $("n-list").innerHTML=l.slice(0,6).map(([id,title,why])=>`<article class="card">${id==="usage"?doctor("general"):pet("krill",1,"","warn","#f3b52c")}<div><h3>${T(...why)}</h3>${title?`<p class="clamp">${esc(title)}</p>`:""}</div>${id==="usage"?"":`<button class="quiet" type="button" data-see="${esc(id)}">${T("去睇","Show",1)}</button>`}</article>`).join("");
   alertNew(l)}
 $("n-list").onclick=e=>{const id=e.target.closest("[data-see]")?.dataset.see;if(id)see(id)};
-function see(id){only="";open.add("more"+id);if(S.code)drawCode();drawChats();
-  const card=[...document.querySelectorAll("#c-list article,#k-list article")].find(x=>x.dataset.id===id),fold=card?.closest(".old");if(fold)fold.open=true;card?.scrollIntoView({block:"center"});card?.querySelector("summary")?.focus({preventScroll:true})}
+function see(id){const name=id.startsWith("project:")?id.slice(8):"";only=name;open.add("more"+id).add(id);if(S.code)drawCode();if(S.tasks)drawTasks();drawChats();if(name)return $("c-list").scrollIntoView({block:"start"});
+  const card=[...document.querySelectorAll("#c-list article,#k-list article,#s-list article")].find(x=>x.dataset.id===id),fold=card?.closest(".old");if(fold)fold.open=true;card?.scrollIntoView({block:"center"});card?.querySelector("summary")?.focus({preventScroll:true})}
 // Pop-ups, on the local page only: claude.ai does not let a page send them.
 let alerts=false;try{alerts=localStorage.getItem("alerts")==="on"}catch{}
 const canAlert=()=>window.LIVE&&"Notification"in window,say1=x=>x[document.documentElement.dataset.show==="zh"?0:1];
@@ -629,7 +631,7 @@ function alertNew(l){
   if(!window.LIVE||!S.live)return;
   const now=new Map(l.map(x=>[x[0]+"|"+x[2][1],x])),busy=new Map(staff(S.code).filter(s=>s.status==="running"||s.wait).map(s=>[s.id,s.title])),news=[];
   if(told){now.forEach((x,k)=>{if(!told.has(k))news.push([say1(x[2]),x[1]])});
-    busyBefore.forEach((title,id)=>{const s=S.code.find(x=>x.id===id);if(s&&!busy.has(id)&&s.status==="done"&&!fired[id])news.push([say1(["做完喇","Finished"]),title])})}
+    busyBefore.forEach((title,id)=>{const s=S.code.find(x=>x.id===id);if(s&&!busy.has(id)&&s.status==="done"&&!hidden(s))news.push([say1(["做完喇","Finished"]),title])})}
   told=now;busyBefore=busy;document.title=(l.length?`(${l.length}) `:"")+"Krilltown";
   if(alerts&&canAlert()&&Notification.permission==="granted")news.slice(0,3).forEach(([title,body])=>{try{new Notification(title,{body,tag:title+body})}catch{}})}
 function drawAlerts(){
@@ -768,13 +770,13 @@ const slimSession=s=>({id:cut(s.id,80),title:cut(s.title,160),project:cut(nameOf
     findings:arr(s.health.findings,20).filter(f=>Object.hasOwn(RX,f.code)).map(f=>({code:f.code,weight:num(f.weight),tokens:num(f.tokens),times:num(f.times),of:num(f.of),percent:num(f.percent)}))}:null});
 const slimReport=r=>r&&typeof r==="object"?{updated:num(r.updated),headline:pair(r.headline),next:pair(r.next),tips:arr(r.tips,5).map(t=>({title:pair(t.title),why:pair(t.why),do:pair(t.do),gain:pair(t.gain),done:t.done===true,proof:one(t.proof,"guess","measured","cited"),
   sources:arr(t.sources,5).map(x=>({title:cut(x.title),url:/^https:\/\//.test(x.url)?cut(x.url,400):"",date:cut(x.date,20)}))}))}:null;
-const slimRest=s=>({id:cut(s?.id,80),title:cut(s?.title,90),project:cut(s?.project,60),cwd:"",last:num(s?.last)});
+const slimRest=s=>({id:cut(s?.id,80),title:cut(s?.title,90),project:cut(s?.project,60),cwd:"",last:num(s?.last),...(Number.isInteger(s?.count)?{count:s.count}:{})});
 const slimTotal=t=>({sessions:num(t?.sessions),agents:num(t?.agents),hours:num(t?.hours),tokens:num(t?.tokens)});
 const slimOver=o=>o&&typeof o==="object"?{hours:num(o.hours),now:slimTotal(o.now),before:slimTotal(o.before),usage:{now:num(o.usage?.now),limit:num(o.usage?.limit),most:num(o.usage?.most)},partial:o.partial===true}:null;
 const slimProject=p=>({name:cut(p.name,80)||"?",kind:Object.hasOwn(DOCTORS,p.kind)?p.kind:"general",sessions:(Array.isArray(p.sessions)?p.sessions:[]).filter(x=>typeof x==="string").slice(0,40),report:slimReport(p.report)});
 function share(){
   if(S.demo||!phone.on||!phone.ref||!S.code||S.remote||!S.projects)return;
-  const code=S.code.slice(0,30).map(slimSession),projects=S.projects.slice(0,30).map(slimProject),over=S.over,resting=arr(S.resting,40).map(slimRest),text=JSON.stringify([code,projects,over,resting]),wait=15000-(Date.now()-phone.at);
+  const code=S.code.slice(0,30).map(slimSession),projects=S.projects.slice(0,30).map(slimProject),over=S.over,resting=arr(S.resting,100).map(slimRest),text=JSON.stringify([code,projects,over,resting]),wait=15000-(Date.now()-phone.at);
   if(text===phone.sent&&wait>-285000)return;          // no news: write again only every five minutes
   if(wait>0){phone.timer||=setTimeout(()=>{phone.timer=0;share()},wait);return}
   phone.at=Date.now();phone.sent=text;
@@ -811,7 +813,7 @@ function unpack(){
 // Take what is newer from another copy. True if that copy lacks something this one has.
 function merge(other){
   const old=book,next={...book};for(const[k,x]of Object.entries(other))if(wins(x,next[k]))next[k]=x;
-  book=trim(next);if(!same(book,old)){keep();unpack();marks();if(S.tasks)drawTasks();redraw()}
+  book=trim(next);if(!same(book,old)){keep();unpack();marks();redraw()}
   return Object.entries(book).some(([k,x])=>wins(x,other[k]))}
 try{const b=JSON.parse(localStorage.getItem("book")||"null");if(plain(b)){book=trim(tidyBook(b));unpack()}else jot(+localStorage.getItem("choicesAt")||1)}catch{}   // before 0.5.0 each list had its own place
 const sendChoices=()=>{shareChoices();fileChoices()};
@@ -833,7 +835,7 @@ function drawPhone(){
   const d=phone.data,ready=phone.on&&Array.isArray(d?.code)&&Array.isArray(d.projects),age=ready?(Date.now()-Date.parse(d.updated))/1000:0;
   if(!S.live){
     if(ready){const old=!(age<600),still=x=>old&&x.status==="running"?{...x,status:"quiet"}:x;   // an old copy cannot say who is at work
-      S.remote=true;S.over=slimOver(d.over);S.resting=arr(d.resting,40).map(slimRest);S.restingMore=0;S.projects=d.projects.filter(p=>p&&typeof p==="object").slice(0,30).map(slimProject);
+      S.remote=true;S.over=slimOver(d.over);S.resting=arr(d.resting,100).map(slimRest);S.restingMore=0;S.projects=d.projects.filter(p=>p&&typeof p==="object").slice(0,30).map(slimProject);
       S.code=arr(d.code,30).map(slimSession).filter(s=>Date.now()/1000-s.last<days*86400).map(s=>still({...s,agents:s.agents.map(still)}));S.code.forEach(s=>s.wait=waiting(s));
       const ids=new Set(S.code.map(s=>s.id));S.projects.forEach(p=>p.sessions=p.sessions.filter(x=>ids.has(x)));S.projects=S.projects.filter(p=>p.sessions.length||p.report);
       const past=span(age);link("c-link",true);$("hint").hidden=true;note("c-note",[`同電腦同步，${past[0]}前更新。`,`Synced from your computer ${past[1]} ago.`],old&&["電腦要開住 dashboard 先會更新。","It updates while the dashboard is open on your computer."]);drawCode();drawDoctor();hero()}
@@ -859,12 +861,15 @@ function example(){
     se("c",game,L("加最高分紀錄","Add a high score table"),{status:"done",last:now-900,text:L("做好，測試通過。","Done, and the tests pass."),tokens:tk(52000,80000),team:{tokens:52000,actions:49,files:4,agents:0},hours:hours([0,6],[3,25],[74,18]),health:well("watch",52000,[{code:"reread",weight:4,tokens:9000,times:5,percent:12}])})];
   S.projects=[[shop,"web","a"],[essay,"writing","b"],[game,"code","c"]].map(([name,kind,id])=>({name,kind,report:null,sessions:["example-"+id]}));
   S.over={hours:days*24,now:{sessions:3,agents:2,hours:8,tokens:202000},before:{sessions:2,agents:4,hours:11,tokens:260000},usage:{now:150000,limit:0,most:210000}};
-  S.resting=[["d",essay,L("揀三本參考書","Pick three reference books"),3],["e",game,L("畫遊戲封面","Draw the cover of the game"),6],["f",L("示範：求職季","Example: job hunt"),L("寄暑期工申請","Apply for summer jobs"),93]].map(([id,project,title,d])=>({id:"example-"+id,project,title,cwd:"",last:now-d*DAY}));S.restingMore=0;where={"example-d":["office",3]};   // so that one goes home while you watch
+  const trip=L("示範：旅行計劃","Example: trip plan");
+  S.resting=[["d",trip,L("揀酒店","Choose a hotel"),3,4],["e",L("示範：相簿","Example: photo album"),L("執好舊相","Sort the old photos"),6,1],["f",L("示範：求職季","Example: job hunt"),L("寄暑期工申請","Apply for summer jobs"),93,7]].map(([id,project,title,d,count])=>({id:"example-"+id,project,title,cwd:"",last:now-d*DAY,count}));S.restingMore=0;where={["project:"+trip]:["office",3]};   // so that one goes home while you watch
+  const time=t=>new Date((now+t)*1000).toISOString(),ok=t=>({status:"SUCCEEDED",fired_at:time(t),finished_at:time(t+60)});
+  S.made=[["m",L("示範：朝早新聞","Example: morning news"),true,"0 7 * * *",-7200,79200],["n",L("示範：每週大掃除","Example: weekly clean-up"),true,"0 10 * * 6",-4*DAY,3*DAY],["o",L("示範：溫書提醒","Example: study reminder"),false,"30 18 * * 2,4",-12*DAY]].map(([id,name,enabled,cron_expression,ran,next])=>({id:"example-"+id,name,enabled,cron_expression,last_run:ok(ran),next_run_at:next&&time(next)}));
   S.code.forEach(s=>s.wait=waiting(s))}
 function tryOut(on){
   only="";asking=null;
   if(on){kept={fired,picks,rates};fired={};picks={};rates={"example-b":{n:5,why:[]},"example-c":{n:4,why:[]},"example-a":{n:2,why:["cost"]}};S.demo=true;S.live=S.remote=S.canStop=false;example();note("c-note");$("hint").hidden=true}
-  else{({fired,picks,rates}=kept);S.demo=false;where=null;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
+  else{({fired,picks,rates}=kept);S.demo=false;where=S.made=null;S.code=S.projects=S.resting=null;$("c-list").innerHTML=$("projects").innerHTML=$("leave").innerHTML="";drawActivityOff();$("hint").hidden=false;$("title").innerHTML=T("未連接到 Claude","Not connected to Claude");$("stage").innerHTML="";takeChoices(phone.last);drawPhone();watchCode()}
   if(S.code)drawCode();drawDoctor();drawFired();drawPhone();hero()}
 function drawTry(){
   const box=$("try");box.hidden=!S.demo&&(!tried||!!S.code?.length||!!S.chats?.length);
@@ -979,9 +984,29 @@ addEventListener("resize",()=>{if(inOffice())drawOffice()});
 // and after two weeks under the ice. Any news brings it back to its desk at the next refresh.
 const DAY=86400,WINTER=14*DAY,idle=s=>Date.now()/1000-s.last,atDesk=s=>idle(s)<DAY;
 const FLOORS={ward:[["醫院","Hospital"],["每個 project 有自己嘅醫生蝦。佢哋會行樓梯落辦公室，同跟開嗰隊傾偈。","Every project has its own doctor shrimp. They take the stairs to the office to talk with their team."]],
-  office:[["辦公室","Office"],["撳一隻，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。","Pick anyone and they wake up and tell you what they are doing. Drag them to the shark or the submarine."]],
-  home:[["屋企","Homes"],["一日冇動靜就返屋企瞓。你喺嗰個對話講句嘢，佢就返工。","After a day without news they sleep at home. Write in their conversation and they come back to work."]],
-  ice:[["冰底","Under the ice"],["兩個禮拜冇動靜就落嚟冬眠。你喺嗰個對話講句嘢，佢就返工。","After two weeks without news they sleep here. Write in their conversation and they come back to work."]]};
+  office:[["辦公室","Office"],["每個 project 一隻老細。撳佢，佢會醒同你講做緊乜。捉起佢，可以餵鯊魚或者流放。","One boss for each project. Pick one and they wake up and tell you what they are doing. Drag them to the shark or the submarine."]],
+  home:[["屋企","Homes"],["一日冇郁過嘅 project，同等緊下次開工嘅定時任務。有新對話，佢就返工。","Projects without news for a day, and scheduled tasks between two runs. A new message brings them back to work."]],
+  ice:[["冰底","Under the ice"],["兩個禮拜冇郁過嘅 project，同停咗好耐嘅定時任務。有新對話，佢就返工。","Projects without news for two weeks, and scheduled tasks that were paused long ago. A new message brings them back to work."]]};
+// Everyone who lives in the town: a boss for each project, who speaks for all its conversations, and one
+// for each scheduled task. lead is the conversation that needs the owner most, or else the newest.
+const urgent=s=>atDesk(s)?s.needs?3:s.status==="running"?2:s.wait?1:0:0,atWork=s=>s.all.filter(x=>x.status==="running"||x.wait);
+function bosses(){
+  const l=new Map(),join=s=>{const id=bossOf(s),b=l.get(id)||{all:[],count:0};l.set(id,b);if(!b.all.some(x=>x.id===s.id))b.all.push(s);return b};
+  staff([...(S.chats||[]),...(S.oldChats||[]),...(S.code||[])]).forEach(join);
+  // The computer sends one line for each project that rests, whatever period is chosen, with its number of conversations.
+  for(const s of S.resting||[])if(!fired[bossOf(s)]&&(!fired[s.id]||s.count>1)){const b=join({...s,agents:[],status:"done"});b.count=Math.max(b.count,s.count||0)}
+  return[...l].map(([id,{all,count}])=>{const lead=[...all].sort((a,b)=>urgent(b)-urgent(a)||b.last-a.last)[0];
+    return{...lead,id,lead,all,title:id===lead.id?lead.title:nameOf(lead),chat:all.every(s=>s.chat),last:Math.max(...all.map(s=>s.last)),count:Math.max(count,all.length),gone:all.every(s=>s.count===0),
+      agents:all.filter(atDesk).flatMap(s=>s.agents.map(a=>({...a,key:s.id+"/"+a.id})))}})}
+// About how many days there are between two runs of a scheduled task.
+function beat(t){
+  const f=String(t.cron_expression||"").replace(/^CRON_TZ=\S+\s+/,"").split(/\s+/),size=(v,n)=>{const[l,step]=v.split("/"),all=l==="*"?n:l.split(",").reduce((k,p)=>{const[a,b]=p.split("-");return k+(b?b-a+1:1)},0);return all/(+step||1)};
+  return f.length===5&&(7/size(f[4],7)*(f[2]==="*"?1:30/size(f[2],31))*12/size(f[3],12))||7}
+const made=()=>(S.demo?S.made:S.tasks)||[],duties=()=>made().filter(t=>!fired[t.id]);
+const shifts=()=>duties().filter(t=>t.enabled||!/fired/.test(t.ended_reason||"")).map(t=>{const state=taskState(t)[0];   // a task for one time is gone once it is done
+  return{id:t.id,title:t.name,task:t,state,status:state==="run"?"running":"done",agents:[],all:[],cwd:"",last:(Date.parse(t.last_run?.fired_at||t.last_fired_at)||0)/1000}});
+// A task that is on stays at home between two runs. One that was paused goes under the ice after it has missed two, and at least a week.
+const floorOf=s=>s.state==="run"||s.state==="bad"||atDesk(s)?"office":idle(s)>=(s.task?s.state==="off"?Math.max(7,2*beat(s.task))*DAY:1/0:WINTER)?"ice":"home";
 // Puts a list of bosses on a floor: a place for each, which they keep for as long as they are here.
 function settle(kind,all,info){
   const f=floors[kind],most=plan().most,need=ROOMS.slice(0,most).findIndex(([c,r])=>c*r>=all.length),[cols,rows]=ROOMS[f.size=Math.min(most-1,Math.max(f.size,need<0?most:need))];
@@ -1009,23 +1034,22 @@ const vanish=v=>{v.el.remove();v.tag?.remove();v.ball?.remove();v.kids.forEach(c
 // Puts one person where they are now: at their own place, or somewhere on their way.
 function stand(v){
   const p=v.p,st=v.todo||v.heard&&v.free?"":v.st,look=[st,p.doc,p.job,p.role,v.mood,JSON.stringify(cast)].join(),f=floors[v.host];
-  if(v.look!==look){v.look=look;v.el.innerHTML=(p.doc?doctor(p.doc,st):p.off?offDuty(p.s,st):animal(p.k<0,p.role||p.s.id,st,p.job))+(v.mood?`<i class="mood${v.tag?" high":""}">${BUBBLE(v.mood)}</i>`:"")}
+  if(v.look!==look){v.look=look;v.el.innerHTML=(p.doc?doctor(p.doc,st):p.off?offDuty(p.s,st):animal(p.k<0,p.role||(p.s.chat?"chat:":"")+p.s.id,st,p.job))+(v.mood?`<i class="mood${v.tag?" high":""}">${BUBBLE(v.mood)}</i>`:"")}
   if(v.el.parentNode!==f.box)f.box.append(v.el,...v.tag?[v.tag]:[]);
   const svg=v.el.firstElementChild.viewBox.baseVal,at=v.now||p.at;put2(v.el,f,at,svg.width,[-(svg.width-8)/2-1,4-svg.height]);
   const seen=v.host!==room.floor&&!!v.todo&&(v.kind===room.floor||v.todo.some(t=>t.on===room.floor));v.el.classList.toggle("seen",seen);v.tag?.classList.toggle("seen",seen);v.el.classList.toggle("left",!!v.todo&&!!v.left);v.el.classList.toggle("step",!!v.todo&&!!v.todo[0]?.go&&!v.picked);
   if(v.tag){v.tag.hidden=v.picked;put2(v.tag,f,at,1,[0,2-svg.height]);v.tag.style.removeProperty("z-index")}}
 function drawOffice(){
   if(!inOffice()){for(const f of Object.values(floors))f.size=0;room.floor="office";room.pick="";return}
-  const live=s=>s.status==="running"||s.wait||s.needs?1:0,rest=away();
-  const jobs=(S.tasks||[]).filter(t=>taskState(t)[0]==="run").map(t=>({id:t.id,title:t.name,status:"running",agents:[],last:Date.now()/1000,task:1}));
-  const all={office:[...jobs,...staff(S.chats).filter(atDesk),...staff(S.code).filter(atDesk)].sort((a,b)=>live(b)-live(a)||b.last-a.last),home:rest.filter(s=>idle(s)<WINTER),ice:rest.filter(s=>idle(s)>=WINTER)};
+  const live=s=>s.status==="running"||s.wait||s.needs||s.state==="bad"?1:0,all={office:[],home:[],ice:[]};
+  [...shifts(),...bosses()].sort((a,b)=>b.last-a.last).forEach(s=>all[floorOf(s)].push(s));all.office.sort((a,b)=>live(b)-live(a)||b.last-a.last);
   // Six offices, houses and dens or more, whether or not anyone is in. A floor shrinks only once the page has been left.
   const teams=settle("office",all.office,s=>(s?.agents.length||0)>2?plan().seats.length:2),desk=new Map();
   teams.forEach(s=>{const bay=floors.office.seats.indexOf(s.id),need=Object.hasOwn(NEED,s.needs)&&NEED[s.needs],run=s.agents.filter(a=>a.status==="running"),crew=[...run,...s.agents.filter(a=>a.status!=="running").sort((a,b)=>b.last-a.last)].slice(0,plan().seats.length);
-    desk.set(s.id,{s,n:bay,at:seatAt(bay,-1),k:-1,name:s.title,more:s.agents.length-crew.length,hot:!!need,st:need?"warn":s.wait?"run":pose(s.status),job:s.wait||s.task?"list":jobOf(s)});
-    s.agents.filter(a=>crew.includes(a)).forEach((a,k)=>desk.set(s.id+"/"+a.id,{s,a,n:bay,at:seatAt(bay,k),k,name:a.task,st:pose(a.status),job:jobOf(a),role:roleOf(a)}))});
+    desk.set(s.id,{s,n:bay,at:seatAt(bay,-1),k:-1,name:s.title,more:s.agents.length-crew.length,hot:!!need||s.state==="bad",st:need||s.state==="bad"?"warn":s.wait?"run":pose(s.status),job:s.wait||s.task?"list":jobOf(s)});
+    s.agents.filter(a=>crew.includes(a)).forEach((a,k)=>desk.set(a.key,{s,a,n:bay,at:seatAt(bay,k),k,name:a.task,st:pose(a.status),job:jobOf(a),role:roleOf(a)}))});
   people("office",desk);
-  const docs=(S.projects||[]).filter(p=>p.sessions.length||p.report).map(p=>({id:"doc:"+p.name,title:p.name,task:1,p,...keyPoint(p)})),duty=settle("ward",docs,d=>d?d.health+1:0),shown={office:teams.length,ward:duty.length};
+  const docs=(S.projects||[]).filter(p=>p.sessions.length||p.report).map(p=>({id:"doc:"+p.name,title:p.name,p,...keyPoint(p)})),duty=settle("ward",docs,d=>d?d.health+1:0),shown={office:teams.length,ward:duty.length};
   people("ward",new Map(duty.map(s=>{const n=floors.ward.seats.indexOf(s.id);return[s.id,{s,n,doc:s.p.kind||"general",ids:s.p.sessions,health:s.health,at:wardAt(n),k:-1,name:s.title,st:s.verdict==="none"&&!s.p.report?"":"run"}]})));
   for(const kind of["home","ice"]){const list=settle(kind,all[kind],s=>s?kind==="home"?kidsOf(s.id):1:0);shown[kind]=list.length;
     people(kind,new Map(list.map(s=>{const n=floors[kind].seats.indexOf(s.id);return[s.id,{s,off:1,n,at:bedAt(n,kind==="home"?12:4),k:-1,name:s.title,st:"rest"}]})))}
@@ -1037,8 +1061,9 @@ function drawOffice(){
   for(const b of $("floors").children){const k=b.dataset.floor;b.setAttribute("aria-pressed",k===now);say(b,T(`${FLOORS[k][0][0]} ${total[k]}`,`${FLOORS[k][0][1]} ${total[k]}`,1));say(floors[k].el.lastElementChild,T(...FLOORS[k][0],1))}
   stackUp();moved();
   const extra=total[now]-shown[now];$("o-more").hidden=!extra;
-  if(extra)say($("o-more"),now==="office"?T(`仲有 ${extra} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(extra,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1):now==="ward"?T(`仲有 ${extra} 個醫生，<a href="#doctor">喺醫生頁睇晒</a>`,`${count(extra,"more doctor")}, <a href="#doctor">all on the Doctor page</a>`,1):T(`仲有 ${extra} 隻瞓緊`,`${extra} more asleep`,1));
+  if(extra)say($("o-more"),now==="office"?T(`仲有 ${extra} 個老細，<a href="#dashboard">喺主頁睇晒</a>`,`${count(extra,"more boss").replace("bosss","bosses")}, <a href="#dashboard">all on the dashboard</a>`,1):now==="ward"?T(`仲有 ${extra} 個醫生，<a href="#doctor">喺醫生頁睇晒</a>`,`${count(extra,"more doctor")}, <a href="#doctor">all on the Doctor page</a>`,1):`<details data-k="left"${open.has("left")?" open":""}><summary>${T(`仲有 ${extra} 隻瞓緊`,`${extra} more asleep`,1)}</summary><p>${all[now].slice(shown[now]).map(s=>esc(s.title)).join(" · ")}</p></details>`);
   drawCard()}
+const talks=n=>T(`${n} 個對話`,count(n,"conversation"),1);
 // What whoever was picked says, in a box over their head.
 function drawCard(){
   const p=standing(room.pick),card=$("o-card");card.hidden=!p;if(!p){room.pick="";room.card=card.innerHTML="";return}
@@ -1046,10 +1071,12 @@ function drawCard(){
   let html;
   if(p.doc){const d=DOCTORS[p.doc]||DOCTORS.general,m=p.s.point;
     html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${T(d[0][0]+" · "+d[1][0],d[0][1]+" · "+d[1][1],1)}</p>${hearts(p.health)}<p class="clamp says">${T(esc(m.zh),esc(m.en),1)}</p><div class="line">${details}${close}</div>`}
-  else if(p.off){const s=p.s,again=resume(s),past=span(idle(s)),known=[...(S.code||[]),...(S.chats||[])].some(x=>x.id===s.id);
-    html=`<h3 class="clamp">${esc(s.title)}</h3><p class="dim">${s.project||s.cwd?esc(nameOf(s))+" · ":""}${T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1)}</p><p class="says">${room.floor==="ice"?T("好凍呀… 喺嗰個對話講句嘢，我就起身返工。","Brrr… Write in our conversation and I'll get up and come to work.",1):T("我喺屋企抖緊。喺嗰個對話講句嘢，我就返工。","I'm resting at home. Write in our conversation and I'll come to work.",1)}</p>${again?`<details data-k="again"${open.has("again")?" open":""}><summary>${T("喺 terminal 繼續","Carry on in a terminal",1)}</summary>${again}</details>`:""}<div class="line">${known?details:""}${fireButton(s.id,s.title)}${close}</div>`}
+  else if(p.s.task){const t=p.s.task,past=span(idle(p.s)),next=at(t.next_run_at);
+    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${T("定時任務","Scheduled task",1)}${p.s.last?" · "+T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1):""}</p><p class="says">${p.s.state==="run"?T("我開緊工。","I'm at work.",1):p.s.state==="bad"?T("我上次開工失敗咗，去睇下出咗咩事。","My last run failed. Please see what went wrong.",1):t.enabled?next[0]?T(`我等緊下次開工：${next[0]}。`,`I'm waiting for my next run: ${next[1]}.`,1):T("我等緊下次開工。","I'm waiting for my next run.",1):T("我俾人暫停咗，唔會自己開工。想我返工，就去 claude.ai 嘅定時任務開返我。","I was paused, so I won't start by myself. To bring me back, turn me on again under scheduled tasks on claude.ai.",1)}</p><div class="line">${S.demo?"":details}${fireButton(p.s.id,p.name)}${close}</div>`}
+  else if(p.off){const s=p.s,again=resume(s.lead),past=span(idle(s)),cold=room.floor==="ice"?T("好凍呀… ","Brrr… ",1):"",there=s.all.some(x=>(S.code||[]).some(y=>y.id===x.id))?s.id:(S.chats||[]).some(x=>x.id===s.lead.id)?s.lead.id:"";
+    html=`<h3 class="clamp">${esc(s.title)}</h3><p class="dim">${T(`${past[0]}前開過工`,`last at work ${past[1]} ago`,1)}${s.gone?"":" · "+talks(s.count)}</p><p class="says">${cold}${s.gone?T("舊對話已經俾 Claude Code 刪咗，但我記得呢個 project。喺佢個資料夾開新對話，我就返工。","Claude Code has deleted my old conversations, but I remember this project. Start a new one in its folder and I'll come to work.",1):(s.id===s.lead.id?"":T(`上次做到「${esc(cut(s.lead.title,70))}」。`,`We last worked on “${esc(cut(s.lead.title,70))}”. `,1))+T("同我講句嘢，我就返工。","Write to me and I'll come to work.",1)}</p>${again?`<details data-k="again"${open.has("again")?" open":""}><summary>${T("喺 terminal 繼續","Carry on in a terminal",1)}</summary>${again}</details>`:""}<div class="line">${there?details.replace(/data-more="[^"]*"/,()=>`data-more="${esc(there)}"`):""}${fireButton(s.id,s.title)}${close}</div>`}
   else{const says=ask?T(...ask,1):!p.a&&p.s.wait?T("我等緊班 agents 做完。","I'm waiting for my agents.",1):x.status==="running"?(x.current?T("我而家","Right now:",1)+" "+act(x.current):T("等陣，我諗緊下一步…","One moment, I'm thinking…",1)):x.status==="quiet"?T("我好耐冇更新喇，可能卡住咗。","I've been quiet for a while. I may be stuck.",1):x.status==="stopped"?T("我停咗手喇。","I've stopped.",1)+text:T("我瞓醒喇！份工做完咗。","I'm awake! The job is done.",1)+text;
-    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p><p class="clamp says">${says}</p><div class="line">${p.s.task?"":details+fireButton(room.pick,p.name,p.a?p.role:"",x.status==="running")}${close}</div>`}
+    html=`<h3 class="clamp">${esc(p.name)}</h3><p class="dim">${p.a?T(...ROLES[p.role][1],1):T("老細","Boss",1)}${!p.a&&p.s.count>1?" · "+talks(p.s.count):""}${!p.a&&p.s.agents.length?" · "+T(`帶 ${p.s.agents.length} 個 agents`,count(p.s.agents.length,"agent"),1):""}</p>${p.a||p.s.id===p.s.lead.id?"":`<p class="clamp one">${esc(p.s.lead.title)}</p>`}<p class="clamp says">${says}</p><div class="line">${details}${fireButton(room.pick,p.name,p.a?p.role:"",p.a?x.status==="running":atWork(p.s).length>0)}${close}</div>`}
   if(room.card!==html)card.innerHTML=room.card=html;placeCard()}
 // Looks at another floor. Nobody stays picked, and whoever was out on the old one is back in place.
 function ride(kind){if(!floors[kind]||kind===room.floor)return;floors[room.floor].people.forEach(v=>{if(!v.todo?.moving)rest(v)});room.floor=kind;room.pick="";asking=null;drawOffice()}
@@ -1060,7 +1087,7 @@ const column=(f,c)=>c*plan().bay[0]+(c===f.cols?5:2);
 const nestAt=(n,k)=>{const[i,j]=bedAt(n,0);return[i+32,j+(k?-14:6),5]},NEST=c=>block(0,0,0,12,10,3,"#fff6df",shade(c,-.25),c);
 const kidsOf=id=>[...id].reduce((n,c)=>n*31+c.charCodeAt()>>>0,7)%3?1:2;
 const BABY=["....kkkkkk..|..kkbbbbbbk.|.kbbbbeebbbk|kbbbbbehebbk|kbbbbbeeebbk|kdbbbbbbppk.|.kdbbbbbbk..|.kdblblkk...|kkdbbkd.d...|kdkddk......|.kk.kk......","....kkkkkk..|..kkbbbbbbk.|.kbbbbbbbbbk|kbbbbbbbbbbk|kbbbbbkkkbbk|kdbbbbbbppk.|.kdbbbbbbk..|.kdblblkk...|kkdbbkd.d...|kdkddk......|.kk.kk......"];
-const kidArt=(s,awake)=>{const c=cast.boss!=="chain"?(pets[cast.boss]||past[cast.boss]||chain.krill).c:s.chat?chatKrill:(pets.krill||chain.krill).c;return scene(BABY[awake?0:1],{k:"var(--k)",b:shade(c,.25),d:shade(c,-.15),l:shade(c,.75),e:"#1b1016",h:"#ffffff",p:"#f0708c"})};
+const kidArt=(s,awake)=>{const c=cast.boss!=="chain"?(pets[cast.boss]||past[cast.boss]||chain.krill).c:s.task?nightKrill:s.chat?chatKrill:(pets.krill||chain.krill).c;return scene(BABY[awake?0:1],{k:"var(--k)",b:shade(c,.25),d:shade(c,-.15),l:shade(c,.75),e:"#1b1016",h:"#ffffff",p:"#f0708c"})};
 const SIGNAL={dots:".....|.....|n.n.n|.....|.....",heart:".r.r.|rrrrr|rrrrr|.rrr.|..r..",note:"..nnn|..n.n|..n..|nnn..|nnn..",fish:".bb.b|bnbbb|bbbbb|.bb.b|.....",drop:"..b..|..b..|.bbb.|bbbbb|.bbb.",warn:"..r..|..r..|..r..|.....|..r..",pill:"...rr|..rrr|.nrr.|nnn..|nn...",sun:"y.y.y|.yyy.|yyyyy|.yyy.|y.y.y"};
 const BUBBLE=icon=>{const g=["..kkkkkkkkkkk..",".kwwwwwwwwwwwk.",...Array(7).fill("kwwwwwwwwwwwwwk"),".kwwwwwwwwwwwk.","..kkkwwkkkkkk..","....kwk........",".....k........."].map(r=>[...r]);SIGNAL[icon].split("|").forEach((r,y)=>[...r].forEach((v,x)=>{if(v!==".")g[y+3][x+5]=v}));return scene(g.map(r=>r.join("")).join("|"),{k:INK,w:"#ffffff",n:INK,r:"#e0243c",b:"#3f8fd0",y:"#e09a1c"})};
 const BALL=scene("..kkkk..|.krrwwk.|krrrwwwk|krrrwwwk|kwwwrrrk|kwwwrrrk|.kwwrrk.|..kkkk..",{k:INK,r:"#e8505b",w:"#ffffff"});
@@ -1145,7 +1172,7 @@ const MOOD=h=>h>3?["heart","sun","note"]:h?["warn","pill","heart"]:["dots","hear
 function rounds(){
   if(!lively()||!["ward","office"].includes(room.floor)||!floors.ward.way)return;
   const docs=[...floors.ward.people.values()];if(docs.some(v=>v.todo?.moving))return;
-  const seen=v=>[...floors.office.people.values()].filter(o=>!o.p.a&&v.p.ids.includes(o.id)&&!o.todo&&!o.picked&&!o.heard),v=docs.filter(v=>!v.todo&&!v.picked&&!v.heard&&!(v.seen>Date.now())&&seen(v).length).sort((a,b)=>(a.p.health||9)-(b.p.health||9))[0];if(!v)return;
+  const seen=v=>[...floors.office.people.values()].filter(o=>!o.p.a&&o.p.s.all?.some(s=>v.p.ids.includes(s.id))&&!o.todo&&!o.picked&&!o.heard),v=docs.filter(v=>!v.todo&&!v.picked&&!v.heard&&!(v.seen>Date.now())&&seen(v).length).sort((a,b)=>(a.p.health||9)-(b.p.health||9))[0];if(!v)return;
   const o=any(seen(v)),me=homeOf(v),you=homeOf(o),spot=beside(you),icons=MOOD(v.p.health),talk=k=>n=>Math.floor(n/14)%2===k&&n%14>2?k?icons[Math.floor(n/28)%3]:"dots":"",there=travel("ward",me,"office",spot),home=travel("office",spot,"ward",me);
   v.seen=Date.now()+90e3;v.now=[...me.at];v.todo=[...there,chat(o,200,talk,you.at[1]>you.hub[1]),...home];v.todo.moving=true;stand(v)}
 setInterval(rounds,5000);
@@ -1154,7 +1181,7 @@ let where=null;
 function moved(){
   if(!where){where={};try{const w=JSON.parse(localStorage.getItem("where")||"{}");if(plain(w))where=w}catch{}}
   const order=Object.keys(floors),now={};let late=0;
-  for(const kind of order)floors[kind].people.forEach((v,id)=>{if(v.p.a||v.p.s.task)return;now[id]=[kind,v.p.n];const old=Array.isArray(where[id])&&where[id][0];
+  for(const kind of order)floors[kind].people.forEach((v,id)=>{if(v.p.a||v.p.doc)return;now[id]=[kind,v.p.n];const old=Array.isArray(where[id])&&where[id][0];
     if(old&&old!==kind&&floors[old]&&late<5&&lively()&&!v.todo)climb(v,old,where[id][1],late++*12)});
   const next={...where,...now},keys=Object.keys(next);keys.slice(0,Math.max(0,keys.length-120)).forEach(k=>delete next[k]);
   const text=JSON.stringify(next);if(text!==JSON.stringify(where)){where=next;if(!S.demo)try{localStorage.setItem("where",text)}catch{}}}
@@ -1167,12 +1194,7 @@ function climb(v,old,n,wait){
   const seat=from===old&&Number.isInteger(n)&&n>=0&&n<f.cols*f.rows?placeOf(old,n):null,path=travel(from,seat,v.kind,homeOf(v));
   v.host=from;v.now=[...(seat?.at||path[0].go[0])];v.todo=[be(wait),...path];v.todo.moving=true;stand(v)}
 $("floors").onclick=e=>{const b=e.target.closest("[data-floor]");if(b)ride(b.dataset.floor)};
-// Everyone who is not at a desk. The computer sends them all, whatever period is chosen; chats come from their check-ins.
-function away(){
-  const seen=new Set([...(S.chats||[]),...(S.code||[])].filter(atDesk).map(s=>s.id)),l=[];
-  for(const s of[...(S.resting||[]),...(S.code||[]),...(S.oldChats||[])])if(!seen.has(s.id)&&!fired[s.id]&&!atDesk(s)){seen.add(s.id);l.push(s)}
-  return l.sort((a,b)=>b.last-a.last)}
-const offDuty=(s,st)=>cast.boss==="chain"?pet("krill",0,s.chat?chatKrill:"",st):pet(cast.boss,0,"",st);   // nobody wears a suit at home
+const offDuty=(s,st)=>cast.boss==="chain"?pet("krill",0,s.task?nightKrill:s.chat?chatKrill:"",st):pet(cast.boss,0,"",st);   // nobody wears a suit at home
 const SAYS={answer:["我有嘢問你，等緊你答呀！","I have a question for you!"],allow:["可能要你批准，我先繼續到。","I probably need your permission to go on."],limit:["撞到用量上限，要等陣先。","I hit the usage limit and have to wait."]};
 // The box follows the head of whoever talks, and stays on the screen.
 function placeCard(){
@@ -1250,18 +1272,23 @@ async function trip(id,v){
     await rest(350);craft.classList.remove("open","kick");await rest(250);
     move=go(craft,[[deep,0],[deep*.45,.5],[deep*.52,.6],[0,1]],1500,9);await move.finished;
   }finally{arm?.remove();fly?.remove();move?.cancel();craft.classList.remove("busy","open","kick")}}
+// Tells work to stop: one conversation or agent, or every conversation of a boss that is at work.
+async function halt(id){
+  const b=bosses().find(x=>x.id===id);let ok=false;
+  for(const x of b?atWork(b).filter(s=>!s.chat).map(s=>s.id):[id])try{ok=await window.stopWork(x)||ok}catch{}
+  return ok}
 let drag=null,bite=null;   // drag: who is held. bite: who the shark asks about before a real stop
 const SHOUT=[["救命呀！","Help!"],["放低我呀！","Put me down!"],["唔好呀！","Oh no!"]];
 const over=(x,y)=>["shark","sub"].find(id=>{const r=$(id).getBoundingClientRect();return x>r.left-14&&x<r.right+14&&y>r.top-24&&y<r.bottom+14});
 // In a full room people overlap, so a finger gets whoever's middle is nearest.
 function hit(e){const el=e.target.closest("[data-who]"),far=x=>{const r=x.getBoundingClientRect();return Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY)};
   return!el||!e.clientX&&!e.clientY?el:[...floors[room.floor].box.querySelectorAll(".who")].reduce((a,b)=>far(b)<far(a)?b:a,el)}
-$("stack").addEventListener("pointerdown",e=>{const el=hit(e),p=el&&standing(el.dataset.who);room.dragged=false;if(!p||p.s.task||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
+$("stack").addEventListener("pointerdown",e=>{const el=hit(e),p=el&&standing(el.dataset.who);room.dragged=false;if(!p||p.doc||e.button||drag)return;drag={id:el.dataset.who,p,el,x:e.clientX,y:e.clientY,pointer:e.pointerId}});
 addEventListener("pointermove",e=>{
   if(!drag||e.pointerId!==drag.pointer)return;
   if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
     const{p,el}=drag,g=drag.ghost=document.createElement("div"),r=el.getBoundingClientRect();closeBite();room.pick="";asking=null;stir(drag.id);drawOffice();
-    g.id="ghost";g.setAttribute("aria-hidden","true");g.style.width=Math.max(r.width,64)+"px";g.innerHTML=`<b>${T(...SHOUT[Math.floor(Math.random()*3)],1)}</b>${p.off?offDuty(p.s,"warn"):animal(p.k<0,p.role||p.s.id,"warn",p.job)}`;
+    g.id="ghost";g.setAttribute("aria-hidden","true");g.style.width=Math.max(r.width,64)+"px";g.innerHTML=`<b>${T(...SHOUT[Math.floor(Math.random()*3)],1)}</b>${p.off?offDuty(p.s,"warn"):animal(p.k<0,p.role||(p.s.chat?"chat:":"")+p.s.id,"warn",p.job)}`;
     document.body.append(g);document.body.classList.add("dragging");el.classList.add("held");callPals();$("shark").classList.add("open")}
   const w=drag.ghost.offsetWidth;drag.ghost.style.transform=`translate(${Math.round(e.clientX-w*.4)}px,${Math.round(e.clientY-w*.3)}px)`;
   const at=over(e.clientX,e.clientY);["shark","sub"].forEach(id=>$(id).classList.toggle("over",id===at));
@@ -1271,17 +1298,18 @@ addEventListener("pointerup",e=>{if(e.pointerId!==drag?.pointer)return;const d=l
   const at=over(e.clientX,e.clientY),p=standing(d.id);if(!at||!p)return;const who={name:p.name,role:p.role||""};
   if(at==="sub")return fire(who,d.id);
   // Finished work has nothing to stop. For anything else the shark asks first: a stop cannot be undone.
-  const x=p.a||p.s;if(p.off||["done","stopped"].includes(x.status)&&(p.a||!p.s.wait))return fire(who,d.id,"eaten");
-  bite={id:d.id,...who,no:!S.demo&&!(S.canStop&&window.stopWork&&!p.s.chat)&&"off"};drawBite()});
+  const ended=s=>["done","stopped"].includes(s.status)&&!s.wait,busy=p.a?[p.a]:atWork(p.s);
+  if(p.s.task?!p.s.task.enabled:p.off||(p.a?ended(p.a):p.s.all.filter(atDesk).every(ended)))return fire(who,d.id,"eaten");
+  bite={id:d.id,...who,n:busy.length,no:p.s.task?"task":!S.demo&&!(S.canStop&&window.stopWork&&!p.s.chat)&&"off"};drawBite()});
 addEventListener("pointercancel",letGo);
 function closeBite(){bite=null;$("bite").hidden=true;$("shark").classList.remove("open")}
 function drawBite(){
   $("bite").hidden=false;$("shark").classList.add("open");callPals();
-  $("bite").innerHTML=`<h3 class="clamp">${esc(bite.name)}</h3><p>${bite.no==="off"?T("呢度停唔到佢。要喺自己部電腦嘅即時頁面，開啟「真係停工」先得。","I cannot stop this one here. It needs the live page on your computer, with real stop turned on."):bite.no?T("停唔到，佢可能已經停咗手。","Could not stop it. It may have stopped already."):T("真係食咗佢？佢仲未做完，做到一半嘅嘢唔會還原。","Really eat this one? The work is not finished, and half-done changes stay as they are.")}</p><div class="line">${bite.no?`<button type="button" data-bite="exile">${T("流放佢","Exile",1)}</button>`:`<button type="button" data-bite="eat">${T("食咗佢","Eat",1)}</button>`}<button class="quiet" type="button" data-bite="">${T("放返佢","Let go",1)}</button></div>`}
+  $("bite").innerHTML=`<h3 class="clamp">${esc(bite.name)}</h3><p>${bite.no==="task"?T("呢度停唔到定時任務。要停佢，去 claude.ai 嘅定時任務暫停。流放只係收起佢。","I cannot stop a scheduled task here. Pause it under scheduled tasks on claude.ai. Exile only hides it."):bite.no==="off"?T("呢度停唔到佢。要喺自己部電腦嘅即時頁面，開啟「真係停工」先得。","I cannot stop this one here. It needs the live page on your computer, with real stop turned on."):bite.no?T("停唔到，佢可能已經停咗手。","Could not stop it. It may have stopped already."):bite.n>1?T(`真係食咗佢？佢 ${bite.n} 個對話仲做緊，會全部叫停，做到一半嘅嘢唔會還原。`,`Really eat this one? It has ${bite.n} conversations at work. All of them will be told to stop, and half-done changes stay as they are.`):T("真係食咗佢？佢仲未做完，做到一半嘅嘢唔會還原。","Really eat this one? The work is not finished, and half-done changes stay as they are.")}</p><div class="line">${bite.no?`<button type="button" data-bite="exile">${T("流放佢","Exile",1)}</button>`:`<button type="button" data-bite="eat">${T("食咗佢","Eat",1)}</button>`}<button class="quiet" type="button" data-bite="">${T("放返佢","Let go",1)}</button></div>`}
 $("bite").onclick=async e=>{const b=e.target.closest("[data-bite]"),one=bite;if(!b||!one)return;
   if(!b.dataset.bite){closeBite();return sendPals(100)}
   if(b.dataset.bite==="exile"){closeBite();return fire(one,one.id)}
-  b.disabled=true;let ok=S.demo;if(!ok)try{ok=await window.stopWork(one.id)}catch{}
+  b.disabled=true;const ok=S.demo||await halt(one.id);
   if(bite!==one)return ok?fire(one,one.id,true):undefined;
   if(ok){closeBite();fire(one,one.id,true)}else{one.no="failed";drawBite()}};
 addEventListener("keydown",e=>{if(e.key==="Escape"){letGo();closeBite()}if(e.key==="Escape"&&room.pick){room.pick="";asking=null;drawOffice()}});
@@ -1290,7 +1318,7 @@ $("o-card").onclick=e=>{const b=e.target.closest("[data-more]");if(!b)return;con
 function hero(){
   drawTry();drawOffice();
   const run=[],rest=[];
-  (S.tasks||[]).forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,T("定時任務","Scheduled task")]);else if(t.enabled)rest.push([true,t.id,t.name,T(...((n)=>["下次 "+n[0],"Next "+n[1]])(at(t.next_run_at)))])});
+  duties().forEach(t=>{const c=taskState(t)[0];if(c==="run")run.push([true,t.id,t.name,T("定時任務","Scheduled task")]);else if(t.enabled)rest.push([true,t.id,t.name,T(...((n)=>["下次 "+n[0],"Next "+n[1]])(at(t.next_run_at)))])});
   [...staff(S.chats),...staff(S.code)].forEach(s=>{const w=s.agents.filter(a=>a.status==="running");
     if(w.length||s.status==="running")run.push([true,s.id,s.title,Object.hasOwn(NEED,s.needs)?T(...NEED[s.needs]):s.status==="running"?(s.chat?T("Claude 對話","Claude chat"):"Claude Code boss"):T("Boss 等緊 agents","Boss waiting for agents"),w,s.status!=="running"||!!s.needs,s.status==="running"?jobOf(s):"list"])});
   if(!S.tasks&&!S.code&&!S.chats)return;
@@ -1314,7 +1342,7 @@ document.addEventListener("toggle",e=>{const k=e.target.dataset?.k;if(k)e.target
 const run=(c)=>`<div class="line"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">${T("複製","Copy")}</button></div>`;
 const box=([title,body])=>`<div class="card plain"><h3>${title}</h3>${body}</div>`,list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
 // The latest version. Keep it the same as in agent_monitor.py and CHANGELOG.md, and these lines short.
-const VERSION="0.11.1",NEWS=[["醫生蝦用真紀錄驗證過，少咗亂咁提你。","The doctor was checked against real records and raises fewer false alarms."],["用量改用百分比，連重讀舊對話都計埋。","Usage is now a share, and counts what long conversations re-read."],["停低太耐令快取過期，醫生蝦會提你。","The doctor tells you when a long break made Claude save a conversation again."]];
+const VERSION="0.12.0",NEWS=[["小鎮改為一個 project 一隻老細，佢代表晒嗰個 project 嘅對話。","The town now has one boss for each project, who speaks for all its conversations."],["定時任務搬入小鎮長住。暫停咗好耐嘅會喺冰層。","Scheduled tasks now live in the town. Those paused long ago are under the ice."],["Claude Code 刪咗舊對話，小鎮都會記得個 project。","The town remembers a project after Claude Code has deleted its old conversations."]];
 $("mark").textContent="Krilltown "+VERSION;
 $("news").innerHTML=box([T(`${VERSION} 版有乜新嘢`,`What's new in ${VERSION}`),`<ul>${NEWS.map(x=>`<li>${T(...x)}</li>`).join("")}</ul><p><a href="https://github.com/IsMoNgai/krilltown/blob/main/CHANGELOG.md">${T("睇晒所有版本","See every version")}</a></p>`]);
 $("steps").innerHTML=[
@@ -1344,7 +1372,7 @@ $("faq").innerHTML=[
   [T("點樣收通知？","How do I get alerts?"),`<p>${T("用瀏覽器開即時嗰頁，喺主頁下面開啟「電腦通知」。有工作做完、等你答或者撞上限就會彈。要開住嗰頁，而且只限電腦。","Open the live page in a browser and turn on Computer alerts near the bottom of the dashboard. You get a pop-up when work finishes, needs you or hits a limit. Keep that page open. Alerts reach this computer only.")}</p>`],
   [T("點樣叫醫生蝦做深入檢查？","How do I get a full check-up?"),`<p>${T("喺嗰個 project 嘅 Claude Code 打呢句。佢會量度個 project、睇論文同專家做法，再畀最多 3 個建議。佢只寫報告，唔會改你個 project。會用 token，所以唔會自己開始。","Type this in Claude Code in that project. It measures the project, reads papers and expert advice, and gives up to 3 tips. It writes a report and does not change the project. It uses tokens, so it never starts by itself.")}</p>`+run("/project-doctor")],
   [T("醫生蝦冇顯示 token","The doctor shows no tokens"),`<p>${T("要用新版嘅 agent_monitor.py。去 GitHub 下載，取代舊嗰個檔案，再重開 Claude desktop app。","It needs the newer agent_monitor.py. Get it from GitHub, replace the old file, then reopen the Claude desktop app.")}</p>`],
-  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。開咗「手機同步」先會將 project、對話同 agent 嘅標題、狀態、健康同你嘅決定存入你嘅私人資料庫。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。你嘅決定亦會存喺你部電腦嘅 .claude/dashboard-choices.json。","Your data is read live and never written into this page. Only if you turn on Phone sync are the titles of projects, conversations and agents, their states, health and your choices saved in your private database. The screen shows instructions, folder names and commands, so check it before you share it. Your choices are also kept on your computer, in .claude/dashboard-choices.json.")}</p>`]].map(([title,body])=>`<details class="card plain ask-me"><summary>${title}</summary>${body}</details>`).join("");
+  [T("私隱","Privacy"),`<p>${T("你嘅資料只會即時讀取，唔會寫入呢個頁面。開咗「手機同步」先會將 project、對話同 agent 嘅標題、狀態、健康同你嘅決定存入你嘅私人資料庫。畫面會見到指示、資料夾名同指令，分享畫面之前睇清楚。你嘅決定，同每個 project 嘅名、資料夾同最後使用時間，亦會存喺你部電腦嘅 .claude 資料夾，等舊對話俾 Claude Code 刪咗都記得個 project。","Your data is read live and never written into this page. Only if you turn on Phone sync are the titles of projects, conversations and agents, their states, health and your choices saved in your private database. The screen shows instructions, folder names and commands, so check it before you share it. Your choices, and the name, folder and last use of each project, are also kept in the .claude folder on your computer, so that a project is remembered after Claude Code deletes its old conversations.")}</p>`]].map(([title,body])=>`<details class="card plain ask-me"><summary>${title}</summary>${body}</details>`).join("");
 drawDoctor();drawFired();drawAlerts();
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy],[data-zh]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy||b.dataset[document.documentElement.dataset.show]);b.innerHTML=T("已複製","Copied")}catch{b.innerHTML=T("請手動複製","Copy it by hand")}});

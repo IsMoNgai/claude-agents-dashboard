@@ -2,6 +2,20 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.12.0 (2026-12-25)
+
+The first step towards a town that looks after all your projects, so that none is forgotten.
+
+### Changed
+- The town has one boss for each project, who speaks for all its conversations. The one that needs you most comes first. The Dashboard page still shows every conversation.
+- Hiding a boss in the town hides the whole project, with new conversations too, until you hire it back. The shark stops every conversation of the project that is at work, and says how many before it does.
+- Two projects whose folders have the same name are told apart by the folder above.
+
+### Added
+- Scheduled tasks live in the town, in the Claude app. They are at home between two runs. A paused one goes under the ice after it has missed two runs, and at least a week.
+- The town remembers a project after Claude Code has deleted its old conversations. The project's name, its folder and when you last used it are kept on your computer, in `~/.claude/dashboard-projects.json`, and nothing you said, except that a project from a throwaway folder is named after its conversation.
+- Projects that do not fit under the ice or in the homes are listed below the floor.
+
 ## 0.11.1 (2026-12-25)
 
 ### Changed

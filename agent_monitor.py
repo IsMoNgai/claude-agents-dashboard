@@ -48,7 +48,7 @@ WORTH = 5                # percent of the usage; whatever would save less is not
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.11.1"
+VERSION = "0.12.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
@@ -66,7 +66,8 @@ OUTPUT, KEPT, KEPT_LONG = 5, 1.25, 2    # writing, and saving to the cache for 5
 MAX_CHOICES = 800    # who was fired, stars and so on, kept in one small file
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 REST_AFTER = 24      # hours without news before a boss leaves the office and goes home
-MAX_RESTING = 60     # newest of those sent to the dashboard
+MAX_RESTING = 200    # projects at home or under the ice sent to the dashboard, newest first
+MAX_PROJECTS = 500   # projects remembered after Claude Code has deleted their conversations
 
 # Which breed of doctor shrimp a project gets, judged from the files and tools it uses.
 KINDS = {
@@ -117,10 +118,13 @@ def clip(value, limit=220):
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def main_folder(folder):
+    """The project's own folder, with forward slashes. A worktree counts as its main project."""
+    return str(folder or "").replace("\\", "/").split("/.claude/worktrees/")[0].rstrip("/")
+
+
 def project_name(folder):
-    """The project a session belongs to. A worktree counts as its main project."""
-    path = str(folder or "").replace("\\", "/").split("/.claude/worktrees/")[0].rstrip("/")
-    return path.split("/")[-1] or path or "?"
+    return main_folder(folder).split("/")[-1] or "?"
 
 
 def is_scratch(folder):
@@ -130,7 +134,18 @@ def is_scratch(folder):
 
 def folder_key(folder):
     """One spelling per project folder, so a doctor's report finds its project."""
-    return str(folder or "").replace("\\", "/").split("/.claude/worktrees/")[0].rstrip("/").lower()
+    return main_folder(folder).lower()
+
+
+def labels(folders):
+    """A name for each folder: the last part of its path, and as much before it as tells two of them apart."""
+    parts = {folder_key(f): main_folder(f).split("/") for f in folders}
+    names, size = {key: path[-1] or "?" for key, path in parts.items()}, 1
+    while size < 9 and len(set(names.values())) < len(names):
+        size, seen = size + 1, list(names.values())
+        names = {key: "/".join(filter(None, parts[key][-size:])) if seen.count(name) > 1 else name
+                 for key, name in names.items()}
+    return names
 
 
 def endings(text):
@@ -528,6 +543,8 @@ class Monitor:
         self.rest = None     # (when it was worked out, resting)
         self.lock = threading.Lock()
         self.notes = (self.roots[0].parent if self.roots else Path()) / "dashboard-choices.json"
+        self.register = self.notes.with_name("dashboard-projects.json")
+        self.names = {}      # project folder -> its name on the page
 
     def choices(self):
         """The owner's choices, shared by the local page and the Claude app on this computer."""
@@ -576,18 +593,50 @@ class Monitor:
             new = {k: v for k, v in table.items() if k not in old or v[0] >= old[k][0]}
             both = clean_choices({**old, **new})
             if both != old:
-                draft = self.notes.with_name(f"{self.notes.name}.{os.getpid()}")
-                draft.write_text(json.dumps(both, ensure_ascii=False), encoding="utf-8")
-                for attempt in range(50):
-                    try:
-                        os.replace(draft, self.notes)
-                        break
-                    except PermissionError:
-                        if attempt == 49:
-                            draft.unlink()
-                            raise
-                        time.sleep(0.02)
+                self.save(self.notes, json.dumps(both, ensure_ascii=False))
             return len(new)
+
+    @staticmethod
+    def save(path, text):
+        """Replace a small file at once, so that nobody ever reads half of it. Call it inside alone()."""
+        draft = path.with_name(f"{path.name}.{os.getpid()}")
+        draft.write_text(text, encoding="utf-8")
+        for attempt in range(50):
+            try:
+                os.replace(draft, path)
+                break
+            except PermissionError:
+                if attempt == 49:
+                    draft.unlink()
+                    raise
+                time.sleep(0.02)
+
+    def remembered(self):
+        """Every project ever seen, as {folder: [path, name, when it was last used]}."""
+        try:
+            table = json.loads(self.register.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            return {}
+        return {key: row for key, row in (table.items() if isinstance(table, dict) else ())
+                if isinstance(row, list) and len(row) == 3 and isinstance(row[0], str) and isinstance(row[1], str)
+                and type(row[2]) in (int, float) and row[2] > 0}
+
+    def remember(self, seen):
+        """Claude Code deletes conversations after 30 days, so the names of projects are kept apart from them.
+        Only the folder, the name and the time: nothing of what was said."""
+        old = self.remembered()
+        news = {key: row for key, row in seen.items()
+                if key not in old or row[2] > old[key][2] + 3600 or row[2] >= old[key][2] and row[:2] != old[key][:2]}
+        if not news:
+            return old
+        try:
+            with self.alone():
+                both = {**self.remembered(), **news}
+                both = dict(sorted(both.items(), key=lambda item: -item[1][2])[:MAX_PROJECTS])
+                self.save(self.register, json.dumps(both))
+                return both
+        except OSError:                 # a folder that cannot be written to: the page still works
+            return {**old, **news}
 
     def follow(self, path):
         item = self.files.setdefault(path, Transcript(path))
@@ -672,6 +721,8 @@ class Monitor:
                 if session and now - session["last"] <= hours * 3600:
                     sessions.append(session)
             resting = self.resting(found, now)
+        for session in sessions:
+            session["project"] = self.label(session)
         sessions.sort(key=lambda s: (
             not any(a["status"] == "running" for a in s["agents"]), -s["last"]))
         return {"now": now, "found": any(root.is_dir() for root in self.roots),
@@ -681,11 +732,12 @@ class Monitor:
                 "overview": self.overview(hours, now)}
 
     def resting(self, found, now):
-        """Everyone without news for a day, whatever period is chosen: they are at home, or asleep for the winter."""
+        """Every project without news for a day, whatever period is chosen: at home, or asleep for the winter.
+        Each has its newest conversation, and how many there are: none if Claude Code has deleted them all."""
         old = self.rest
         if old and now - old[0] < (3 if old[1]["partial"] else 20):
             return old[1]
-        until, new, partial, away = time.monotonic() + READ_FOR / 2, 0, False, []
+        until, new, partial, groups = time.monotonic() + READ_FOR / 2, 0, False, {}
         for newest, main, paths in found:
             if main not in self.files:
                 if new and time.monotonic() >= until:
@@ -696,13 +748,29 @@ class Monitor:
                 info = self.follow(main)
             except OSError:
                 continue
-            last = min(info.last or newest, newest)
-            if (info.prompt or info.hours or paths) and now - last > REST_AFTER * 3600:
-                away.append({"id": main.stem, **self.name(info), "last": last})
+            if info.prompt or info.hours or paths:
+                last = min(info.last or newest, newest)
+                groups.setdefault(folder_key(info.cwd), []).append({"id": main.stem, **self.name(info), "last": last})
+        away, seen = [], {}
+        for key, group in groups.items():
+            group.sort(key=lambda s: -s["last"])
+            away.append({**group[0], "count": len(group)})
+            if key:
+                seen[key] = [main_folder(group[0]["cwd"]), group[0]["project"], round(group[0]["last"])]
+        known = self.remember(seen)
+        if not partial:                         # until then, a conversation may only be unread
+            away += [{"id": "", "title": name, "cwd": path, "project": name, "last": last, "count": 0}
+                     for key, (path, name, last) in known.items() if key not in groups]
+        self.names = labels([path for path, *_ in known.values() if not is_scratch(path)])
+        away = [{**s, "project": self.label(s)} for s in away if now - s["last"] > REST_AFTER * 3600]
         away.sort(key=lambda s: -s["last"])
         result = {"list": away[:MAX_RESTING], "more": len(away[MAX_RESTING:]), "partial": partial}
         self.rest = (now, result)
         return result
+
+    def label(self, session):
+        """The project's name, longer if another project's folder has the same one."""
+        return self.names.get(folder_key(session["cwd"])) or session["project"]
 
     def name(self, info):
         title = info.title or clip(info.prompt or "未命名 Untitled session", 120)

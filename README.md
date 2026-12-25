@@ -6,7 +6,7 @@ See what your Claude agents are doing, as a pixel art ocean. Krill in suits are 
 
 *The pictures show sample data. The dashboard speaks Cantonese and English. It was called Claude agents dashboard until version 0.8.0.*
 
-**Latest version: 0.11.1.** See [what's new](CHANGELOG.md).
+**Latest version: 0.12.0.** See [what's new](CHANGELOG.md).
 
 ## Try it in a minute
 
@@ -40,7 +40,7 @@ To see it in the Claude app, on your phone, or with your scheduled tasks and cha
 
 ### Office
 
-There are six small offices, and more are added when you have more bosses, up to 20 on a computer and 12 on a phone. Bosses sit with up to four of their agents (two on a phone), and anyone who does not fit is counted.
+Each project has one boss here, who speaks for all its conversations, and each scheduled task has a blue one. There are six small offices, and more are added when you have more bosses, up to 20 on a computer and 12 on a phone. Bosses sit with up to four of their agents (two on a phone), and anyone who does not fit is counted.
 
 - **Pick anyone** and they wake up and tell you what they are doing. They stay awake for ten minutes.
 - **Drag them to the submarine** to hide them. It puts them out on the seabed, where they walk with their box until you press **Hire back**. Their work goes on and still uses tokens.
@@ -54,12 +54,12 @@ The office is one of four floors, joined by stairs. Pick a floor, and those abov
 
 - **Hospital**, on top: a bed and a screen with the health of each project, and its doctor. Doctors take the stairs to the office to talk with their team. Pick one to read its advice.
 - **Office**: today's work. Bosses and agents who have finished walk about and chat. Those at work, or waiting for you, stay at their desks.
-- **Homes**: a boss without news for a day walks home. It sleeps there, and plays with its little ones. They are only there for fun and stand for nothing.
-- **Under the ice**: after two weeks without news a boss sleeps here.
+- **Homes**: a project without news for a day walks home. A scheduled task waits here between two runs. They sleep, and play with their little ones, who are only there for fun and stand for nothing.
+- **Under the ice**: projects without news for two weeks, and scheduled tasks that were paused and have missed two runs, after at least a week.
 
-Pick someone at home or under the ice to see what they were working on and when. Write in their conversation, and they walk back to work by themselves.
+Pick someone at home or under the ice to see what they were working on and when. Write in one of the project's conversations, or start a new one, and they walk back to work by themselves.
 
-This goes by the last message in a conversation, whatever period you chose. Claude Code deletes old conversations that were started in a terminal, after 30 days unless you change its [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference) setting. Those bosses leave the ice for good. Conversations from the desktop app are kept.
+This goes by the last message in a project, whatever period you chose. Claude Code deletes old conversations that were started in a terminal, after 30 days unless you change its [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference) setting. Krilltown still remembers the project once it has seen it: its name, its folder and when you last used it. To forget them all, delete `~/.claude/dashboard-projects.json`.
 
 ### Doctor
 
@@ -129,7 +129,7 @@ A phone cannot reach your computer. In the Claude app on your computer, open the
 
 Who you fired, your stars, suggestions, characters, and day or night are the same everywhere. The local page and the Claude app share them through a small file on your computer, `~/.claude/dashboard-choices.json`, even without phone sync. The Claude app passes them on to your phone. A change can take about 30 seconds to arrive. The language is chosen on each device.
 
-It saves the titles of projects, conversations (with up to 40 that rest at home or under the ice) and agents, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
+It saves the titles of projects, conversations and agents, with up to 100 projects that rest at home or under the ice, their states, health, the doctor's report and your choices in your artifact's database. Requests, replies, folders and commands are left out, but a conversation without a title shows the start of its first message. Turning it off deletes everything it saved.
 
 ### Really stop work
 
@@ -164,6 +164,7 @@ The Help page shows which version you have. See [what's new](CHANGELOG.md), then
 - This repository holds code only. Your data is read live and is never saved into these files.
 - Check-ins, and phone sync if you turn it on, are saved in your own artifact's database. The rule above lets only you read them.
 - Your choices, with the titles of the work you fired, stay in `~/.claude/dashboard-choices.json`. Marking work as stopped there cannot stop anything on another device.
+- The name and folder of each project, and when you last used it, stay in `~/.claude/dashboard-projects.json`, also after its conversations were deleted. A project from a throwaway folder is named after its conversation. Nothing else you said is kept.
 - Check-up reports stay in `~/.claude/doctor` on your computer. The check-up searches the web, and is told never to put names, private code or file contents in a search.
 - `agent_monitor.py` only reads Claude Code's records, and never changes them. The local page answers this computer only.
 - The dashboard shows prompts, folder names and commands, which can be private. Check your screen before sharing it or posting a screenshot.

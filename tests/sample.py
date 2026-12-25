@@ -128,11 +128,16 @@ def tasks():
     """What the scheduled task connector would answer."""
     run = {"status": "ROUTINE_RUN_STATUS_SUCCEEDED", "fired_at": stamp(3600), "finished_at": stamp(3549)}
     base = {"derived_state": {"prompt": "Write a short summary of the open issues."}, "last_run": run}
+    past = lambda days: {**run, "fired_at": stamp(days * 86400), "finished_at": stamp(days * 86400 - 51)}
     return {"has_more": False, "data": [
         {**base, "id": "task-one", "name": "Daily summary", "enabled": True, "next_run_at": stamp(-80000),
          "cron_expression": "CRON_TZ=Europe/London 0 7 * * 1-5"},
-        {**base, "id": "task-two", "name": "Weekly tidy up", "enabled": False,
-         "cron_expression": "CRON_TZ=Europe/London 45 16 * * 1,3,5"}]}
+        {**base, "id": "task-two", "name": "Weekly tidy up", "enabled": False, "last_run": past(20),
+         "cron_expression": "CRON_TZ=Europe/London 30 18 * * 2,4"},
+        {**base, "id": "task-three", "name": "Monthly backup", "enabled": True, "last_run": past(12),
+         "next_run_at": stamp(-18 * 86400), "cron_expression": "0 9 1 * *"},
+        {**base, "id": "task-four", "name": "Remind me once", "enabled": False, "last_run": past(2),
+         "run_once_at": stamp(2 * 86400), "ended_reason": "run_once_fired"}]}
 
 
 def checkins():
