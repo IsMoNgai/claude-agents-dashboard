@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 import threading
+import time
 import traceback
 from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer
@@ -65,6 +66,9 @@ def check_local(browser, out):
         if cards.count() != 3 or page.locator("#d-list article").count() != 3:
             problems.append("local: the example should show 3 projects")
         page.screenshot(path=str(out / "example.png"), full_page=True)
+        if page.locator("#did-list article").count() != 1 or page.locator("#did-list .marks svg").count() != 7:
+            problems.append("local: the example should ask about one task, and show its last answers")
+        page.locator("#did-list [data-did=yes]").click()
         cards.locator("[data-fire]:visible").first.click()
         page.locator("[data-try='']").click()
         if cards.count() or page.evaluate("/example/.test(localStorage.getItem('book'))"):
@@ -123,13 +127,14 @@ def check_local(browser, out):
 APP = """{const poll=(ask,next,ms)=>{let old;const go=async()=>{const v=await ask(),t=JSON.stringify(v);if(t!==old){old=t;next(v)}};go();const i=setInterval(go,ms);return()=>clearInterval(i)};
 window.claude={use:async name=>name==="db"?{doc:path=>({onSnapshot(next){return poll(()=>dbGet(path),v=>next({exists:!!v,metadata:{fromCache:false},data:()=>v||undefined}),200)},set:v=>dbSet(path,v),delete:()=>dbSet(path,null)}),
   collection:()=>({onSnapshot(next){next({metadata:{fromCache:false},docs:[]})}})}:{callTool:(server,tool,input)=>saveToFile(input.choices),watchTool(server,tool,input,handler){
-  if(tool==="list_triggers"||%s){setTimeout(()=>handler({type:"error",error:{code:"server_not_connected"}}));return()=>{}}
+  if(tool==="list_triggers")return poll(tasks,payload=>handler({type:"data",result:{payload}}),300);
+  if(%s){setTimeout(()=>handler({type:"error",error:{code:"server_not_connected"}}));return()=>{}}
   return poll(()=>agents(input.hours),payload=>handler({type:"data",result:{payload}}),300)}}}}"""
 
 
 def check_sync(browser):
     """A choice made on the local page, in the Claude app or on a phone must reach the other two."""
-    problems, db = [], {}
+    problems, db, jobs = [], {}, {"data": sample.tasks()["data"][:1], "has_more": False}
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp) / "projects"
         sample.write(root)
@@ -150,6 +155,7 @@ def check_sync(browser):
             page.expose_function("dbGet", db.get)
             page.expose_function("dbSet", lambda path, value: db.update({path: value}))
             page.expose_function("agents", monitor.snapshot)
+            page.expose_function("tasks", lambda: jobs)
             page.expose_function("saveToFile", monitor.choose)
             page.add_init_script(APP % json.dumps(phone))
             page.goto((ROOT / "index.html").as_uri())
@@ -197,6 +203,14 @@ def check_sync(browser):
         app.locator("#o-card [data-pace=free]").click()
         everywhere("another pace", "()=>document.getElementById('thaw').hidden", None)
         app.evaluate("location.hash='#dashboard'")
+        did = """now=>JSON.stringify(Object.entries(JSON.parse(localStorage.getItem("book"))).filter(([k])=>k.startsWith("d:task-one|")).map(([k,x])=>x[1]))===now"""
+        phone.locator("#did-list [data-did=yes]").click()
+        everywhere("an answer about a run", did, '["yes"]')
+        app.locator("#did").wait_for(state="hidden")
+        phone.locator("#did-list [data-did=undo]").click()
+        everywhere("taking an answer back", did, "[null]")
+        app.locator("#did-list [data-did=no]").click()
+        everywhere("another answer", did, '["no"]')
         phone.locator("#sky-night").evaluate("b=>b.click()")
         local.locator("#boss-lobster").evaluate("b=>b.click()")         # at the same time, on another device
         everywhere("night", "()=>document.documentElement.style.colorScheme==='dark'", None)
@@ -560,6 +574,98 @@ def check_thaw(browser, agents, out):
     return problems
 
 
+def check_did(browser, out):
+    """After a run of a scheduled task the page asks whether the owner did their part, and keeps the answers."""
+    problems, now, hour, day = [], int(time.time()), 3600, 86400
+
+    def task(name="practice", ran=hour, status="ROUTINE_RUN_STATUS_SUCCEEDED", **more):
+        run = {"status": status, "fired_at": sample.stamp(ran), "finished_at": sample.stamp(ran - 60)}
+        return {"id": name, "name": "Practice " + name, "enabled": True, "cron_expression": "0 18 * * *", "last_run": run, "next_run_at": sample.stamp(hour - day), **more}
+    said = lambda word, ran=hour, name="practice": {f"d:{name}|{now - ran}": [(now - ran) * 1000, word]}
+
+    def visit(tasks, book, width=1100, view="office"):
+        page = browser.new_context(viewport={"width": width, "height": 1000}, locale="en-US").new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: problems.append(f"did: {error}"))
+        page.add_init_script(CALM)
+        page.add_init_script(FAKE % ("[]", json.dumps({"data": tasks, "has_more": False}), OFFLINE))
+        page.add_init_script("if(!localStorage.getItem('book'))localStorage.setItem('book',%s)" % json.dumps(json.dumps(book)))
+        page.goto((ROOT / "index.html").as_uri() + "#" + view)
+        page.wait_for_timeout(400)
+        return page
+    asked = lambda page: page.locator("#did-list article:has([data-did=yes])").evaluate_all("l=>l.map(e=>e.dataset.id).sort().join()")
+    lives = lambda page: page.evaluate("()=>document.querySelector(`.iso [data-who='practice']`)?.parentNode.id||''")
+    for what, job, book, asks, floor in (
+            ("it ran an hour ago", task(), {}, True, "office"),
+            ("it ran two days ago", task(ran=2 * day), {}, True, "office"),
+            ("it ran four days ago", task(ran=4 * day), {}, False, "homes"),
+            ("the owner answered", task(), said("no"), False, "office"),
+            ("the owner answered on a device that noted another second", task(), said("yes", hour + 2), False, "office"),
+            ("the owner answered about the run before", task(), said("yes", hour + day), True, "office"),
+            ("the owner wants no question", task(), {"d:practice": [1, "off"]}, False, "office"),
+            ("it was paused", task(enabled=False), {}, False, "office"),
+            ("its run failed", task(status="ROUTINE_RUN_STATUS_FAILED"), {}, False, "office"),
+            ("its run was cancelled", task(status="ROUTINE_RUN_STATUS_CANCELLED"), {}, False, "office"),
+            ("it is still at work", task(last_run={"status": "ROUTINE_RUN_STATUS_RUNNING", "fired_at": sample.stamp(60)}), {}, False, "office"),
+            ("only the time of its run is known", task(last_run=None, last_fired_at=sample.stamp(hour)), {}, True, "office"),
+            ("it was for a single time", task(enabled=False, ended_reason="run_once_fired"), {}, False, ""),
+            ("it never ran", task(last_run=None), {}, False, "homes")):
+        page = visit([job], book)
+        if (bool(asked(page)), lives(page)) != (asks, floor):
+            problems.append(f"did: when {what}, the page {'asks' if asked(page) else 'does not ask'} and the task is in {lives(page) or 'no room'}")
+        page.context.close()
+
+    page = visit([task(n, ran=hour * (i + 1)) for i, n in enumerate("abcde")], {**said("yes", 3 * day, "e"), **said("no", 3 * day, "d")}, view="dashboard")
+    if asked(page) != "a,d,e":
+        problems.append(f"did: at most three should be asked about, those with answers first, not {asked(page)}")
+    page.locator("#did-list [data-did=yes]").first.click()
+    if asked(page).count(",") != 1 or page.locator("#did-list article").count() != 3:
+        problems.append("did: whoever was answered should stay for an undo, without a new question in between")
+    page.context.close()
+
+    page = visit([task()], {"l:sky": [5, "dark"], **{f"d:other|{n}": [now * 1000 - n, "yes"] for n in range(1, 500)}}, view="dashboard")
+    page.locator("#did-list [data-did=yes]").click()
+    book = json.loads(page.evaluate("localStorage.getItem('book')"))
+    if len(book) != 301 or "l:sky" not in book or not any(key.startswith("d:practice|") for key in book):
+        problems.append("did: many answers must not push out a choice")
+    page.context.close()
+
+    past = {key: x for n, word in enumerate(("no", "yes", "yes", "yes", "no", "yes", "yes", "yes", "yes")) for key, x in said(word, hour + (n + 1) * day).items()}
+    for name, width in (("computer", 1100), ("phone", 390)):
+        page = visit([task()], past, width, "dashboard")
+        tiles, text = page.locator("#did-list .marks svg"), lambda where="#did-list": page.locator(where).inner_text()
+        if tiles.count() != 9 or "Last 8 answers: 6 done" not in text():
+            problems.append(f"did, {name}: the last eight answers and the open one should be shown")
+        page.locator("#did").screenshot(path=str(out / f"did-{name}-ask.png"))
+        page.locator("#did-list [data-did=yes]").click()
+        if tiles.count() != 8 or "You're back" not in text():
+            problems.append(f"did, {name}: coming back after a miss deserves a word")
+        page.locator("#did").screenshot(path=str(out / f"did-{name}-answer.png"))
+        page.locator("#did-list [data-did=undo]").click()
+        page.locator("#did-list [data-did=no]").click()
+        if "Next time" not in text():
+            problems.append(f"did, {name}: a miss should name the next time")
+        page.locator("#did-list [data-did=undo]").click()
+        problems += [f"did, {name}: {wrong}" for wrong in page.evaluate(SIGNS) + (page.evaluate(PHONE) if width <= 600 else [])]
+        page.evaluate("location.hash='#office'")
+        page.locator("#office [data-who=practice]").click()
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(out / f"did-{name}-box.png"))
+        problems += [f"did, {name}, office: {wrong}" for wrong in page.evaluate(SIGNS) + (page.evaluate(PHONE) if width <= 600 else [])]
+        page.locator("#o-card [data-did=yes]").click()
+        if "Well done" not in text("#o-card") or not page.locator("#o-card [data-did=undo]").count():
+            problems.append(f"did, {name}: the speech box should take the answer too")
+        page.locator("#o-card [data-did=undo]").click()
+        page.locator("#o-card [data-did=off]").click()
+        page.evaluate("location.hash='#dashboard'")
+        page.locator("#s-list summary").click()
+        page.locator("#s-list [data-did=on]").click()
+        if asked(page) != "practice":
+            problems.append(f"did, {name}: the question should come back once it is wanted again")
+        page.context.close()
+    return problems
+
+
 def check_look(look, online, drawn, out):
     name, width, language, theme, connected = look
     problems = []
@@ -762,7 +868,8 @@ def main():
         jobs = {look[0]: pool.submit(check_look, look, online, drawn, out) for look in LOOKS}
         jobs.update(local=pool.submit(check_live, check_local, out), sync=pool.submit(check_live, check_sync),
                     crowd=pool.submit(check_live, check_crowd, agents, out), markup=pool.submit(check_live, check_markup, agents),
-                    life=pool.submit(check_live, check_life, agents, out), ice=pool.submit(check_live, check_thaw, agents, out))
+                    life=pool.submit(check_live, check_life, agents, out), ice=pool.submit(check_live, check_thaw, agents, out),
+                    did=pool.submit(check_live, check_did, out))
         for name, job in jobs.items():
             try:
                 problems += job.result()

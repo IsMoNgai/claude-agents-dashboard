@@ -48,7 +48,7 @@ WORTH = 5                # percent of the usage; whatever would save less is not
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
-VERSION = "0.13.0"
+VERSION = "0.14.0"
 LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
 ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
 QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
@@ -64,6 +64,7 @@ PRICES = [(re.compile(name), price, reread) for name, price, reread in (
 NEW_MODEL = (4, .05)     # for a model that is not in the list
 OUTPUT, KEPT, KEPT_LONG = 5, 1.25, 2    # writing, and saving to the cache for 5 minutes or an hour, against input
 MAX_CHOICES = 800    # who was fired, stars and so on, kept in one small file
+MAX_ANSWERS = 300    # what came of single runs, counted apart so that they never push out a choice
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 REST_AFTER = 24      # hours without news before a boss leaves the office and goes home
 MAX_RESTING = 200    # projects at home or under the ice sent to the dashboard, newest first
@@ -211,7 +212,7 @@ def clean_choices(table):
     """Choices as {key: [when in ms, value]}. Pages send these, so keep only what has the right shape."""
     latest, kept = (time.time() + 86400) * 1000, {}
     for key, entry in table.items() if isinstance(table, dict) else ():
-        if not re.fullmatch(r"(?s)[fprlnt]:.{1,300}", key) or not isinstance(entry, list) or len(entry) != 2:
+        if not re.fullmatch(r"(?s)[fprlntd]:.{1,300}", key) or not isinstance(entry, list) or len(entry) != 2:
             continue
         at, value = entry
         if type(at) not in (int, float) or not 0 < at < latest or at % 1 or not isinstance(value, (dict, str, type(None))):
@@ -221,7 +222,9 @@ def clean_choices(table):
                 kept[key] = [int(at), value]
         except (ValueError, RecursionError):    # half a character, or nested without end
             continue
-    return dict(sorted(kept.items(), key=lambda item: (-item[1][0], item[0]))[:MAX_CHOICES])
+    newest = sorted(kept.items(), key=lambda item: (-item[1][0], item[0]))
+    runs = [item for item in newest if re.match(r"(?s)d:.*\|", item[0])]
+    return dict([item for item in newest if item not in runs][:MAX_CHOICES] + runs[:MAX_ANSWERS])
 
 
 class Transcript:

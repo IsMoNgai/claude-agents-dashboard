@@ -42,7 +42,7 @@ Lines in `index.html` are very long. Search by name and cut the result, such as 
 - Dashboard: `drawTasks()`, `drawFired()`, `drawActivity()`, `drawOverview()`, `drawRanking()`, `drawNeeds()`, `alertNew()`, `drawCode()`, `card()`.
 - Doctor: `RX`, `GIST`, `ideas()`, `choose()`, `start()`, `patient()`, `drawDoctor()`.
 - Sync and example: `share()`, `TIDY`, `jot()`, `merge()`, `drawPhone()`, `example()`, `drawTry()`.
-- Office: `block()`, `house()`, `buildRoom()`, `stackUp()`, `stairs()`, `settle()`, `people()`, `stand()`, `drawOffice()`, `drawCard()`, `asked()`, `drawThaw()`, `liven()`, `tick()`, `children()`, `rounds()`, `moved()`, `placeCard()`, `away()`, `trip()`, `hit()`, `letGo()`, `drawBite()`.
+- Office: `block()`, `house()`, `buildRoom()`, `stackUp()`, `stairs()`, `settle()`, `people()`, `stand()`, `drawOffice()`, `drawCard()`, `asks()`, `track()`, `reply()`, `drawDid()`, `asked()`, `drawThaw()`, `liven()`, `tick()`, `children()`, `rounds()`, `moved()`, `placeCard()`, `away()`, `trip()`, `hit()`, `letGo()`, `drawBite()`.
 - The rest: `hero()`, the help page (`VERSION`, `NEWS`), `drawChats()`, the connectors.
 
 In `agent_monitor.py`: `Transcript` reads one record, `checkup()` is the doctor, `Monitor.snapshot()` is what the page gets, `make_handler()` serves the local page and `serve_mcp()` the Claude app.
@@ -88,6 +88,8 @@ Results on GitHub can be read without signing in, 60 times an hour: `https://api
 - The town has one boss for each project, never one for each conversation: `bosses()` joins them by `bossOf()`, and `lead` is the conversation that speaks. A chat without a project has its own. The dashboard page still shows every conversation. Agents keep their real id in `key`, because that is what gets stopped. `halt()` stops every conversation of a project that is at work, and the shark says how many first.
 - `shifts()` gives each scheduled task a boss, except one for a single time that is done. The local page cannot read them. The page cannot pause a task, so the shark refuses and says where to do it.
 - `floorOf()` says where everyone is. A project is in the office for a day after its last message (`atDesk()`), then in `#homes`, and in `#cave` once it has rested longer than `mayRest()` allows: two weeks, or what the owner chose in `PACE`. A task that is on stays at home between two runs, however rare they are. A paused one goes under the ice after two missed runs (`beat()`) and at least a week.
+- After a run of a scheduled task `drawDid()` asks whether the owner did their part, because nothing else can tell. `asks()` decides: a task that is on, whose last run went well, for three days or until the next run. Those that were answered before come first, three at most. A task that is asked about stays at its desk.
+- `dids` holds the answers, `task|second` as `yes` or `no`, and a task alone as `off`. Only the last run can be answered, since the connector gives no others. Count answers only: a run without one is unknown, never a miss. A miss gets the next time and no blame (`reply()`), and there are no streaks to lose: this is no habit app.
 - Once a week `drawThaw()` asks who should wake up. `asked()` picks at most three, counting those already answered that week, and only those who lay under the ice on Monday, so that nothing new comes up in between. Keep it that quiet: a page that nags gets closed.
 - `naps` holds the answers. `wake` lets someone wait at home for a week, `sleep` leaves them, and `done` puts them on no floor, only in the list in `#o-ice`. News after an answer always wins over it (`nap()`), so a project that is worked on again comes back by itself. The entry of whoever was woken stays, which shows later whether waking helped.
 - `hello()` is the first message for a project that is picked up again. It asks where the work stopped and for one small step, and must keep telling Claude to change nothing yet.
@@ -138,7 +140,7 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 ## Phone sync and firing
 
 - `share()` in `index.html` writes `phone/summary` in the artifact's database while the page is open on the computer. `drawPhone()` fills `S.code` and `S.projects` from it where the computer cannot be reached (`S.remote`), so every device draws the same page. It stays off until the owner turns it on. The `slim…()` functions run on the way out and on the way in: never add prompts, replies, paths or commands.
-- `book` in `index.html` holds every choice (`fired`, `picks`, `rates`, `naps`, `paces`, `nudge`, `cast`, `sky`) as `key -> [when, value]`, with `null` for one taken back. `saveChoices()` calls `jot()`, which finds what changed. For each key the newest wins, so never save a whole list at once. A new kind of choice needs an entry in `TIDY`, `jot()`, `unpack()` and `clean_choices()`.
+- `book` in `index.html` holds every choice (`fired`, `picks`, `rates`, `naps`, `paces`, `nudge`, `dids`, `cast`, `sky`) as `key -> [when, value]`, with `null` for one taken back. `saveChoices()` calls `jot()`, which finds what changed. For each key the newest wins, so never save a whole list at once. A new kind of choice needs an entry in `TIDY`, `jot()`, `unpack()` and `clean_choices()`. Answers about runs are many, so `trim()` and `clean_choices()` count them apart.
 - The book lives in `localStorage`, in `phone/choices`, and in `~/.claude/dashboard-choices.json`. `Monitor.choose()` writes that file for the local page (`/api/choices`) and the Claude app (`save_choices`), one writer at a time. The page in the Claude app passes changes between the file and the database.
 - A synced `stopped` or `eaten` is only a mark. It must never stop work.
 - Suggestions are the owner's choice: `picks` holds `yes` or `no`, and `ideas()` lists what is open. Accepting only builds text to paste into Claude Code. A skipped one is hidden, does not change the hearts, and can be taken back.
@@ -148,6 +150,7 @@ Chats on claude.ai cannot be listed, so each writes one document in the artifact
 
 - Stopping work was tried once on a real session on Windows, and it stopped before its next command. Stopping a single agent has not been tried.
 - The doctor was checked against the real records of one person, mostly with Opus 5.6. Its counts and weights held up. Nobody has yet followed its advice and measured what it saved, and `failed`, `small` and `model` never came up.
+- Nobody has yet answered about a real run. The sign that it is easy enough would be seven answers for ten runs within two weeks.
 - Nobody has yet woken a real project with Wake up. The first sign that it helps would be one left-behind project worked on again within four weeks.
 - `setup.bat` and the live connection have not been tried on a real Windows computer.
 - The dashboard cannot see chats that have not checked in, or agents inside a scheduled task.

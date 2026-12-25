@@ -243,6 +243,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(set(re.findall(r'(?:return|else) "(\w+)"', needs)), keys("const NEED="), "needs() and NEED must have the same reasons")
         kinds = re.search(r"\[(\w+)\]:", agent_monitor.clean_choices.__doc__ + MONITOR[MONITOR.index("def clean_choices"):])[1]
         self.assertEqual(set(kinds), keys("const TIDY="), "clean_choices() and TIDY must know the same choices")
+        self.assertIn(f"runs={agent_monitor.MAX_ANSWERS},rest={agent_monitor.MAX_CHOICES};", PAGE, "trim() and clean_choices() must keep the same amount")
 
     def test_names_that_people_have_set_up(self):
         self.assertEqual(agent_monitor.SERVER_NAME, "agent-monitor")

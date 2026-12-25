@@ -537,11 +537,11 @@ class MonitorTest(unittest.TestCase):
     def test_choices_from_two_pages_are_kept_together(self):
         one, two = agent_monitor.Monitor(self.root), agent_monitor.Monitor(self.root)
         one.choose({"f:a": [100, {"name": "A"}], "r:a": [100, {"n": 2, "why": []}]})
-        two.choose({"r:a": [200, {"n": 5, "why": []}], "l:sky": [150, "dark"], "n:project:a": [160, {"v": "sleep", "at": 1}], "t:project:a": [170, "month"]})
+        two.choose({"r:a": [200, {"n": 5, "why": []}], "l:sky": [150, "dark"], "n:project:a": [160, {"v": "sleep", "at": 1}], "t:project:a": [170, "month"], "d:task|9": [180, "no"]})
         one.choose({"r:a": [120, {"n": 1, "why": []}], "f:a": [300, None]})     # an older mark, and hired back
         self.assertEqual(two.snapshot(24)["choices"], {
             "f:a": [300, None], "r:a": [200, {"n": 5, "why": []}], "l:sky": [150, "dark"],
-            "n:project:a": [160, {"v": "sleep", "at": 1}], "t:project:a": [170, "month"]})
+            "n:project:a": [160, {"v": "sleep", "at": 1}], "t:project:a": [170, "month"], "d:task|9": [180, "no"]})
         self.assertEqual(sorted(p.name for p in self.root.parent.glob("dashboard-choices*")),
                          ["dashboard-choices.json", "dashboard-choices.json.lock"])
 
@@ -560,6 +560,11 @@ class MonitorTest(unittest.TestCase):
         monitor.choose({f"f:{n}": [n + 1, "a"] for n in range(1000)})
         self.assertEqual(len(monitor.choices()), agent_monitor.MAX_CHOICES)
         self.assertIn("f:999", monitor.choices())
+        monitor.choose({**{f"d:task|{n}": [n + 5000, "yes"] for n in range(1000)}, "d:task": [2000, "off"]})
+        kept = monitor.choices()                    # answers about runs are many, and must not push out a choice
+        self.assertEqual(sum("|" in key for key in kept), agent_monitor.MAX_ANSWERS)
+        self.assertTrue({"f:999", "d:task", "d:task|999"} <= set(kept))
+        self.assertEqual(len(kept), agent_monitor.MAX_CHOICES + agent_monitor.MAX_ANSWERS)
         monitor.notes.write_text("{broken", encoding="utf-8")
         self.assertEqual(monitor.snapshot(24)["choices"], {})
 

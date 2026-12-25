@@ -2,6 +2,21 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.14.0 (2026-12-26)
+
+A scheduled task can remind you, but Claude cannot see whether you did your part. Now you can tell it with one tap.
+
+### Added
+- **Did you do it?** After a scheduled task has run, the first page asks, for up to three days and about three tasks at most. Answer I did it or Not this time, without typing. You can take an answer back.
+- Don't ask is for tasks that need nothing from you, such as a news summary. You can turn the question on again in the task's details.
+- The last eight answers show as a row of tiles. A run you did not answer counts as nothing, not as a miss.
+- In the office, a task that waits for your answer stays at its desk. Pick it and answer in its speech box.
+
+### Changed
+- Your answers are the same on every device, like your other choices. They hold the task's id, the time of the run, and yes or no, never its name or what it says. Close and reopen the Claude app after updating, or they stay in one place.
+
+The local page cannot see scheduled tasks, so it does not ask.
+
 ## 0.13.0 (2026-12-26)
 
 The town now asks about the projects you left behind, once a week and no more.
