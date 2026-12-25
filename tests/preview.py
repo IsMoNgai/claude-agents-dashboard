@@ -88,8 +88,8 @@ def check_local(browser, out):
         sample.write_resting(root)
         page.goto(f"http://127.0.0.1:{port}/#office")
         page.reload()
-        home, desk = page.locator("#homes [data-home=album]"), page.locator("#office [data-who=album]")
-        home.wait_for()
+        home, desk = page.locator("#homes [data-who=album]"), page.locator("#office [data-who=album]")
+        home.wait_for(state="attached")
         with (root / "sample-album" / "album.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(sample.user(1, "Now the holiday photos", "sample-album")) + "\n")
         page.wait_for_timeout(2500)
@@ -156,7 +156,7 @@ def check_sync(browser):
                 except Error:
                     problems.append(f"sync: {what} did not reach {name}")
         phone.evaluate("location.hash='#office'")
-        for place in ("#homes [data-home=album]", "#cave [data-home=camp]"):
+        for place in ("#homes [data-who=album]", "#cave [data-who=camp]"):
             phone.locator(place).wait_for(state="attached")
         phone.evaluate("location.hash='#dashboard'")
         gone = "id=>document.querySelector(`#fired [data-hire='${id}']`)"
@@ -304,36 +304,51 @@ def check_markup(browser, agents):
     return problems
 
 
-def check_town(page, name, width, out):
-    """Those who stopped a while ago are at home or under the ice, can be picked, and can be fired from there."""
+def check_floors(page, name, out):
+    """Those who stopped a while ago are at home or under the ice: floors that come up when they are picked."""
     problems = []
-    if page.locator("#homes [data-home=album] svg.rest").count() != 1 or page.locator("#cave [data-home=camp] svg.rest").count() != 1:
-        problems.append(f"{name}: after a day a boss should be asleep at home, and after two weeks under the ice")
-    if page.locator("#office [data-who=album], #office [data-who=camp]").count():
-        problems.append(f"{name}: whoever rests should not be at a desk too")
-    page.locator("#ice summary").click()
-    for who in ("camp", "album"):
-        page.keyboard.press("Escape")               # a box may cover the house next door
-        page.locator(f".town [data-home={who}]").click()
-        page.wait_for_timeout(300)
-        if not page.evaluate("""who=>{const c=document.getElementById("t-card").getBoundingClientRect(),b=document.querySelector(`.town [data-home=${who}]`);
-                return c.height&&c.top>=0&&c.left>=0&&c.right<=innerWidth&&c.bottom<=b.getBoundingClientRect().bottom&&!b.querySelector(".rest")}""", who):
+    on = lambda: page.locator(".floor.on").evaluate_all("l=>l.map(e=>e.dataset.floor).join()")
+    if on() != "office":
+        problems.append(f"{name}: the office should be the floor on top at first")
+    for box, who in (("#homes", "album"), ("#cave", "camp")):
+        if page.locator(f"{box} [data-who={who}] svg.rest").count() != 1 or page.locator(f"#office [data-who={who}]").count():
+            problems.append(f"{name}: {who} should be asleep in {box} and nowhere else")
+    for floor, who in (("home", "album"), ("ice", "camp")):
+        page.keyboard.press("Escape")               # an open box may cover the buttons
+        level = page.locator(f".floor[data-floor={floor}] .level")
+        level.click() if floor == "home" else page.locator(f"#floors [data-floor={floor}]").click()
+        page.wait_for_timeout(600)
+        if on() != floor or level.is_visible():
+            problems.append(f"{name}: {floor} should come up when it is picked")
+        page.screenshot(path=str(out / f"{name}-{floor}.png"), full_page=True)
+        page.locator(f".floor.on [data-who={who}]").click()
+        page.wait_for_timeout(400)
+        if not page.evaluate("""()=>{const c=document.getElementById("o-card").getBoundingClientRect(),b=document.querySelector(".floor.on .talk");
+                return c.height&&c.top>=0&&c.left>=0&&c.right<=innerWidth&&b&&c.bottom<=b.getBoundingClientRect().bottom&&!b.querySelector(".rest")}"""):
             problems.append(f"{name}: {who} should wake up and talk in a box on the screen")
-        problems += [f"{name}/town: {wrong}" for wrong in page.evaluate(SIGNS)]
-        page.screenshot(path=str(out / f"{name}-town-{who}.png"))
-    if not name.startswith("wide"):                 # the submarine takes a while, and every look has it at a desk
-        page.keyboard.press("Escape")
-        page.locator("#ice summary").click()
-        page.evaluate("scrollTo(0,0)")
-        return problems
-    page.locator("#t-card [data-fire]").click()
-    page.locator("#waiting [data-hire=album]").wait_for(state="attached", timeout=15000)
-    if page.locator("#homes [data-home=album]").count():
-        problems.append(f"{name}: someone fired should leave home")
-    page.locator("#waiting [data-hire=album]").evaluate("b=>b.click()")
-    if not page.locator("#homes [data-home=album]").count():
-        problems.append(f"{name}: someone hired back should be home again")
-    page.locator("#ice summary").click()
+        problems += [f"{name}/{floor}: {wrong}" for wrong in page.evaluate(SIGNS)]
+        page.screenshot(path=str(out / f"{name}-{floor}-card.png"))
+        more = page.locator("#o-card summary")
+        if more.count():                            # the box grows upwards, and must not leave the page
+            more.click()
+            page.wait_for_timeout(200)
+            if page.evaluate("document.getElementById('o-card').getBoundingClientRect().top+scrollY") < 0:
+                problems.append(f"{name}: the open box of {who} runs off the top of the page")
+            more.click()
+    if name.startswith("wide"):                     # the submarine takes a while, and every look has it at a desk
+        page.locator("#o-card [data-fire]").click()
+        page.locator("#waiting [data-hire=camp]").wait_for(state="attached", timeout=15000)
+        if page.locator("#cave [data-who=camp]").count():
+            problems.append(f"{name}: someone fired should leave the ice")
+        page.locator("#waiting [data-hire=camp]").evaluate("b=>b.click()")
+        if not page.locator("#cave [data-who=camp]").count():
+            problems.append(f"{name}: someone hired back should be under the ice again")
+    page.evaluate("location.hash='#dashboard'")
+    page.wait_for_timeout(200)
+    page.evaluate("location.hash='#office'")
+    page.wait_for_timeout(600)
+    if on() != "office":
+        problems.append(f"{name}: the office should be on top again after leaving the page")
     page.evaluate("scrollTo(0,0)")
     return problems
 
@@ -372,15 +387,17 @@ def check_look(look, online, drawn, out):
                 page.wait_for_timeout(500)
                 page.locator(".room").screenshot(path=str(ROOT / "office.png"))
                 page.keyboard.press("Escape")
-                page.locator("#ice summary").click()
-                page.evaluate("""()=>{for(const b of document.querySelectorAll("#homes .tag b"))if(b.textContent.includes("<"))b.textContent="Name the kittens"}""")
+                page.locator("#floors [data-floor=home]").click()
+                page.evaluate("""()=>{for(const b of document.querySelectorAll("#homes .name b"))if(b.textContent.includes("<"))b.textContent="Name the kittens"}""")
+                page.wait_for_timeout(600)
                 page.locator("#town").screenshot(path=str(ROOT / "town.png"))
-                page.locator("#ice summary").click()
+                page.locator("#floors [data-floor=office]").click()
+                page.wait_for_timeout(600)
                 page.locator("#say-zh").click()
-            if view == "office" and page.locator("#homes .spot").count() < 2:
-                problems.append(f"{name}: there should always be a street of houses")
+            if view == "office" and page.locator("#homes .set, #cave .set").count() < 30:
+                problems.append(f"{name}: there should always be houses and dens, empty or not")
             if view == "office" and connected:
-                problems += check_town(page, name, width, out)
+                problems += check_floors(page, name, out)
                 people = page.locator("#office .who")
                 if people.count() < 3 or not page.locator("#office .name").count():
                     problems.append(f"{name}: the office is missing its people")

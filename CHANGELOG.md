@@ -2,6 +2,11 @@
 
 The newest version is at the top. Versions are numbered `major.minor.patch`: patch for fixes, minor for new features, major when you have to set something up again. Until 1.0.0, some parts have not been tried on every system; see [Limits](https://github.com/IsMoNgai/krilltown/blob/main/README.md#limits).
 
+## 0.10.0 (2026-12-25)
+
+### Changed
+- The homes and the ice are now floors in the same style as the office, stacked below it. Pick a floor and it comes up to the top; the other two look out from under it. The page always opens at the office. You can pick, drag and fire anyone on every floor.
+
 ## 0.9.0 (2026-12-25)
 
 ### Added
