@@ -1,6 +1,9 @@
 """Tests for agent_monitor.py. Standard library only: python -m unittest discover tests"""
+import contextlib
+import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +14,7 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "agent_monitor.py"
@@ -18,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 import agent_monitor  # noqa: E402
 import sample  # noqa: E402
+import stop_hook  # noqa: E402
 
 
 class MonitorTest(unittest.TestCase):
@@ -218,6 +223,186 @@ class MonitorTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_who_needs_the_owner(self):
+        sample.write_needs(self.root)
+        needs = {s["id"]: s["needs"] for s in agent_monitor.Monitor(self.root).snapshot(24)["sessions"]}
+        self.assertEqual((needs["asking"], needs["limited"], needs["session"]), ("answer", "limit", None))
+        edit = [sample.user(100, "x"), sample.assistant(60, sample.tool("Edit", file_path="a.py"))]
+        self.assertEqual(self.follow(edit).needs(time.time()), "allow")
+        self.assertIsNone(self.follow(edit).needs(time.time() - 40))
+        self.assertIsNone(self.follow(edit).needs(time.time() + 50000))
+        slow = self.follow([sample.user(100, "x"), sample.assistant(90, sample.tool("Bash", command="make"))])
+        self.assertIsNone(slow.needs(time.time()))
+        self.assertIsNone(self.follow(edit + [sample.result(50, "Edit")]).needs(time.time()))
+
+    def test_overview_counts_each_period_and_the_limit(self):
+        before = agent_monitor.Monitor(self.root).snapshot(24)["overview"]
+        self.assertEqual((before["now"]["sessions"], before["now"]["agents"]), (1, 5))
+        self.assertEqual((before["usage"]["limit"], before["usage"]["hit"]), (0, None))
+        sample.write_needs(self.root)
+        monitor = agent_monitor.Monitor(self.root)
+        view = monitor.snapshot(24)["overview"]
+        self.assertEqual(view["now"]["sessions"], 3)
+        self.assertEqual(view["now"]["tokens"], before["now"]["tokens"] + 10000 + 120000)
+        self.assertEqual(view["before"]["tokens"], 0)
+        self.assertGreaterEqual(view["usage"]["limit"], 120000)
+        self.assertIs(monitor.snapshot(24)["overview"], view)
+        sample.write_needs(self.root, resets=-60)
+        more = Path(self.root) / "sample-notes" / "more.jsonl"
+        more.write_text("".join(json.dumps(r) + "\n" for r in [
+            sample.user(20, "Go on"), sample.assistant(9, sample.text("a"), usage=(0, 900000, 0, 0))]))
+        self.assertEqual(agent_monitor.Monitor(self.root).snapshot(24)["overview"]["usage"]["limit"], 0)
+
+    def test_ranking_counts_the_whole_team_in_the_period(self):
+        session = agent_monitor.Monitor(self.root).snapshot(24)["sessions"][0]
+        self.assertEqual(session["team"]["agents"], 5)
+        self.assertGreater(session["team"]["actions"], 5)
+        self.assertEqual(session["team"]["tokens"],
+                         agent_monitor.Monitor(self.root).snapshot(24)["overview"]["now"]["tokens"])
+        edit = lambda key, path: {"type": "tool_use", "id": key, "name": "Edit", "input": {"file_path": path}}
+        result = lambda key, bad: {"type": "tool_result", "tool_use_id": key, "content": "", "is_error": bad}
+        item = self.follow([sample.assistant(50 * 3600, edit("a", "/w/old.py")), sample.user(50 * 3600, [result("a", False)]),
+                            sample.assistant(9, edit("b", "/w/new.py")), sample.user(8, [result("b", False)]),
+                            sample.assistant(7, edit("c", "/w/no.py")), sample.user(6, [result("c", True)])])
+        self.assertEqual((sum(item.did.values()), len(item.did), sorted(item.changed)), (3, 2, ["/w/new.py", "/w/old.py"]))
+
+    def test_report_lists_each_request_and_what_it_took(self):
+        note = "<system-reminder>\nx\n</system-reminder>\n"
+        rows = [sample.user(900, "Fix the menu"), sample.assistant(890, sample.tool("Bash", command="ls"), usage=(0, 100, 0, 0)),
+                sample.assistant(880, sample.text("## Done\n\n**Fixed** the [menu](x.py). Two more notes."), usage=(0, 50, 0, 0)),
+                {**sample.user(870, "Skill text"), "isMeta": True}, {**sample.user(860, "Summary"), "isCompactSummary": True},
+                sample.user(850, "Thanks"), sample.assistant(840, sample.text("Welcome"), usage=(0, 7, 0, 0)),
+                sample.user(800, note + "Spoken on a voice call, by a caller: Add a cart"),
+                sample.assistant(790, sample.tool("Read", file_path="/a"), usage=(0, 200, 0, 0))]
+        folder = self.root / "sample-notes"
+        (folder / "boss" / "subagents").mkdir(parents=True)
+        (folder / "boss.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        (folder / "boss" / "subagents" / "agent-a.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [
+            sample.user(885, "Look"), sample.assistant(884, sample.text("Seen"), usage=(0, 1000, 0, 0))]), encoding="utf-8")
+        session = next(s for s in agent_monitor.Monitor(self.root).snapshot(24)["sessions"] if s["id"] == "boss")
+        self.assertEqual([(j["ask"], j["result"], j["tokens"], j["agents"]) for j in session["jobs"]],
+                         [("Add a cart", "", 200, 0), ("Fix the menu", "Fixed the menu.", 1150, 1)])
+
+    def test_work_started_by_another_session_is_listed(self):
+        note = "<system-reminder>\nLinked sessions now\n</system-reminder>\n\n"
+        for name, first in (("noted", note + "Count to ten"), ("command", "<command-name>/doctor</command-name>")):
+            (self.root / "sample-notes").mkdir(exist_ok=True)
+            (self.root / "sample-notes" / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [
+                sample.user(9, first), sample.assistant(5, sample.text("One"))]), encoding="utf-8")
+        found = {s["id"]: s["prompt"] for s in agent_monitor.Monitor(self.root).snapshot(24)["sessions"]}
+        self.assertEqual((found["noted"], found["command"]), ("Count to ten", ""))
+
+    def test_a_long_history_is_read_in_parts(self):
+        monitor = agent_monitor.Monitor(self.root)
+        with mock.patch.object(agent_monitor, "READ_FOR", 0):
+            seen = [monitor.overview(24, time.time() + 4 * turn) for turn in range(8)]
+        self.assertTrue(seen[0]["partial"])
+        self.assertFalse(seen[-1]["partial"])
+        self.assertEqual((seen[-1]["now"]["sessions"], seen[-1]["now"]["agents"]), (1, 5))
+
+    def test_works_without_the_stop_hook_file(self):
+        with mock.patch.object(agent_monitor, "stop_hook", None):
+            self.assertFalse(agent_monitor.Monitor(self.root).snapshot(24)["canStop"])
+            self.assertEqual(agent_monitor.Monitor(self.root).stop("session"), [])
+            with self.assertRaises(SystemExit):
+                agent_monitor.allow_stop(True)
+
+    def test_a_second_copy_does_not_take_the_port(self):
+        first = agent_monitor.Server(("127.0.0.1", 0), agent_monitor.BaseHTTPRequestHandler)
+        port = first.server_address[1]
+        first.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(self.root), port)
+        threading.Thread(target=first.serve_forever, daemon=True).start()
+        self.addCleanup(first.server_close)
+        self.addCleanup(first.shutdown)
+        with self.assertRaises(OSError):
+            agent_monitor.Server(("127.0.0.1", port), agent_monitor.BaseHTTPRequestHandler)
+        self.assertTrue(agent_monitor.already_running(f"http://127.0.0.1:{port}"))
+
+    def test_one_message_on_many_lines_is_spent_once(self):
+        item = self.follow([sample.assistant(9, sample.text("a"), key="m"), sample.assistant(8, sample.text("b"), key="m")])
+        self.assertEqual(sum(item.spent.values()), 3600)
+
+    def test_newer_windows_app_settings_are_found(self):
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home)
+        env = {"LOCALAPPDATA": str(home), "APPDATA": str(home / "Roaming")}
+        with mock.patch.dict(os.environ, env), mock.patch.object(agent_monitor.sys, "platform", "win32"):
+            if os.name != "nt":
+                self.skipTest("Windows paths")
+            old = agent_monitor.desktop_configs()
+            self.assertEqual(old, [home / "Roaming/Claude/claude_desktop_config.json"])
+            new = home / "Claude-Data/claude_abc/claude_desktop_config.json"
+            new.parent.mkdir(parents=True)
+            new.write_text("{}")
+            self.assertEqual(agent_monitor.desktop_configs(), [new])
+
+    def allow(self):
+        """Point the stop requests and settings at a throwaway folder."""
+        home = Path(tempfile.mkdtemp())
+        old = stop_hook.STOPS
+        stop_hook.STOPS = home / "dashboard-stops"
+        self.addCleanup(lambda: (setattr(stop_hook, "STOPS", old), shutil.rmtree(home)))
+        return home
+
+    def test_stop_hook_stops_one_thing_once(self):
+        folder = self.allow() / "dashboard-stops"
+        folder.mkdir()
+        agent = {"session_id": "boss", "agent_id": "a1"}
+        self.assertIsNone(stop_hook.answer(agent, folder))
+        (folder / "a1").write_text("")
+        self.assertIsNone(stop_hook.answer({"session_id": "boss"}, folder))
+        self.assertIsNone(stop_hook.answer({"session_id": "boss", "agent_id": "a2"}, folder))
+        self.assertIs(stop_hook.answer(agent, folder)["continue"], False)
+        self.assertIsNone(stop_hook.answer(agent, folder))
+        (folder / "boss").write_text("")
+        self.assertIsNone(stop_hook.answer({"session_id": "boss"}, folder, time.time() + 700))
+        for bad in ({}, {"session_id": "../boss"}, {"session_id": 5}):
+            self.assertIsNone(stop_hook.answer(bad, folder))
+
+    def test_stop_is_asked_for_only_when_allowed_and_running(self):
+        home = self.allow()
+        (home / "settings.json").write_text('{"theme": "dark"}')
+        monitor = agent_monitor.Monitor(self.root)
+        session = monitor.snapshot(24)["sessions"][0]
+        busy = [a["id"] for a in session["agents"] if a["status"] == "running"]
+        idle = [a["id"] for a in session["agents"] if a["status"] != "running"]
+        self.assertEqual(monitor.stop(f"{session['id']}/{busy[0]}"), [])
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent_monitor.allow_stop(True)
+            agent_monitor.allow_stop(True)
+        self.assertEqual(len(json.loads((home / "settings.json").read_text())["hooks"]["PreToolUse"]), 1)
+        self.assertEqual(monitor.stop(f"{session['id']}/{busy[0]}"), [busy[0]])
+        self.assertEqual([p.name for p in stop_hook.STOPS.iterdir()], [busy[0]])
+        self.assertEqual(monitor.stop(f"{session['id']}/{idle[0]}"), [])
+        self.assertEqual(monitor.stop("../../etc"), [])
+        self.assertLessEqual(set(busy), set(monitor.stop(session["id"])))
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent_monitor.allow_stop(False)
+        self.assertEqual(json.loads((home / "settings.json").read_text()), {"theme": "dark"})
+
+    def test_only_the_local_page_may_stop_work(self):
+        self.allow()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), None)
+        port = server.server_address[1]
+        server.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(self.root), port)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        own = {"Origin": f"http://127.0.0.1:{port}", "Content-Type": "application/json"}
+
+        def post(headers, body=b'{"target": "x"}'):
+            try:
+                return urllib.request.urlopen(urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/stop", body, headers)).status
+            except urllib.error.HTTPError as error:
+                error.close()
+                return error.code
+        self.assertEqual(post(own), 200)
+        self.assertEqual(post({**own, "Origin": "https://example.com"}), 403)
+        self.assertEqual(post({"Content-Type": "application/json"}), 403)
+        self.assertEqual(post({**own, "Content-Type": "text/plain"}), 403)
+        self.assertEqual(post(own, b"[]"), 400)
 
     def test_mcp_conversation(self):
         messages = [

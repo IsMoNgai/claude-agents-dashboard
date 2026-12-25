@@ -18,10 +18,16 @@ import shutil
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+try:
+    import stop_hook
+except ImportError:         # someone copied only this file: everything works except really stopping work
+    stop_hook = None
 
 STALE_AFTER = 600    # unfinished but silent this many seconds: "quiet"
 SETTLE_AFTER = 30    # last entry is plain text and silent this long: "done"
@@ -31,6 +37,11 @@ LONG_CONTEXT = 150_000   # tokens re-read on every step of a long conversation
 BIG_RESULT = 40_000      # characters from one tool call, roughly 10,000 tokens
 CHARS_PER_TOKEN = 4      # rough, only used to estimate savings
 SERVER_NAME = "agent-monitor"
+LIMIT_WINDOW = 5         # hours; Claude's shorter usage limit runs over five
+ASKING = {"AskUserQuestion", "ExitPlanMode"}                    # these wait for a person
+QUICK = {"Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep"}   # done in seconds once allowed
+WAITED = 45              # a quick tool silent this long is probably waiting for permission
+READ_FOR = 2             # seconds spent on old records in one go, so a long history cannot block the page
 MAX_SESSIONS = 60    # newest sessions sent to the dashboard
 
 # Which breed of doctor shrimp a project gets, judged from the files and tools it uses.
@@ -54,6 +65,27 @@ ACTIONS = {
     "Agent": ("開緊新 agent", "description"), "Task": ("開緊新 agent", "description"),
     "Skill": ("用緊 skill", "skill"),
 }
+
+
+# Notes the app puts before what a person, or another session, wrote.
+NOTES = re.compile(r"\A(?:\s*<system-reminder>.*?</system-reminder>\s*)+", re.S)
+LEAD = re.compile(r"\A(?:Spoken on a voice call[^:\n]*:\s*|Background \(from the session.*?\n\nTask:\s*)", re.S)
+MAX_TASKS = 12       # newest pieces of work listed in a boss's report
+
+
+def gist(text, limit=140):
+    """The first sentence of an answer that says something: no markdown, headings or greetings."""
+    short = ""
+    for line in str(text or "").splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
+        line = re.sub(r"^[\s>*\-|]+|^\d+\.\s|[*`]+", "", line).strip()
+        for part in re.split(r"(?<=[。！？])|(?<=[.!?])\s", line):
+            if len(part) >= 8 and not part.endswith((":", "：")):
+                return clip(part, limit)
+            short = short or part
+    return clip(short, limit)
 
 
 def clip(value, limit=220):
@@ -145,6 +177,13 @@ class Transcript:
         self.prompt = self.cwd = self.model = self.text = self.title = ""
         self.marks = {}      # kind of work -> how often it was seen
         self.hours = {}      # hour since 1970 -> steps taken in it
+        self.spent = {}      # hour since 1970 -> new tokens used in it
+        self.did = {}        # hour since 1970 -> tools used in it
+        self.edits = {}      # tool call -> the file it is changing
+        self.changed = {}    # file -> the last hour it was changed in
+        self.jobs = []       # one entry for each request: what was asked, what came of it, what it took
+        self.limits = []     # (when, which limit, when it resets) for each time a limit was hit
+        self.waits = {}      # unfinished tool call id -> tool name
         self.pending = {}
         self.recent = []
         self.tools = 0
@@ -200,35 +239,54 @@ class Transcript:
             for block in blocks:
                 if block.get("type") == "tool_result":
                     self.pending.pop(block.get("tool_use_id"), None)
+                    self.waits.pop(block.get("tool_use_id"), None)
                     self.result(block)
                 elif block.get("type") == "text":
-                    text = block.get("text") or ""
+                    text = NOTES.sub("", block.get("text") or "")
                     if text.startswith("[Request interrupted"):
                         self.pending.clear()
+                        self.waits.clear()
                         self.end = "stopped"
-                    elif not self.prompt and not entry.get("isMeta") and not text.startswith("<"):
-                        self.prompt = clip(text, 600)
+                    elif text.strip() and not text.startswith(("<", "[SYSTEM")) and not (
+                            entry.get("isMeta") or entry.get("isCompactSummary")):
+                        text = LEAD.sub("", text)
+                        self.prompt = self.prompt or clip(text, 600)
+                        self.jobs.append({"at": stamp or self.last or 0, "ask": clip(text, 120), "result": "",
+                                          "tokens": 0, "actions": 0, "files": set()})
             return
         if stamp:
             self.hours[int(stamp // 3600)] = self.hours.get(int(stamp // 3600), 0) + 1
         if message.get("model") != "<synthetic>":
             self.model = message.get("model") or self.model
-            self.count(message)
+            self.count(message, int((stamp or 0) // 3600))
         for block in blocks:
             if block.get("type") == "tool_use":
                 action = describe(block.get("name"), block.get("input"))
                 self.call(block, action["detail"])
                 self.pending[block.get("id")] = action
+                self.waits[block.get("id")] = block.get("name")
                 self.recent = (self.recent + [action])[-6:]
                 self.tools += 1
+                hour = int((stamp or 0) // 3600)
+                self.did[hour] = self.did.get(hour, 0) + 1
+                if self.jobs:
+                    self.jobs[-1]["actions"] += 1
                 self.end = None
             elif block.get("type") == "text" and block.get("text", "").strip():
                 self.text = clip(block["text"], 400)
+                if self.jobs:
+                    self.jobs[-1]["result"] = gist(block["text"])
                 self.end = "text"
         if message.get("stop_reason") == "end_turn":
             self.end = "done"
+        if entry.get("error") == "rate_limit" and stamp:
+            quota = entry.get("quotaLimits") if isinstance(entry.get("quotaLimits"), dict) else {}
+            resets = quota.get("resetsAt")
+            self.limits.append((stamp, str(quota.get("rateLimitType") or ""),
+                                resets if isinstance(resets, (int, float)) else None))
+            self.end = "stopped"
 
-    def count(self, message):
+    def count(self, message, hour):
         usage = message.get("usage")
         if not isinstance(usage, dict):
             return
@@ -236,6 +294,11 @@ class Transcript:
         new, written, reused = (number(k) for k in (
             "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
         key = message.get("id") or len(self.usage)
+        fresh, old = new + written + number("output_tokens"), self.usage.get(key)
+        fresh -= old[0] + old[1] + old[3] if old else 0
+        self.spent[hour] = self.spent.get(hour, 0) + fresh
+        if self.jobs:
+            self.jobs[-1]["tokens"] += fresh
         self.usage[key] = (new, written, reused, number("output_tokens"))
         self.context = new + written + reused
         self.peak = max(self.peak, self.context)
@@ -244,6 +307,8 @@ class Transcript:
         name, given = block.get("name"), block.get("input")
         given = given if isinstance(given, dict) else {}
         path, again = str(given.get("file_path") or ""), False
+        if name in ("Edit", "Write", "NotebookEdit"):
+            self.edits[block.get("id")] = folder_key(path or given.get("notebook_path"))
         kinds = endings(path or given.get("command") or given.get("notebook_path"))
         if name in ("WebSearch", "WebFetch") or re.match(r"mcp__.*(chrome|browser)", str(name), re.I):
             kinds = {"research"}
@@ -265,6 +330,11 @@ class Transcript:
 
     def result(self, block):
         name, detail, again = self.calls.pop(block.get("tool_use_id"), ("", "", False))
+        path = self.edits.pop(block.get("tool_use_id"), "")
+        if path and not block.get("is_error"):
+            self.changed[path] = int((self.last or 0) // 3600)
+            if self.jobs:
+                self.jobs[-1]["files"].add(path)
         content = block.get("content")
         parts = content if isinstance(content, list) else [{"text": content}]
         size = sum(len(p["text"]) for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str))
@@ -279,6 +349,18 @@ class Transcript:
         new, written, reused, output = (sum(u[i] for u in self.usage.values()) for i in range(4))
         return {"fresh": new + written + output, "reused": reused, "output": output,
                 "turns": len(self.usage), "context": self.context, "peak": self.peak}
+
+    def needs(self, now):
+        """What a person has to do before this can go on, or None."""
+        idle = now - (self.last or 0)
+        if idle > 12 * 3600 or self.end == "done":
+            return None
+        if self.limits and self.limits[-1][0] == self.last:
+            return "limit" if (self.limits[-1][2] or 0) > now else None
+        names = set(self.waits.values())
+        if names & ASKING:
+            return "answer"
+        return "allow" if names & QUICK and idle > WAITED else None
 
     def status(self, now):
         idle = now - (self.last or self.path.stat().st_mtime)
@@ -342,6 +424,7 @@ class Monitor:
     def __init__(self, *roots):
         self.roots = [Path(root) for root in roots]
         self.files = {}
+        self.totals = {}     # hours -> (when it was worked out, overview)
         self.lock = threading.Lock()
 
     def follow(self, path):
@@ -430,11 +513,106 @@ class Monitor:
             not any(a["status"] == "running" for a in s["agents"]), -s["last"]))
         return {"now": now, "found": any(root.is_dir() for root in self.roots),
                 "root": ", ".join(map(str, self.roots)), "projects": self.projects(sessions),
-                "sessions": sessions, "more": len(waiting)}
+                "sessions": sessions, "more": len(waiting), "canStop": stop_allowed(),
+                "overview": self.overview(hours, now)}
+
+    def overview(self, hours, now):
+        """Totals for this period and the one before it, and how full the usage limit may be."""
+        old = self.totals.get(hours)
+        if old and now - old[0] < (3 if old[1]["partial"] else 20):
+            return old[1]
+        this, since = int(now // 3600), max(2 * hours, 14 * 24)
+        found, files, new, partial = [], [], 0, False
+        for path in [p for root in self.roots for p in root.glob("*/**/*.jsonl")]:
+            try:
+                found.append((path.stat().st_mtime, path))
+            except OSError:
+                continue
+        with self.lock:
+            until = time.monotonic() + READ_FOR
+            for changed, path in sorted(found, reverse=True):       # newest first
+                if now - changed > since * 3600:
+                    break
+                if path not in self.files:
+                    if new and time.monotonic() >= until:
+                        partial = True      # the next call carries on from here
+                        break
+                    new += 1
+                try:
+                    files.append((self.follow(path), "subagents" in path.parts))
+                except OSError:
+                    continue
+
+        def total(first, last):
+            inside = lambda table: {h: n for h, n in table.items() if first < h <= last}
+            seen = [(agent, inside(item.hours), inside(item.spent)) for item, agent in files]
+            return {"sessions": sum(1 for agent, steps, _ in seen if steps and not agent),
+                    "agents": sum(1 for agent, steps, _ in seen if steps and agent),
+                    "hours": len({h for _, steps, _ in seen for h in steps}),
+                    "tokens": sum(sum(spent.values()) for _, _, spent in seen)}
+
+        spent = {}
+        for item, _ in files:
+            for hour, tokens in item.spent.items():
+                spent[hour] = spent.get(hour, 0) + tokens
+        window = lambda end, first=0: sum(
+            spent.get(h, 0) for h in range(max(first, end - LIMIT_WINDOW + 1), end + 1))
+        hits = sorted(hit for item, _ in files for hit in item.limits)
+        known = window(int(hits[-1][0] // 3600)) if hits and hits[-1][1] == "five_hour" else 0
+        most = max([window(h) for h in spent if h < this - LIMIT_WINDOW], default=0)
+        resets = hits[-1][2] or 0 if hits else 0
+        current = window(this, int(resets // 3600) if resets <= now else 0)     # a reset starts afresh
+        if most > known * 1.05 or (resets <= now and current > known * 1.05):
+            known = 0                   # more was used since without a stop, so that was not the limit
+        usage = {"now": current, "hit": hits[-1][0] if hits else None,
+                 "resets": hits[-1][2] if hits else None,
+                 # The size of the limit is not in the records. The best guide is what was used
+                 # when it was last hit, or failing that, the busiest five hours so far.
+                 "limit": known, "most": most}
+        result = {"hours": hours, "now": total(this - hours, this),
+                  "before": total(this - 2 * hours, this - hours), "usage": usage, "partial": partial}
+        self.totals[hours] = (now, result)
+        return result
+
+    def stop(self, target):
+        """Ask Claude Code to stop a session, or one agent of it given as session/agent.
+
+        This only leaves a request for stop_hook.py, which acts at the next tool call. Work that
+        is not running is refused, so a request cannot surprise a conversation later on.
+        """
+        name, _, agent = str(target).partition("/")
+        session = next((s for s in self.snapshot(24)["sessions"] if s["id"] == name), None)
+        if not session or not stop_allowed():
+            return []
+        running = [a["id"] for a in session["agents"] if a["status"] == "running"]
+        if agent:
+            running = [a for a in running if a == agent]
+        elif session["status"] == "running":
+            running.append(name)
+        stop_hook.STOPS.mkdir(parents=True, exist_ok=True)
+        for key in running:
+            (stop_hook.STOPS / key).write_text("", encoding="utf-8")
+        return running
+
+    def jobs(self, info, paths, since):
+        """What a boss was asked to do and what it took, newest first. Agents count with the request
+        during which they started. Questions that needed no tools are left out if there was real work."""
+        jobs = [{**job, "files": set(job["files"]), "agents": 0} for job in info.jobs]
+        for path in paths:
+            member = self.files[path]
+            job = next((j for j in reversed(jobs) if j["at"] <= (member.started or 0)), None)
+            if job:
+                job["agents"] += 1
+                job["tokens"] += member.tokens()["fresh"]
+                job["actions"] += member.tools
+                job["files"] |= set(member.changed)
+        jobs = [j for j in jobs if j["at"] >= since and (j["tokens"] or j["actions"])]
+        jobs = [j for j in jobs if j["actions"]] or jobs
+        return [{**j, "id": str(int(j["at"] * 1000)), "files": len(j["files"])} for j in jobs[:-MAX_TASKS - 1:-1]]
 
     def session(self, main, paths, newest, now, hours=720):
         info = self.follow(main)
-        if not info.prompt and not paths:
+        if not info.prompt and not info.hours and not paths:
             return None                 # opened but never used
         agents = [self.agent(p, now) for p in paths]
         health = checkup([(None, None, info)] + [
@@ -443,18 +621,26 @@ class Monitor:
         agents.sort(key=lambda a: (order[a["status"]], -(a["started"] or 0)))
         title = info.title or clip(info.prompt or "未命名 Untitled session", 120)
         marks, steps, first = dict(info.marks), {}, now // 3600 - hours
-        for item in [info, *(self.files[path] for path in paths)]:
+        members = [info, *(self.files[path] for path in paths)]
+        for item in members:
             for hour, times in item.hours.items():
                 if hour >= first:
                     steps[hour] = steps.get(hour, 0) + times
+        # What the boss and its agents used and did in the chosen period, for the ranking.
+        inside = lambda table: sum(n for hour, n in table.items() if hour > first)
+        team = {"tokens": sum(inside(m.spent) for m in members), "actions": sum(inside(m.did) for m in members),
+                "files": len({p for m in members for p, hour in m.changed.items() if hour > first}),
+                "agents": sum(1 for m in members[1:] if inside(m.hours))}
         for path in paths:
             for kind, times in self.files[path].marks.items():
                 marks[kind] = marks.get(kind, 0) + times
         return {"id": main.stem, "title": title, "prompt": info.prompt, "marks": marks,
                 "cwd": info.cwd, "project": clip(title, 60) if is_scratch(info.cwd) else project_name(info.cwd),
-                "last": newest, "agents": agents, "hours": steps,
+                "last": newest, "agents": agents, "hours": steps, "team": team,
+                "jobs": self.jobs(info, paths, now - hours * 3600),
                 "health": health, "tokens": info.tokens(), "status": info.status(now),
                 "text": info.text, "started": info.started,
+                "needs": next(filter(None, (self.files[p].needs(now) for p in [main, *paths])), None),
                 "current": list(info.pending.values())[-1] if info.pending else None}
 
 
@@ -462,6 +648,10 @@ class Monitor:
 # and asks this program for news every second.
 LIVE = """<script>
 window.LIVE = true;
+window.stopWork = async target => {
+  const reply = await fetch("/api/stop", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({target})});
+  return reply.ok && (await reply.json()).stopped.length > 0;
+};
 window.claude = {use: async name => name !== "mcp" ? null : {watchTool(server, tool, input, handler) {
   let on = true;
   if (server !== "host:agent-monitor") { setTimeout(() => handler({type: "error", error: {code: "local"}})); return () => {}; }
@@ -488,6 +678,63 @@ def local_page():
     return page.read_text(encoding="utf-8").replace("<script>", LIVE + "<script>", 1)
 
 
+def user_settings():
+    return stop_hook.STOPS.parent / "settings.json"
+
+
+def is_stop_hook(group):
+    return isinstance(group, dict) and "stop_hook.py" in json.dumps(group.get("hooks"))
+
+
+def stop_allowed():
+    """Has the owner let the dashboard stop work? See allow_stop()."""
+    if not stop_hook:
+        return False
+    try:
+        groups = json.loads(user_settings().read_text(encoding="utf-8-sig"))["hooks"]["PreToolUse"]
+        return any(map(is_stop_hook, groups))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def allow_stop(on):
+    """Add stop_hook.py to the owner's Claude Code settings, or take it out, keeping the rest."""
+    if not stop_hook:
+        sys.exit("stop_hook.py is missing. Put it next to agent_monitor.py, then try again.")
+    path = user_settings()
+    try:
+        config = json.loads(path.read_text(encoding="utf-8-sig") or "{}") if path.exists() else {}
+        groups = config.setdefault("hooks", {}).setdefault("PreToolUse", [])
+        groups[:] = [group for group in groups if not is_stop_hook(group)]
+    except (ValueError, AttributeError, TypeError):
+        sys.exit(f"{path} has an unexpected layout, so nothing was changed.")
+    if on:
+        script = Path(__file__).resolve().parent / "stop_hook.py"
+        groups.append({"matcher": "*", "hooks": [{
+            "type": "command", "command": sys.executable, "args": ["-I", "-S", str(script)], "timeout": 10}]})
+    if not groups:
+        del config["hooks"]["PreToolUse"]
+    if not config["hooks"]:
+        del config["hooks"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        shutil.copy2(path, path.with_name("settings.json.backup"))
+    path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("Fire can now really stop work on the local page." if on else "Fire only hides again.")
+
+
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"   # on Windows this would let two copies share one port
+
+
+def already_running(url):
+    try:
+        with urllib.request.urlopen(url, timeout=2) as reply:
+            return b"window.LIVE" in reply.read()
+    except OSError:
+        return False
+
+
 def make_handler(monitor, port):
     allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
@@ -505,6 +752,21 @@ def make_handler(monitor, port):
                 body = json.dumps(monitor.snapshot(hours), ensure_ascii=False).encode()
                 return self.reply(200, "application/json; charset=utf-8", body)
             self.reply(404, "text/plain", b"Not found")
+
+        def do_POST(self):
+            # Only this page may ask for a stop. A browser always names the page that is asking.
+            host = self.headers.get("Host")
+            if (host not in allowed or self.headers.get("Origin") != f"http://{host}"
+                    or self.headers.get("Content-Type") != "application/json"):
+                return self.reply(403, "text/plain", b"Forbidden")
+            size = self.headers.get("Content-Length", "")
+            if self.path != "/api/stop" or not size.isdigit() or int(size) > 1000:
+                return self.reply(404, "text/plain", b"Not found")
+            try:
+                stopped = monitor.stop(json.loads(self.rfile.read(int(size)))["target"])
+            except (ValueError, KeyError, TypeError):
+                return self.reply(400, "text/plain", b"Bad request")
+            self.reply(200, "application/json", json.dumps({"stopped": stopped}).encode())
 
         def reply(self, code, kind, body):
             self.send_response(code)
@@ -577,8 +839,12 @@ def desktop_configs():
     if sys.platform == "darwin":
         return [Path.home() / "Library/Application Support" / name]
     if os.name == "nt":
-        found = [Path(os.environ.get("APPDATA") or Path.home() / "AppData/Roaming") / name]
         local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+        # Newer apps keep one folder for each account, and read their settings only from there.
+        found = list((local / "Claude-Data").glob(f"claude_*/{name.name}"))
+        if found:
+            return found
+        found = [Path(os.environ.get("APPDATA") or Path.home() / "AppData/Roaming") / name]
         # The packaged Windows app keeps a private copy of its Roaming folder.
         found += [p / "LocalCache/Roaming" / name for p in (local / "Packages").glob("Claude_*")]
         return found
@@ -640,17 +906,26 @@ def main():
     parser.add_argument("--no-open", action="store_true", help="do not open the browser")
     parser.add_argument("--setup", action="store_true",
                         help="connect this script to the Claude desktop app")
+    parser.add_argument("--allow-stop", choices=["on", "off"],
+                        help="let Fire on the local page really stop work, or not")
     parser.add_argument("--mcp", action="store_true", help="used by the Claude desktop app")
     args = parser.parse_args()
     roots = args.root or [config / "projects"]
+    if args.allow_stop:
+        return allow_stop(args.allow_stop == "on")
     if args.setup:
         setup(desktop_configs(), roots)
         return install_skill(config / "skills")
     if args.mcp:
         return serve_mcp(Monitor(*roots))
-    server = ThreadingHTTPServer(
-        ("127.0.0.1", args.port), make_handler(Monitor(*roots), args.port))
     url = f"http://127.0.0.1:{args.port}"
+    try:
+        server = Server(("127.0.0.1", args.port), make_handler(Monitor(*roots), args.port))
+    except OSError:
+        if not already_running(url):
+            sys.exit(f"Port {args.port} is in use by another program. Try --port {args.port + 1}")
+        print(f"Already running: {url}")
+        return None if args.no_open else webbrowser.open(url)
     print(f"Agent monitor: {url}\nReading: {', '.join(map(str, roots))}\nPress Ctrl+C to stop.")
     if not args.no_open:
         webbrowser.open(url)

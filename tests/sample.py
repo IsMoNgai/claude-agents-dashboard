@@ -139,3 +139,18 @@ def checkins():
         {"id": "broken", "name": "<b>Odd</b> data", "status": "done", "updated": stamp(200000),
          "result": "Finished.", "agents": "none"},
         {"id": "old", "name": "Older than a week", "status": "done", "updated": stamp(900000), "agents": []}]
+
+
+def write_needs(root, resets=1800):
+    """One session waiting for an answer, and one that hit the usage limit an hour ago."""
+    ask = [user(400, "Choose a layout", "sample-notes"),
+           assistant(120, tool("AskUserQuestion", questions=[]), usage=(300, 9000, 40000, 700))]
+    hit = {**assistant(3700, text("You've hit your limit"), usage=(0, 0, 0, 0), model="<synthetic>"),
+           "error": "rate_limit", "isApiErrorMessage": True,
+           "quotaLimits": {"rateLimitType": "five_hour", "resetsAt": time.time() + resets}}
+    full = [user(9000, "Tidy the old notes", "sample-notes"),
+            assistant(7200, text("Working through them."), usage=(5000, 90000, 60000, 25000)), hit]
+    folder = Path(root) / "sample-notes"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, rows in (("asking", ask), ("limited", full)):
+        (folder / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")

@@ -9,9 +9,10 @@ import sys
 import tempfile
 import threading
 from http.server import ThreadingHTTPServer
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
@@ -46,7 +47,7 @@ def check_local(browser, out):
     problems = []
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp) / "projects"
-        sample.write(root)
+        root.mkdir()
         server = ThreadingHTTPServer(("127.0.0.1", 0), None)
         port = server.server_address[1]
         server.RequestHandlerClass = agent_monitor.make_handler(agent_monitor.Monitor(root), port)
@@ -54,18 +55,135 @@ def check_local(browser, out):
         page = browser.new_page(viewport={"width": 1100, "height": 1000}, locale="en-US")
         page.on("pageerror", lambda error: problems.append(f"local: {error}"))
         page.goto(f"http://127.0.0.1:{port}/")
-        page.wait_for_timeout(1500)
-        before = page.locator("#c-list article").count()
+        cards = page.locator("#c-list article")
+        page.locator("[data-try='1']").click()              # nothing here yet, so the example is offered
+        if cards.count() != 3 or page.locator("#d-list article").count() != 3:
+            problems.append("local: the example should show 3 projects")
+        page.screenshot(path=str(out / "example.png"), full_page=True)
+        cards.locator("[data-fire]:visible").first.click()
+        page.locator("[data-try='']").click()
+        if cards.count() or page.evaluate("localStorage.getItem('fired')"):
+            problems.append("local: the example left something behind")
+        sample.write(root)
+        page.wait_for_timeout(2500)
+        if page.locator("#try").is_visible():
+            problems.append("local: the example is offered although there is real work")
+        before = cards.count()
         sample.write_other(root)
         page.wait_for_timeout(2500)
         if not 0 < before < page.locator("#c-list article").count():
             problems.append("local: new sessions did not appear by themselves")
+        page.locator("#c-list summary").first.click()
+        if "claude --resume" not in page.locator("#c-list").inner_text():
+            problems.append("local: the line that reopens a conversation is missing")
+        if page.locator("#sched").is_visible():
+            problems.append("local: scheduled tasks cannot be read here, so their section should be hidden")
         if page.locator("#chats").is_visible():
             problems.append("local: chats cannot be read here, so their section should be hidden")
         page.screenshot(path=str(out / "local.png"), full_page=True)
+        page.goto(f"http://127.0.0.1:{port}/#doctor")
+        page.locator("[data-pick=yes]:visible").first.click()
+        link = page.locator("#d-list a.go:visible").first.get_attribute("href") or ""
+        if not link.startswith("claude://code/new?q=") or "&folder=%2Fprojects%2F" not in link:
+            problems.append(f"local: Start should open Claude Code in the project's folder, not {link[:80]}")
+        page.screenshot(path=str(out / "local-doctor.png"), full_page=True)
         page.close()
         server.shutdown()
         server.server_close()
+    return problems
+
+
+def browser_in(play):
+    try:
+        return play.chromium.launch()
+    except Error:                       # no downloaded browser: use the installed Chrome
+        return play.chromium.launch(channel="chrome")
+
+
+def check_look(look, online, drawn, out):
+    name, width, language, theme, connected = look
+    problems = []
+    with sync_playwright() as play:
+        browser = browser_in(play)
+        page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
+        page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
+        page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
+        for view in ("dashboard", "doctor", "characters", "help"):
+            page.goto((ROOT / "index.html").as_uri() + "#" + view)
+            page.wait_for_timeout(900)
+            if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
+                problems.append(f"{name}/{view}: wider than the screen")
+            if page.locator("[data-view]:visible").count() != 1:
+                problems.append(f"{name}/{view}: wrong number of pages showing")
+            page.screenshot(path=str(out / f"{name}-{view}.png"), full_page=True)
+            if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "dashboard"):
+                page.locator("#say-en").click()
+                page.screenshot(path=str(ROOT / "screenshot.png"))
+                page.locator("#say-zh").click()
+            if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
+                problems.append(f"{name}: every project should have its own doctor")
+            if view == "dashboard" and connected:
+                if page.locator("#n-list article").count() < 2:
+                    problems.append(f"{name}: work that waits for the owner is missing")
+                if page.locator("#overview .tiles>div").count() != 4 or not page.locator(".cells i.a,.cells i.b,.cells i.c").count():
+                    problems.append(f"{name}: the summary or the working hours are missing")
+                names = page.locator("#ranking li h3").all_text_contents()
+                page.locator("[data-race=tokens]").click()
+                if len(names) < 3 or page.locator("#ranking ol>li").count() != len(names):
+                    problems.append(f"{name}: the boss ranking is missing someone")
+                page.locator("[data-race=stars]").click()
+                last = page.locator("#ranking>ol>li").last
+                rated = last.locator("h3").text_content()
+                last.locator("[data-rate='5']").first.click()
+                if page.locator("#ranking li h3").first.text_content() != rated:
+                    problems.append(f"{name}: five stars should lead the ranking")
+                page.locator("#ranking li").first.locator("[data-rate='1']").first.click()
+                page.locator("#ranking li").first.locator("[data-why=slow]").first.click()
+                if page.locator("#d-list .extra svg").count() < 2 or "1/5" not in (
+                        page.locator("#d-list [data-en*='rated low']").first.get_attribute("data-en") or ""):
+                    problems.append(f"{name}: low marks should bring more doctors")
+                details = page.locator("#ranking details[data-k^=rep]").first
+                details.locator("summary").click()
+                if not re.search(r"前|ago", details.locator("p.dim").first.inner_text()):
+                    problems.append(f"{name}: the report does not say when the work was done")
+                details.locator("[data-rate='4']").first.click()
+                if not page.locator("#ranking li>div>.stars span.star").count():
+                    problems.append(f"{name}: marks for jobs should add up to the boss's stars")
+                page.locator("#ranking").screenshot(path=str(out / f"{name}-ranking.png"))
+                page.locator("[data-see]").first.click()
+                if not page.locator("#c-list details[open]").count():
+                    problems.append(f"{name}: Show did not open the work that needs the owner")
+                for fold in page.locator("#c-list .old>summary").all():
+                    fold.click()
+                before = page.locator("#c-list article").count()
+                page.locator("#c-list article>div>.row>[data-fire]").last.click()
+                if page.locator("#c-list article").count() != before - 1 or page.locator("#leave figure").count() != 1:
+                    problems.append(f"{name}: firing someone did not work")
+                if page.locator("#waiting figure:visible").count() != 1:
+                    problems.append(f"{name}: someone who is only hidden should wait with their box")
+                page.wait_for_timeout(600)
+                page.screenshot(path=str(out / f"{name}-waiting.png"))
+                page.locator("#fired summary").click()
+                page.locator("[data-hire]").first.click()
+                if page.locator("#c-list article").count() != before:
+                    problems.append(f"{name}: hiring someone back did not work")
+                if page.locator("#waiting figure").count():
+                    problems.append(f"{name}: someone hired back is still waiting")
+            if view == "dashboard" and page.locator("#k-list article").count() != 3:
+                problems.append(f"{name}: a week should show 3 chats")
+        names = page.locator("#pets figcaption [lang=en]").all_text_contents()
+        if len(names) != drawn or "undefined" in names:
+            problems.append(f"{name}: {drawn} drawings but {len(names)} named characters")
+        page.close()
+        browser.close()
+    return problems
+
+
+def check_live(out):
+    with sync_playwright() as play:
+        browser = browser_in(play)
+        problems = check_local(browser, out)
+        browser.close()
     return problems
 
 
@@ -76,38 +194,15 @@ def main():
         root = Path(temp) / "projects"
         sample.write(root)
         sample.write_other(root)
+        sample.write_needs(root)
         sample.write_report(root, sample.report())
         agents = json.dumps(agent_monitor.Monitor(root).snapshot(24))
     online = '{type:"data",result:{payload:%s}}' % agents
     problems, drawn = check_sprites()
-    with sync_playwright() as play:
-        browser = play.chromium.launch()
-        for name, width, language, theme, connected in LOOKS:
-            page = browser.new_page(viewport={"width": width, "height": 1000}, locale=language, color_scheme=theme)
-            page.on("pageerror", lambda error, name=name: problems.append(f"{name}: {error}"))
-            page.add_init_script(FAKE % (json.dumps(sample.checkins()), json.dumps(sample.tasks()), online if connected else OFFLINE))
-            for view in ("dashboard", "doctor", "characters", "help"):
-                page.goto((ROOT / "index.html").as_uri() + "#" + view)
-                page.wait_for_timeout(900)
-                if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
-                    problems.append(f"{name}/{view}: wider than the screen")
-                if page.locator("[data-view]:visible").count() != 1:
-                    problems.append(f"{name}/{view}: wrong number of pages showing")
-                page.screenshot(path=str(out / f"{name}-{view}.png"), full_page=True)
-                if "--readme" in sys.argv and (name, view) == ("wide-zh-night", "dashboard"):
-                    page.locator("#say-en").click()
-                    page.screenshot(path=str(ROOT / "screenshot.png"))
-                    page.locator("#say-zh").click()
-                if view == "doctor" and connected and page.locator("#d-list article").count() != 3:
-                    problems.append(f"{name}: every project should have its own doctor")
-                if view == "dashboard" and page.locator("#k-list article").count() != 3:
-                    problems.append(f"{name}: a week should show 3 chats")
-            names = page.locator("#pets figcaption [lang=en]").all_text_contents()
-            if len(names) != drawn or "undefined" in names:
-                problems.append(f"{name}: {drawn} drawings but {len(names)} named characters")
-            page.close()
-        problems += check_local(browser, out)
-        browser.close()
+    with ThreadPoolExecutor(3) as pool:         # each look has its own browser, a few at a time
+        jobs = [pool.submit(check_look, look, online, drawn, out) for look in LOOKS] + [pool.submit(check_live, out)]
+        for job in jobs:
+            problems += job.result()
     print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")
     return 1 if problems else 0
 
