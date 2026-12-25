@@ -129,19 +129,26 @@ def check_look(look, online, drawn, out):
                     problems.append(f"{name}: the summary or the working hours are missing")
                 names = page.locator("#ranking li h3").all_text_contents()
                 page.locator("[data-race=tokens]").click()
-                if len(names) < 3 or page.locator("#ranking li").count() != len(names):
+                if len(names) < 3 or page.locator("#ranking ol>li").count() != len(names):
                     problems.append(f"{name}: the boss ranking is missing someone")
                 page.locator("[data-race=stars]").click()
-                last = page.locator("#ranking ol").first.locator("li").last
+                last = page.locator("#ranking>ol>li").last
                 rated = last.locator("h3").text_content()
-                last.locator("[data-rate='5']").click()
+                last.locator("[data-rate='5']").first.click()
                 if page.locator("#ranking li h3").first.text_content() != rated:
                     problems.append(f"{name}: five stars should lead the ranking")
-                page.locator("#ranking li").first.locator("[data-rate='1']").click()
-                page.locator("#ranking li").first.locator("[data-why=slow]").click()
+                page.locator("#ranking li").first.locator("[data-rate='1']").first.click()
+                page.locator("#ranking li").first.locator("[data-why=slow]").first.click()
                 if page.locator("#d-list .extra svg").count() < 2 or "1/5" not in (
                         page.locator("#d-list [data-en*='rated low']").first.get_attribute("data-en") or ""):
                     problems.append(f"{name}: low marks should bring more doctors")
+                details = page.locator("#ranking details[data-k^=rep]").first
+                details.locator("summary").click()
+                if not re.search(r"前|ago", details.locator("p.dim").first.inner_text()):
+                    problems.append(f"{name}: the report does not say when the work was done")
+                details.locator("[data-rate='4']").first.click()
+                if not page.locator("#ranking li>div>.stars span.star").count():
+                    problems.append(f"{name}: marks for jobs should add up to the boss's stars")
                 page.locator("#ranking").screenshot(path=str(out / f"{name}-ranking.png"))
                 page.locator("[data-see]").first.click()
                 if not page.locator("#c-list details[open]").count():

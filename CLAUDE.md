@@ -65,6 +65,7 @@ python tests/check_private.py
 ## Ranking, ratings and Start
 
 - `team` in a session is what the boss and its agents did in the chosen period: `tokens`, `actions`, `files`, `agents`. It holds counts only, so it may be synced.
+- `jobs` is the boss's report: one entry per request with its first line, `gist()` of the last answer, tokens, actions, files and agents. It comes from the records, so it costs no tokens. It holds requests and replies, so it must never be synced. Marks for a job are kept as `session|job` and average into the boss.
 - `rates` holds the owner's stars and `WHY` codes by session, saved and synced with `fired` and `picks`. `care()` turns a project's average into the number of doctors and how often a check-up is due. The page only reminds: it never starts a check-up.
 - `start()` makes `claude://code/new?q=…&folder=…` links, on the local page only. They fill in a new conversation in the desktop app and never send it. Keep it that way.
 - `drawWaiting()` shows those who are hidden, not those told to stop, in `#waiting`. It redraws only on a change, so that nobody jumps back.

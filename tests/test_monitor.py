@@ -267,6 +267,23 @@ class MonitorTest(unittest.TestCase):
                             sample.assistant(7, edit("c", "/w/no.py")), sample.user(6, [result("c", True)])])
         self.assertEqual((sum(item.did.values()), len(item.did), sorted(item.changed)), (3, 2, ["/w/new.py", "/w/old.py"]))
 
+    def test_report_lists_each_request_and_what_it_took(self):
+        note = "<system-reminder>\nx\n</system-reminder>\n"
+        rows = [sample.user(900, "Fix the menu"), sample.assistant(890, sample.tool("Bash", command="ls"), usage=(0, 100, 0, 0)),
+                sample.assistant(880, sample.text("## Done\n\n**Fixed** the [menu](x.py). Two more notes."), usage=(0, 50, 0, 0)),
+                {**sample.user(870, "Skill text"), "isMeta": True}, {**sample.user(860, "Summary"), "isCompactSummary": True},
+                sample.user(850, "Thanks"), sample.assistant(840, sample.text("Welcome"), usage=(0, 7, 0, 0)),
+                sample.user(800, note + "Spoken on a voice call, by a caller: Add a cart"),
+                sample.assistant(790, sample.tool("Read", file_path="/a"), usage=(0, 200, 0, 0))]
+        folder = self.root / "sample-notes"
+        (folder / "boss" / "subagents").mkdir(parents=True)
+        (folder / "boss.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        (folder / "boss" / "subagents" / "agent-a.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [
+            sample.user(885, "Look"), sample.assistant(884, sample.text("Seen"), usage=(0, 1000, 0, 0))]), encoding="utf-8")
+        session = next(s for s in agent_monitor.Monitor(self.root).snapshot(24)["sessions"] if s["id"] == "boss")
+        self.assertEqual([(j["ask"], j["result"], j["tokens"], j["agents"]) for j in session["jobs"]],
+                         [("Add a cart", "", 200, 0), ("Fix the menu", "Fixed the menu.", 1150, 1)])
+
     def test_work_started_by_another_session_is_listed(self):
         note = "<system-reminder>\nLinked sessions now\n</system-reminder>\n\n"
         for name, first in (("noted", note + "Count to ten"), ("command", "<command-name>/doctor</command-name>")):

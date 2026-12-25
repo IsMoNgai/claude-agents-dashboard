@@ -69,6 +69,23 @@ ACTIONS = {
 
 # Notes the app puts before what a person, or another session, wrote.
 NOTES = re.compile(r"\A(?:\s*<system-reminder>.*?</system-reminder>\s*)+", re.S)
+LEAD = re.compile(r"\A(?:Spoken on a voice call[^:\n]*:\s*|Background \(from the session.*?\n\nTask:\s*)", re.S)
+MAX_TASKS = 12       # newest pieces of work listed in a boss's report
+
+
+def gist(text, limit=140):
+    """The first sentence of an answer that says something: no markdown, headings or greetings."""
+    short = ""
+    for line in str(text or "").splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
+        line = re.sub(r"^[\s>*\-|]+|^\d+\.\s|[*`]+", "", line).strip()
+        for part in re.split(r"(?<=[。！？])|(?<=[.!?])\s", line):
+            if len(part) >= 8 and not part.endswith((":", "：")):
+                return clip(part, limit)
+            short = short or part
+    return clip(short, limit)
 
 
 def clip(value, limit=220):
@@ -164,6 +181,7 @@ class Transcript:
         self.did = {}        # hour since 1970 -> tools used in it
         self.edits = {}      # tool call -> the file it is changing
         self.changed = {}    # file -> the last hour it was changed in
+        self.jobs = []       # one entry for each request: what was asked, what came of it, what it took
         self.limits = []     # (when, which limit, when it resets) for each time a limit was hit
         self.waits = {}      # unfinished tool call id -> tool name
         self.pending = {}
@@ -229,8 +247,12 @@ class Transcript:
                         self.pending.clear()
                         self.waits.clear()
                         self.end = "stopped"
-                    elif not self.prompt and not entry.get("isMeta") and not text.startswith("<"):
-                        self.prompt = clip(text, 600)
+                    elif text.strip() and not text.startswith(("<", "[SYSTEM")) and not (
+                            entry.get("isMeta") or entry.get("isCompactSummary")):
+                        text = LEAD.sub("", text)
+                        self.prompt = self.prompt or clip(text, 600)
+                        self.jobs.append({"at": stamp or self.last or 0, "ask": clip(text, 120), "result": "",
+                                          "tokens": 0, "actions": 0, "files": set()})
             return
         if stamp:
             self.hours[int(stamp // 3600)] = self.hours.get(int(stamp // 3600), 0) + 1
@@ -247,9 +269,13 @@ class Transcript:
                 self.tools += 1
                 hour = int((stamp or 0) // 3600)
                 self.did[hour] = self.did.get(hour, 0) + 1
+                if self.jobs:
+                    self.jobs[-1]["actions"] += 1
                 self.end = None
             elif block.get("type") == "text" and block.get("text", "").strip():
                 self.text = clip(block["text"], 400)
+                if self.jobs:
+                    self.jobs[-1]["result"] = gist(block["text"])
                 self.end = "text"
         if message.get("stop_reason") == "end_turn":
             self.end = "done"
@@ -269,7 +295,10 @@ class Transcript:
             "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
         key = message.get("id") or len(self.usage)
         fresh, old = new + written + number("output_tokens"), self.usage.get(key)
-        self.spent[hour] = self.spent.get(hour, 0) + fresh - (old[0] + old[1] + old[3] if old else 0)
+        fresh -= old[0] + old[1] + old[3] if old else 0
+        self.spent[hour] = self.spent.get(hour, 0) + fresh
+        if self.jobs:
+            self.jobs[-1]["tokens"] += fresh
         self.usage[key] = (new, written, reused, number("output_tokens"))
         self.context = new + written + reused
         self.peak = max(self.peak, self.context)
@@ -304,6 +333,8 @@ class Transcript:
         path = self.edits.pop(block.get("tool_use_id"), "")
         if path and not block.get("is_error"):
             self.changed[path] = int((self.last or 0) // 3600)
+            if self.jobs:
+                self.jobs[-1]["files"].add(path)
         content = block.get("content")
         parts = content if isinstance(content, list) else [{"text": content}]
         size = sum(len(p["text"]) for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str))
@@ -563,6 +594,22 @@ class Monitor:
             (stop_hook.STOPS / key).write_text("", encoding="utf-8")
         return running
 
+    def jobs(self, info, paths, since):
+        """What a boss was asked to do and what it took, newest first. Agents count with the request
+        during which they started. Questions that needed no tools are left out if there was real work."""
+        jobs = [{**job, "files": set(job["files"]), "agents": 0} for job in info.jobs]
+        for path in paths:
+            member = self.files[path]
+            job = next((j for j in reversed(jobs) if j["at"] <= (member.started or 0)), None)
+            if job:
+                job["agents"] += 1
+                job["tokens"] += member.tokens()["fresh"]
+                job["actions"] += member.tools
+                job["files"] |= set(member.changed)
+        jobs = [j for j in jobs if j["at"] >= since and (j["tokens"] or j["actions"])]
+        jobs = [j for j in jobs if j["actions"]] or jobs
+        return [{**j, "id": str(int(j["at"] * 1000)), "files": len(j["files"])} for j in jobs[:-MAX_TASKS - 1:-1]]
+
     def session(self, main, paths, newest, now, hours=720):
         info = self.follow(main)
         if not info.prompt and not info.hours and not paths:
@@ -590,6 +637,7 @@ class Monitor:
         return {"id": main.stem, "title": title, "prompt": info.prompt, "marks": marks,
                 "cwd": info.cwd, "project": clip(title, 60) if is_scratch(info.cwd) else project_name(info.cwd),
                 "last": newest, "agents": agents, "hours": steps, "team": team,
+                "jobs": self.jobs(info, paths, now - hours * 3600),
                 "health": health, "tokens": info.tokens(), "status": info.status(now),
                 "text": info.text, "started": info.started,
                 "needs": next(filter(None, (self.files[p].needs(now) for p in [main, *paths])), None),
