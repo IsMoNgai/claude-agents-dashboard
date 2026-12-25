@@ -23,7 +23,7 @@ python tests/preview.py
 python tests/check_private.py
 ```
 
-`preview.py` needs Playwright and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png` and `office.png`. It takes one to two minutes and opens several browsers, so run it by itself: next to other heavy work a browser can crash.
+`preview.py` needs Playwright (`pip install playwright`; an installed Chrome will do as its browser) and saves pictures to `.preview/`. Look at them after any visual change. Add `--readme` to refresh `screenshot.png` and `office.png`. It takes one to two minutes and opens several browsers, so run it by itself: next to other heavy work a browser can crash.
 
 GitHub runs them on every push: `Checks` on Windows and Linux, and on a Mac for `main` only, and `Page` in a browser.
 
@@ -53,7 +53,7 @@ Results on GitHub can be read without signing in, 60 times an hour: `https://api
 
 ## Rules
 
-`tests/test_rules.py` and `preview.py` check these, and say what to do: both languages on every label, `esc()` on all data, readable writing on a sign, no gradients or smooth movement, the phone layout, what an artifact may load or call, `localStorage` in `try`, standard library only, records never changed, and names that must match between files. When you add a rule that a machine can check, add a test there and not a line here. The rest needs judgement:
+`tests/test_rules.py` and `preview.py` check these, and say what to do: both languages on every label, `esc()` on all data, readable writing on a sign, no gradients or smooth movement, the phone layout, what an artifact may load or call, `localStorage` in `try`, standard library only, records never changed, and names that must match between files, also those in this file. When you add a rule that a machine can check, add a test there and not a line here. The rest needs judgement:
 
 - **Privacy:** run `check_private.py` before every commit. The dashboard reads data live, so nothing personal belongs in these files.
 - **Every system:** `agent_monitor.py` must work on Windows, Mac and Linux.

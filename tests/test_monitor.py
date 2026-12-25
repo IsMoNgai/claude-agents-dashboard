@@ -89,7 +89,7 @@ class MonitorTest(unittest.TestCase):
 
     def test_local_page_is_the_full_dashboard(self):
         page = agent_monitor.local_page()
-        self.assertIn('data-view="doctor"', page)
+        self.assertTrue('data-view="doctor"' in page, "the local page is not index.html")
         self.assertLess(page.index("window.LIVE"), page.index("(async()=>{"))
 
     def test_project_names(self):

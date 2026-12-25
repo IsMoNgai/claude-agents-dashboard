@@ -480,7 +480,8 @@ def main():
             except Error as error:              # one line, and the other parts still report
                 line = [step.lineno for step in traceback.extract_tb(error.__traceback__) if step.filename == __file__][-1]
                 problems.append(f"{name}: stopped at line {line} of preview.py: {str(error).splitlines()[0]}")
-    print("\n".join(problems) or f"All pages are fine. Pictures are in {out}")
+    sys.stdout.reconfigure(encoding="utf-8")     # Windows may not know the Cantonese in a problem
+    print("\n".join(dict.fromkeys(problems)) or f"All pages are fine. Pictures are in {out}")
     return 1 if problems else 0
 
 

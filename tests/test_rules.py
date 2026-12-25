@@ -58,6 +58,8 @@ class Parts(HTMLParser):
 PARTS = Parts()
 CSS = re.sub(r"/\*.*?\*/", "", PARTS.styles, flags=re.S)
 JS = PARTS.scripts
+INLINE = [(attrs["style"], line) for _, attrs, line in PARTS.tags if attrs.get("style")]
+GLOBAL = r"(?<![\w$.])(?:(?:window|self|globalThis)\.)?"
 
 
 def arguments(code, start):
@@ -131,6 +133,17 @@ def rules(css):
 
 
 class Rules(unittest.TestCase):
+    def refuse(self, pattern, text, why):
+        """Like assertNotRegex, which would print the whole page. This shows only the place."""
+        found = re.search(pattern, text)
+        if found:
+            self.fail(f"{why}: {text[max(0, found.start() - 40):found.end() + 40].strip()}")
+
+    def need(self, pattern, text, why):
+        """Like assertRegex, which would print the whole text."""
+        if not re.search(pattern, text):
+            self.fail(why)
+
     def test_every_label_has_both_languages(self):
         for label in PARTS.labels:
             self.assertTrue(label.get("zh-HK") and label.get("en"), f"index.html:{label['line']}: a label lacks a language")
@@ -150,28 +163,34 @@ class Rules(unittest.TestCase):
                 continue
             wrote = "T(" + ",".join(given)[:80]
             self.assertGreaterEqual(len(given), 2, f"{wrote}: English is missing")
-            zh, en = given[:2]
-            if en[0] in "\"'" and en[-1] == en[0]:
+            zh, en = (re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", "0", words) for words in given[:2])      # what a template puts in between is data
+            if en[0] in "\"'`" and en[-1] == en[0]:
                 self.assertFalse(HAN.search(en), f"{wrote}: the second text should be English")
                 self.assertTrue(len(en) > 2 or len(zh) <= 2, f"{wrote}: English is empty")
-            if zh[0] in "\"'" and zh[-1] == zh[0]:
+            if zh[0] in "\"'`" and zh[-1] == zh[0]:
                 self.assertTrue(len(zh) > 2 or len(en) <= 2, f"{wrote}: Cantonese is empty")
 
     def test_pixel_art_only(self):
         for smooth in (r"(linear|radial|conic)-gradient", r"\bblur\(", r"<(linear|radial)Gradient"):
-            self.assertNotRegex(CSS + JS, smooth, "use flat colours and dithering")
-        for selector, body in rules(CSS):
-            for moves in re.findall(r"(?:^|;)\s*(?:animation|transition)\s*:\s*([^;]+)", body):
+            self.refuse(smooth, "\n".join([CSS, JS, *(style for style, _ in INLINE)]), "use flat colours and dithering")
+        for selector, body in rules(CSS) + [(f"index.html:{line}", style) for style, line in INLINE]:
+            for moves in re.findall(r"(?:^|;)\s*(?:animation|transition)(?:-timing-function)?\s*:\s*([^;]+)", body):
                 for one in re.split(r",(?![^(]*\))", moves):
                     self.assertRegex(one, r"step|none", f"{selector.strip()}: movement goes in steps, not {one}")
+        for name, moves in re.findall(r"\.style\.(animation|transition)\w*\s*=(?!=)\s*([^;\n]+)", JS):
+            self.assertRegex(moves[:80], r"step|none|^[\"'`]{2}", f"style.{name}: movement goes in steps")
+        timed = [arguments(JS, JS.rindex("{", 0, at.start())) for at in re.finditer(r"(?<![-\w])duration\s*:", JS)]
+        self.assertTrue(timed, "the search for animate() no longer works")
+        for options in timed:
+            self.assertTrue(any(re.match(r"easing\s*:\s*[\"'`]step", one) for one in options), f"animate() needs easing in steps: {options}")
 
     def test_artifact_limits(self):
-        for url in re.findall(r"url\(\s*[\"']?(https?://[^)\"']+)", CSS + JS) + [
+        for url in re.findall(r"(?:url\(\s*|@import\s+|\bsrc\s*=\s*)[\"'`]?(https?://[^)\"'`\s>]+)", CSS + "\n" + JS) + [
                 a.get("src") or a.get("href") for t, a, _ in PARTS.tags if t in ("script", "link", "img", "iframe") and (a.get("src") or a.get("href"))]:
             self.assertRegex(url, r"^https://(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)/", "an artifact loads from cdnjs or jsDelivr only")
-        for call in (r"(?<![\w$.])(alert|confirm|prompt)\(", r"(?<![\w$.])(fetch|importScripts|import)\(",
+        for call in (GLOBAL + r"(alert|confirm|prompt)\(", GLOBAL + r"(fetch|importScripts|import)\(",
                      r"new (XMLHttpRequest|WebSocket|EventSource|Worker)\b", r"\.sendBeacon\(", r"\.download\s*=|\sdownload[=>]"):
-            self.assertNotRegex(JS, call, "an artifact has no pop-up boxes, downloads or outside requests")
+            self.refuse(call, JS, "an artifact has no pop-up boxes, downloads or outside requests")
 
     def test_storage_may_be_missing(self):
         for use in re.finditer(r"\blocalStorage\b", JS):
@@ -194,7 +213,7 @@ class Rules(unittest.TestCase):
             for node in ast.walk(ast.parse((ROOT / name).read_text(encoding="utf-8"))):
                 used = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
                 for module in used:
-                    self.assertIn(module.split(".")[0], {*sys.stdlib_module_names, "stop_hook"}, f"{name} may only use the standard library")
+                    self.assertTrue(module.split(".")[0] in {*sys.stdlib_module_names, "stop_hook"}, f"{name} may only use the standard library, not {module}")
 
     def test_records_are_only_read(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -209,7 +228,9 @@ class Rules(unittest.TestCase):
                 self.assertTrue(monitor.snapshot(hours)["sessions"])
             monitor.choose({"f:session": [1, {"name": "x", "role": ""}]})
             monitor.stop("session")
-            self.assertEqual(look(), before, "agent_monitor.py must never change Claude Code's records")
+            after = look()
+            changed = [str(name) for name in {**before, **after} if before.get(name, "") != after.get(name, "")]
+            self.assertEqual(changed, [], "agent_monitor.py must never change Claude Code's records")
 
     def test_page_and_monitor_use_the_same_words(self):
         codes = set(re.findall(r'\badd\(\d, "(\w+)"', MONITOR))
@@ -227,7 +248,19 @@ class Rules(unittest.TestCase):
         self.assertEqual(agent_monitor.Monitor(ROOT).notes.name, "dashboard-choices.json")
         for name in ("index.html", "agent_monitor.py", "README.md", "CLAUDE.md"):
             for word in ("agent-monitor", "get_agents", "save_choices"):
-                self.assertIn(word, (ROOT / name).read_text(encoding="utf-8"), f"{name} should name {word}")
+                self.need(re.escape(word), (ROOT / name).read_text(encoding="utf-8"), f"{name} should name {word}")
+
+    def test_the_notes_name_what_exists(self):
+        """CLAUDE.md saves a search only while its names are right."""
+        notes = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+        code = "\n".join(f.read_text(encoding="utf-8") for f in [ROOT / "index.html", *ROOT.glob("*.py"), *ROOT.glob("tests/*.py")])
+        places = [ROOT, ROOT / "tests", ROOT / ".github/workflows"]
+        for name in set(re.findall(r"`([\w./]+\.(?:py|bat|html|md|yml))`", notes)):
+            self.assertTrue(any((place / name).is_file() for place in places), f"CLAUDE.md names a file that is gone: {name}")
+        where = notes[notes.index("## Where things are"):notes.index("## Rules")]
+        names = set(re.findall(r"`(?:\w+\.)?(\w+)\([^`]*\)`", notes)) | set(re.findall(r"`([A-Za-z]\w*)`", where))
+        self.assertGreater(len(names), 60, "the search for names no longer works")
+        self.assertEqual(sorted(name for name in names if not re.search(rf"\b{name}\b", code)), [], "CLAUDE.md names things that are gone")
 
     def test_every_push_runs_every_check(self):
         flows = [f.read_text(encoding="utf-8") for f in (ROOT / ".github/workflows").glob("*.yml")]
@@ -250,7 +283,7 @@ class Rules(unittest.TestCase):
             session = agent_monitor.Monitor(Path(temp) / "projects").snapshot(24)["sessions"][0]
         example = block("function example()")
         for field in session:
-            self.assertRegex(example, rf"\b{field}\b", f"example() lacks the session's field {field}")
+            self.need(rf"\b{field}\b", example, f"example() lacks the session's field {field}")
 
 
 if __name__ == "__main__":
